@@ -6,6 +6,8 @@ export type Role = 'CONDOMINO' | 'PRESTADOR' | 'SINDICO' | 'ADMINISTRADOR';
 export type Status =
   | 'AGUARDANDO_APROVACAO'
   | 'REVISADO'
+  | 'AGUARDANDO_ACEITE'
+  | 'RECUSADO_PELO_PRESTADOR'
   | 'EM_ANDAMENTO'
   | 'CONCLUIDO'
   | 'RECUSADO';
@@ -61,6 +63,11 @@ export interface Historico {
   para: Status;
   dataHora: string;
   observacao?: string;
+}
+
+export interface CandidaturaChamado {
+  prestadorId: number;
+  criadoEm: string;
 }
 
 export interface Classificacao {

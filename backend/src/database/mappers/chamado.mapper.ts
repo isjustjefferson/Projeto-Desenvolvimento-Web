@@ -1,5 +1,4 @@
 import { ChamadoEntity } from '../entities/chamado.entity.js';
-import { bufferToBase64 } from './bytes.mapper.js';
 import { mapHistoricoToContrato } from './historico.mapper.js';
 import { mapLocalToContrato } from './local.mapper.js';
 import { mapUsuarioToContrato } from './usuario.mapper.js';
@@ -30,7 +29,7 @@ export function mapChamadoToContrato(c: ChamadoEntity) {
     // A coluna/relação no banco ainda se chama tecnico; na API, prestador
     prestadorId: c.tecnicoId ?? null,
     prestador: c.tecnico ? mapUsuarioToContrato(c.tecnico) : undefined,
-    foto: bufferToBase64(c.foto),
+    foto: c.foto ? `data:image/jpeg;base64,${c.foto.toString('base64')}` : null,
     classificacao: (c.classificacao ?? null) as any,
     solucao: c.solucaoDescricao
       ? {

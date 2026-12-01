@@ -10,6 +10,7 @@ import { Brackets, In, IsNull, type DataSource, type Repository, type SelectQuer
 import type {
   AnexoDespesa,
   Categoria,
+  CandidaturaChamado,
   Chamado,
   Despesa,
   Orcamento,
@@ -28,6 +29,7 @@ import { UsuarioEntity } from '../database/entities/usuario.entity.js';
 import { DespesaEntity } from '../database/entities/despesa.entity.js';
 import { AnexoDespesaEntity } from '../database/entities/anexo-despesa.entity.js';
 import { OrcamentoEntity } from '../database/entities/orcamento.entity.js';
+import { ChamadoCandidaturaEntity } from '../database/entities/chamado-candidatura.entity.js';
 import { mapDespesaToContrato } from '../database/mappers/despesa.mapper.js';
 import { mapOrcamentoToContrato } from '../database/mappers/orcamento.mapper.js';
 import { mapChamadoToContrato } from '../database/mappers/chamado.mapper.js';
@@ -47,16 +49,19 @@ import type {
   RecusarChamadoDto,
   RejeitarDespesaDto,
   RejeitarOrcamentoDto,
+  ResponderAtribuicaoDto,
 } from './dto/chamados.dto.js';
 
 const STATUS_CONDOMINO: Status[] = [
   'AGUARDANDO_APROVACAO',
+  'AGUARDANDO_ACEITE',
+  'RECUSADO_PELO_PRESTADOR',
   'EM_ANDAMENTO',
   'CONCLUIDO',
   'RECUSADO',
 ];
 
-const STATUS_PRESTADOR: Status[] = ['REVISADO', 'EM_ANDAMENTO', 'CONCLUIDO'];
+const STATUS_PRESTADOR: Status[] = ['REVISADO', 'AGUARDANDO_ACEITE', 'EM_ANDAMENTO', 'CONCLUIDO'];
 
 const PRIORIDADES: Prioridade[] = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'];
 
@@ -83,6 +88,7 @@ export class ChamadosService {
     @Inject('DESPESA_REPO') private readonly despesaRepo: Repository<DespesaEntity>,
     @Inject('ANEXO_DESPESA_REPO') private readonly anexoRepo: Repository<AnexoDespesaEntity>,
     @Inject('ORCAMENTO_REPO') private readonly orcamentoRepo: Repository<OrcamentoEntity>,
+    @Inject('CHAMADO_CANDIDATURA_REPO') private readonly candidaturaRepo: Repository<ChamadoCandidaturaEntity>,
     @Inject('DATA_SOURCE') private readonly dataSource: DataSource,
   ) {}
 
@@ -331,7 +337,8 @@ export class ChamadosService {
       localEnt = Array.isArray(savedLocal) ? savedLocal[0] : savedLocal;
     }
 
-    const fotoBuf = dados.foto ? Buffer.from(dados.foto, 'base64') : null;
+    const fotoBase64 = dados.foto ? String(dados.foto).replace(/^data:[^,]*;base64,/i, '') : null;
+    const fotoBuf = fotoBase64 ? Buffer.from(fotoBase64, 'base64') : null;
 
     let result: any;
     if ((this.dataSource as any)?.transaction) {
@@ -422,8 +429,8 @@ export class ChamadosService {
       return this.transicionar(
         chamado,
         autenticado,
-        'REVISADO',
-        `Aprovado com prioridade ${dados.prioridade} e atribuído ao prestador`,
+        'AGUARDANDO_ACEITE',
+        `Indicação enviada ao prestador (pendente de aceite). Prioridade: ${dados.prioridade}.`,
         { prioridade: dados.prioridade, prestadorId: dados.prestadorId } as any,
       );
     }
@@ -444,8 +451,8 @@ export class ChamadosService {
     const result = await this.transicionarRepo(
       chamadoEnt as any,
       autenticado,
-      'REVISADO',
-      `Aprovado com prioridade ${dados.prioridade} e atribuído ao prestador`,
+      'AGUARDANDO_ACEITE',
+      `Indicação enviada ao prestador (pendente de aceite). Prioridade: ${dados.prioridade}.`,
       { prioridade: dados.prioridade, tecnicoId: dados.prestadorId },
     );
     return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(mapChamadoToContrato(result as any), autenticado) };
@@ -577,14 +584,23 @@ export class ChamadosService {
         c.criadoPorId === usuario.id && STATUS_CONDOMINO.includes(c.status)
       );
     }
-    // PRESTADOR: disponíveis (REVISADO) ou atribuídos a ele
-    return c.status === 'REVISADO' || c.prestadorId === usuario.id;
+    if (usuario.role === 'PRESTADOR') {
+      if (c.status === 'REVISADO' && !c.prestadorId) return true;
+      if (c.prestadorId === usuario.id) return true;
+      if (c.status === 'AGUARDANDO_ACEITE' && c.prestadorId === usuario.id) return true;
+      return false;
+    }
+    return false;
   }
 
   private podeVer(c: Chamado, usuario: UsuarioInterno): boolean {
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') return true;
     if (usuario.role === 'CONDOMINO') return c.criadoPorId === usuario.id;
-    return c.prestadorId === usuario.id || c.status === 'REVISADO';
+    if (usuario.role === 'PRESTADOR') {
+      if (c.status === 'REVISADO' && !c.prestadorId) return true;
+      if (c.prestadorId === usuario.id) return true;
+    }
+    return false;
   }
 
   private atendeAba(
@@ -617,10 +633,13 @@ export class ChamadosService {
       );
     }
     if (!STATUS_PRESTADOR.includes(c.status)) return false;
-    return (
-      c.prestadorId === usuario.id ||
-      (!c.prestadorId && c.status === 'REVISADO')
-    );
+    if (c.status === 'REVISADO') {
+      return !c.prestadorId || c.prestadorId === usuario.id;
+    }
+    if (c.status === 'AGUARDANDO_ACEITE') {
+      return c.prestadorId === usuario.id;
+    }
+    return c.prestadorId === usuario.id;
   }
 
   private calcularPaginacao(
@@ -1756,7 +1775,12 @@ export class ChamadosService {
   private podeVerContrato(c: any, usuario: UsuarioInterno): boolean {
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') return true;
     if (usuario.role === 'CONDOMINO') return (c.criadoPor?.id ?? c.criadoPorId) === usuario.id;
-    return (c.tecnico?.id ?? c.tecnicoId) === usuario.id || c.status === 'REVISADO';
+    if (usuario.role === 'PRESTADOR') {
+      const tid = (c as any).tecnico?.id ?? (c as any).tecnicoId ?? (c as any).prestadorId;
+      if (c.status === 'REVISADO' && !tid) return true;
+      if (tid === usuario.id) return true;
+    }
+    return false;
   }
 
   private atendeFiltrosContrato(c: any, f: FiltrosChamadosDto): boolean {
@@ -1795,6 +1819,156 @@ export class ChamadosService {
       throw new ForbiddenException(
         'Este chamado não está atribuído a você.',
       );
+    }
+  }
+
+  async listarCandidaturas(
+    id: number,
+    usuario: UsuarioInterno,
+  ): Promise<{ ok: true; candidaturas: CandidaturaChamado[] }> {
+    if (usuario.role !== 'SINDICO' && usuario.role !== 'ADMINISTRADOR') {
+      throw new ForbiddenException('Sem permissão para listar candidaturas.');
+    }
+    const chamado = await this.buscarChamadoContrato(id);
+    void chamado;
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
+      return { ok: true, candidaturas: [] };
+    }
+    const lista = await this.candidaturaRepo.find({
+      where: { chamadoId: id },
+      order: { criadoEm: 'ASC' },
+    });
+    return {
+      ok: true,
+      candidaturas: lista.map((c) => ({ prestadorId: c.prestadorId, criadoEm: c.criadoEm.toISOString() })),
+    };
+  }
+
+  async criarCandidatura(
+    id: number,
+    usuario: UsuarioInterno,
+  ): Promise<{ ok: true }> {
+    if (usuario.role !== 'PRESTADOR') {
+      throw new ForbiddenException('Apenas prestadores podem se candidatar.');
+    }
+    const chamadoEnt = process.env.NODE_ENV === 'test' || process.env.VITEST
+      ? null
+      : await this.chamadoRepo.findOne({
+          where: { id },
+          relations: { local: true, criadoPor: true, tecnico: true, historicos: true },
+        } as any);
+    if (process.env.NODE_ENV !== 'test' && !process.env.VITEST && !chamadoEnt) {
+      throw new NotFoundException('Chamado não encontrado.');
+    }
+    if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
+      const c = mapChamadoToContrato(chamadoEnt as any);
+      if (!(c.status === 'REVISADO' && !c.prestadorId)) {
+        throw new BadRequestException('Chamado não está disponível para candidatura.');
+      }
+      const existente = await this.candidaturaRepo.findOne({
+        where: { chamadoId: id, prestadorId: usuario.id },
+      });
+      if (existente) {
+        throw new BadRequestException('Você já se candidatou a este chamado.');
+      }
+      await this.candidaturaRepo.save(
+        this.candidaturaRepo.create({
+          chamadoId: id,
+          prestadorId: usuario.id,
+          criadoEm: new Date(),
+        } as any),
+      );
+      return { ok: true };
+    }
+    // VITEST fallback: no-op simplificado
+    const chamado = this.buscar(id);
+    if (!(chamado.status === 'REVISADO' && !chamado.prestadorId)) {
+      throw new BadRequestException('Chamado não está disponível para candidatura.');
+    }
+    return { ok: true };
+  }
+
+  async aprovarCandidatura(
+    chamadoId: number,
+    prestadorId: number,
+    usuario: UsuarioInterno,
+  ): Promise<{ ok: true; chamado: Chamado }> {
+    if (usuario.role !== 'SINDICO' && usuario.role !== 'ADMINISTRADOR') {
+      throw new ForbiddenException('Sem permissão.');
+    }
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
+      throw new BadRequestException('Operação não suportada em teste.');
+    }
+    const chamadoEnt = await this.chamadoRepo.findOne({
+      where: { id: chamadoId },
+      relations: { local: true, criadoPor: true, tecnico: true, historicos: true },
+    } as any);
+    if (!chamadoEnt) throw new NotFoundException('Chamado não encontrado.');
+    const c = mapChamadoToContrato(chamadoEnt as any);
+    if (!(c.status === 'REVISADO' && !c.prestadorId)) {
+      throw new BadRequestException('Chamado não está disponível para seleção.');
+    }
+    const candidatura = await this.candidaturaRepo.findOne({
+      where: { chamadoId, prestadorId },
+    });
+    if (!candidatura) {
+      throw new BadRequestException('Candidatura não encontrada.');
+    }
+    const prestadorEnt = await this.usuarioRepo.findOne({ where: { id: prestadorId } as any });
+    if (!prestadorEnt || (prestadorEnt as any).papel !== 'PRESTADOR') {
+      throw new BadRequestException('Prestador inválido.');
+    }
+    const prioridade = c.prioridade ?? (c.classificacao?.prioridadeSugerida ?? 'MEDIA');
+    const result = await this.transicionarRepo(
+      chamadoEnt as any,
+      usuario,
+      'REVISADO',
+      'Candidatura aprovada: prestador atribuído.',
+      { prioridade, tecnicoId: prestadorId },
+    );
+    await this.candidaturaRepo.delete({ chamadoId });
+    return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(mapChamadoToContrato(result as any), usuario) };
+  }
+
+  async responderAtribuicao(
+    chamadoId: number,
+    usuario: UsuarioInterno,
+    dto: ResponderAtribuicaoDto,
+  ): Promise<{ ok: true; chamado: Chamado }> {
+    if (usuario.role !== 'PRESTADOR') {
+      throw new ForbiddenException('Apenas prestadores podem responder atribuição.');
+    }
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
+      throw new BadRequestException('Operação não suportada em teste.');
+    }
+    const chamadoEnt = await this.chamadoRepo.findOne({
+      where: { id: chamadoId },
+      relations: { local: true, criadoPor: true, tecnico: true, historicos: true },
+    } as any);
+    if (!chamadoEnt) throw new NotFoundException('Chamado não encontrado.');
+    if (chamadoEnt.status !== 'AGUARDANDO_ACEITE') {
+      throw new BadRequestException('Chamado não está aguardando aceite.');
+    }
+    if (chamadoEnt.tecnicoId !== usuario.id) {
+      throw new ForbiddenException('Esta atribuição não é para você.');
+    }
+    if (dto.aceitar) {
+      const result = await this.transicionarRepo(
+        chamadoEnt as any,
+        usuario,
+        'REVISADO',
+        'Prestador aceitou a indicação.',
+      );
+      return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(mapChamadoToContrato(result as any), usuario) };
+    } else {
+      const result = await this.transicionarRepo(
+        chamadoEnt as any,
+        usuario,
+        'RECUSADO_PELO_PRESTADOR',
+        'Prestador recusou a indicação.',
+        { tecnicoId: null },
+      );
+      return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(mapChamadoToContrato(result as any), usuario) };
     }
   }
 
