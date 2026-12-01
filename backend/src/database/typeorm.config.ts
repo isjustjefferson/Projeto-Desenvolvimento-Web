@@ -2,6 +2,7 @@ import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AnexoDespesaEntity } from './entities/anexo-despesa.entity.js';
+import { ChamadoCandidaturaEntity } from './entities/chamado-candidatura.entity.js';
 import { ChamadoEntity } from './entities/chamado.entity.js';
 import { OrcamentoEntity } from './entities/orcamento.entity.js';
 import { DespesaEntity } from './entities/despesa.entity.js';
@@ -62,6 +63,7 @@ function buildConnectionOptions(): TypeOrmModuleOptions {
     UsuarioEntity,
     LocalEntity,
     ChamadoEntity,
+    ChamadoCandidaturaEntity,
     HistoricoEntity,
     TokenResetEntity,
     DespesaEntity,
