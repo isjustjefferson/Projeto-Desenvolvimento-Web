@@ -132,7 +132,7 @@ Invoke-RestMethod http://127.0.0.1:3000/api/health
 Invoke-RestMethod http://127.0.0.1:3001/api/health
 ```
 
-Os dois health checks devem retornar `status: ok` e `database: up`. Um retorno `503` com `schema: incomplete` indica que falta a tabela de sessões ou de trabalhos OCR. Em um volume novo, o Compose aplica os scripts de `db/` automaticamente.
+Os dois health checks devem retornar `status: ok` e `database: up`. Um retorno `503` com `schema: incomplete` indica que falta uma migração de sessão ou da fila OCR. Em um volume novo, o Compose aplica os scripts de `db/` automaticamente.
 
 Para testar a interface, instale as dependências do frontend com Node.js 24.15 ou superior na série 24 e abra `http://127.0.0.1:5173`. O proxy do Vite encaminha `/api` para Chamados na porta 3000.
 
@@ -147,7 +147,7 @@ Se o volume local já existir, aplique as migrações de OCR e de sessões antes
 
 ```powershell
 docker compose -p predial-local up -d --wait postgres-chamados
-Get-Content -Raw db/11_trabalhos_ocr.sql,db/12_sessoes_autenticacao.sql |
+Get-Content -Raw db/11_trabalhos_ocr.sql,db/12_sessoes_autenticacao.sql,db/13_ocr_rascunho.sql |
   docker compose -p predial-local exec -T postgres-chamados psql -U chamados_local -d chamados -v ON_ERROR_STOP=1 --single-transaction -f -
 ```
 
@@ -163,11 +163,13 @@ docker compose -p predial-local -f compose.yaml -f compose.financeiro.yaml up -d
 .\ocr-worker\.venv\Scripts\python.exe ocr-worker/worker.py --url http://127.0.0.1:3000
 ```
 
-Depois de salvar uma despesa com imagem JPEG ou PNG, abra **OCR no computador** no anexo e solicite a análise. Os itens aparecem como sugestões de conferência. Os valores financeiros continuam sendo confirmados pela pessoa que usa o sistema. Se o worker parar durante a leitura, outro worker pode retomar o trabalho após o prazo da reserva.
+Ao adicionar uma despesa, anexe uma imagem JPEG ou PNG e clique em **Ler com PaddleOCR**. A foto entra na fila antes de salvar a despesa. O formulário preenche os campos vazios que a leitura consegue identificar e mostra os itens sugeridos. Confira os dados antes de salvar. Se o worker estiver indisponível, ainda é possível preencher e salvar a despesa manualmente.
+
+As análises iniciadas no formulário expiram após 30 minutos. O arquivo temporário é descartado ao finalizar o trabalho. Em despesas já salvas, **OCR no computador** continua disponível no anexo. Se o worker parar durante a leitura, outro worker pode retomar o trabalho após o prazo da reserva.
 
 Na primeira execução, o PaddleOCR baixa os modelos e usa o cache local de `ocr-worker`. Se já tiver os modelos do protótipo baixados, defina `OCR_MODELOS_DIR` com o caminho para a pasta `official_models` antes de iniciar o worker.
 
-Para usar com a versão publicada futuramente, aplique a migração no banco de demonstração, publique as alterações do backend e do frontend e configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
+Para atualizar a versão publicada, aplique as migrações de OCR e sessão, incluindo `db/13_ocr_rascunho.sql`, antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
 
 ### Sem Docker
 

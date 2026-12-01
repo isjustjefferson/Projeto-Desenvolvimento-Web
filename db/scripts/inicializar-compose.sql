@@ -17,3 +17,4 @@ RESET predial.seed_local;
 \i /provisionamento/10_migracao_status_recusado.sql
 \i /provisionamento/11_trabalhos_ocr.sql
 \i /provisionamento/12_sessoes_autenticacao.sql
+\i /provisionamento/13_ocr_rascunho.sql

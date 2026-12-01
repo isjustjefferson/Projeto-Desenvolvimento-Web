@@ -45,6 +45,7 @@ Invoke-Expression "$base db/09_nota_fiscal_ocr.sql"
 Invoke-Expression "$base db/10_migracao_status_recusado.sql"
 Invoke-Expression "$base db/11_trabalhos_ocr.sql"
 Invoke-Expression "$base db/12_sessoes_autenticacao.sql"
+Invoke-Expression "$base db/13_ocr_rascunho.sql"
 ```
 
 Alternativa: rodar os mesmos arquivos no **SQL Editor** do Supabase, na mesma ordem, conferindo erros.

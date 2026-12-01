@@ -1054,6 +1054,8 @@ export function ChamadoDetalhe() {
 
       <Modal open={modalDespesa} onClose={() => setModalDespesa(false)} title="Adicionar despesa">
         <FormularioDespesa
+          key={c.id}
+          chamadoId={c.id}
           salvando={criarDespesa.isPending}
           onSalvar={salvarDespesa}
         />

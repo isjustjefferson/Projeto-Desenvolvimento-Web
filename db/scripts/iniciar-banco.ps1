@@ -200,6 +200,7 @@ Invoke-ArquivoSql -Caminho (Join-Path $dirSql '09_nota_fiscal_ocr.sql')      -Ba
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '10_migracao_status_recusado.sql') -Banco $NomeBanco
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '11_trabalhos_ocr.sql')       -Banco $NomeBanco
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '12_sessoes_autenticacao.sql') -Banco $NomeBanco
+Invoke-ArquivoSql -Caminho (Join-Path $dirSql '13_ocr_rascunho.sql')        -Banco $NomeBanco
 
 # ---------------------------------------------------------------------------
 if (-not $PularVerificacao) {

@@ -28,6 +28,7 @@ db/
 10_migracao_status_recusado.sql # status RECUSADO em bancos existentes
 11_trabalhos_ocr.sql           # fila persistente para o worker local
 12_sessoes_autenticacao.sql    # sessões compartilhadas entre Chamados e Financeiro
+13_ocr_rascunho.sql            # análise de imagem antes de salvar a despesa
 └── scripts/
     └── iniciar-banco.ps1          # Script de provisionamento
 ```
@@ -99,6 +100,7 @@ psql -U postgres -v ON_ERROR_STOP=1 -f db/09_nota_fiscal_ocr.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/10_migracao_status_recusado.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/11_trabalhos_ocr.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/12_sessoes_autenticacao.sql
+psql -U postgres -v ON_ERROR_STOP=1 -f db/13_ocr_rascunho.sql
 ```
 
 > **Importante:** Sempre use `-v ON_ERROR_STOP=1`. Sem isso, o `psql` continua após erro e retorna sucesso.
