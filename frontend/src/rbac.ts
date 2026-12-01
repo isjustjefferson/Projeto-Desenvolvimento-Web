@@ -4,21 +4,20 @@ import type { Categoria, Chamado, Role, Status, Usuario } from './types';
 // Cada perfil enxerga um conjunto de status de chamados.
 export const statusVisiveisPorRole: Record<Role, Status[]> = {
   CONDOMINO: ['AGUARDANDO_APROVACAO', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'],
-  PRESTADOR: ['REVISADO', 'EM_ANDAMENTO', 'CONCLUIDO'],
-  SINDICO: ['AGUARDANDO_APROVACAO', 'REVISADO', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'],
-  ADMINISTRADOR: ['AGUARDANDO_APROVACAO', 'REVISADO', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'],
+  PRESTADOR: ['REVISADO', 'AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR', 'EM_ANDAMENTO', 'CONCLUIDO'],
+  SINDICO: ['AGUARDANDO_APROVACAO', 'REVISADO', 'AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'],
+  ADMINISTRADOR: [],
 };
 
 // Ações que cada perfil pode executar
 export const acoesPorRole: Record<Role, string[]> = {
   CONDOMINO: ['criar', 'visualizar_proprios'],
-  PRESTADOR: ['iniciar', 'concluir', 'visualizar_atribuidos_disponiveis'],
-  SINDICO: ['criar', 'triar', 'aprovar', 'iniciar', 'dashboard'],
-  ADMINISTRADOR: ['tudo'],
+  PRESTADOR: ['iniciar', 'concluir', 'candidatar', 'responder_atribuicao', 'visualizar_atribuidos_disponiveis'],
+  SINDICO: ['criar', 'triar', 'aprovar', 'iniciar', 'dashboard', 'promover_usuarios'],
+  ADMINISTRADOR: ['gerenciar_usuarios'],
 };
 
 export const pode = (role: Role, acao: string): boolean => {
-  if (acoesPorRole[role].includes('tudo')) return true;
   return acoesPorRole[role].includes(acao);
 };
 
@@ -77,10 +76,11 @@ export function chamadosVisiveis(
     if (usuario.role === 'PRESTADOR') {
       const daEspecialidade =
         categoriaDoPrestador !== null && c.categoria === categoriaDoPrestador;
-      return daEspecialidade || c.prestadorId === usuario.id;
+      const abertoParaCandidatura = c.status === 'REVISADO' && !c.prestadorId;
+      return c.prestadorId === usuario.id || (abertoParaCandidatura && daEspecialidade);
     }
 
     // Síndico e Administrador têm visão geral
-    return true;
+    return usuario.role === 'SINDICO';
   });
 }

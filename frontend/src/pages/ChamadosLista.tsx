@@ -137,7 +137,6 @@ export function ChamadosLista() {
             {usuario?.role === 'CONDOMINO' && 'Seus chamados de manutenção'}
             {usuario?.role === 'SINDICO' && 'Seus chamados e chamados da edificação'}
             {usuario?.role === 'PRESTADOR' && 'Chamados da sua especialidade e atribuídos a você'}
-            {usuario?.role === 'ADMINISTRADOR' && 'Gestão completa de chamados'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -285,7 +284,7 @@ export function ChamadosLista() {
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
-        {(usuario?.role === 'SINDICO' || usuario?.role === 'ADMINISTRADOR') && (
+        {usuario?.role === 'SINDICO' && (
           <select
             className="input"
             value={filtroCondomino}
