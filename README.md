@@ -163,7 +163,7 @@ docker compose -p predial-local -f compose.yaml -f compose.financeiro.yaml up -d
 .\ocr-worker\.venv\Scripts\python.exe ocr-worker/worker.py --url http://127.0.0.1:3000
 ```
 
-Ao adicionar uma despesa, anexe uma imagem JPEG ou PNG e clique em **Ler com PaddleOCR**. A foto entra na fila antes de salvar a despesa. O formulário preenche os campos vazios que a leitura consegue identificar e mostra os itens sugeridos. Confira os dados antes de salvar. Se o worker estiver indisponível, ainda é possível preencher e salvar a despesa manualmente.
+Ao adicionar uma despesa, abra **Preenchimento automático**, anexe uma imagem JPEG ou PNG e clique em **Ler com PaddleOCR**. A foto entra na fila antes de salvar a despesa. O formulário preenche os campos vazios que a leitura consegue identificar e mostra os itens sugeridos. Confira os dados antes de salvar. Se o worker estiver indisponível, ainda é possível preencher e salvar a despesa manualmente.
 
 As análises iniciadas no formulário expiram após 30 minutos. O arquivo temporário é descartado ao finalizar o trabalho. Em despesas já salvas, **OCR no computador** continua disponível no anexo. Se o worker parar durante a leitura, outro worker pode retomar o trabalho após o prazo da reserva.
 

@@ -42,8 +42,11 @@ function renderFormulario() {
         'Tipo de documento fiscal (opcional)',
       ),
     chave: () => screen.queryByLabelText<HTMLInputElement>(/Chave de acesso/),
-    anexar: (arquivo: File) =>
-      userEvent.upload(screen.getByLabelText(/Adicionar arquivo/), arquivo),
+    anexar: async (arquivo: File) => {
+      const botao = screen.getByRole('button', { name: 'Preenchimento automático' });
+      if (botao.getAttribute('aria-expanded') === 'false') await userEvent.click(botao);
+      await userEvent.upload(screen.getByLabelText(/Adicionar foto ou PDF/), arquivo);
+    },
   };
 }
 
