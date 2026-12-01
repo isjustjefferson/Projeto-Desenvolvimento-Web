@@ -653,7 +653,7 @@ export function ChamadoDetalhe() {
         {chamado.foto && (
           <div className="mt-4">
             <img
-              src={chamado.foto}
+              src={chamado.foto.startsWith('data:') ? chamado.foto : `data:image/jpeg;base64,${chamado.foto}`}
               alt="Foto do chamado"
               className="max-h-72 w-full rounded-lg border border-gray-200 object-cover"
             />
