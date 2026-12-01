@@ -13,24 +13,46 @@ export async function comprimirImagem(
     throw new Error('O arquivo selecionado não é uma imagem.');
   }
   try {
-    const imagem = await carregarImagem(arquivo);
-    const maiorLado = Math.max(imagem.width, imagem.height);
-    const escala = maiorLado > maxLado ? maxLado / maiorLado : 1;
-    const largura = Math.round(imagem.width * escala);
-    const altura = Math.round(imagem.height * escala);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = largura;
-    canvas.height = altura;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas indisponível.');
-    ctx.drawImage(imagem, 0, 0, largura, altura);
-    if (imagem instanceof ImageBitmap) imagem.close();
-
+    const canvas = await redimensionarImagem(arquivo, maxLado);
     return canvas.toDataURL('image/jpeg', qualidade);
   } catch {
     // Se a compressão falhar, envia o original para não travar o usuário.
     return lerComoDataUrl(arquivo);
+  }
+}
+
+export async function comprimirImagemArquivo(arquivo: File): Promise<File> {
+  const canvas = await redimensionarImagem(arquivo, 2000, '#fff');
+  const jpeg = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob?.type === 'image/jpeg' && blob.size > 0) {
+        resolve(blob);
+      } else {
+        reject(new Error('Não foi possível converter a imagem para JPEG.'));
+      }
+    }, 'image/jpeg', 0.85);
+  });
+  const nome = arquivo.name.replace(/\.[^.]+$/, '') + '.jpg';
+  return new File([jpeg], nome, { type: jpeg.type });
+}
+
+async function redimensionarImagem(arquivo: File, maxLado: number, fundo?: string) {
+  const imagem = await carregarImagem(arquivo);
+  try {
+    const escala = Math.min(1, maxLado / Math.max(imagem.width, imagem.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(imagem.width * escala));
+    canvas.height = Math.max(1, Math.round(imagem.height * escala));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponível.');
+    if (fundo) {
+      ctx.fillStyle = fundo;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } finally {
+    if ('close' in imagem) imagem.close();
   }
 }
 
@@ -57,7 +79,7 @@ async function carregarImagem(arquivo: File): Promise<ImagemCarregada> {
   });
 }
 
-function lerComoDataUrl(arquivo: File): Promise<string> {
+export function lerComoDataUrl(arquivo: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));

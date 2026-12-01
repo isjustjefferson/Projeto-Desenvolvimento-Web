@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Camera, Upload } from 'lucide-react';
 import type { CriarDespesaInput } from '../api/despesas';
@@ -13,6 +13,7 @@ import {
   pagoPorLabel,
   validarCpfCnpj,
 } from '../helpers';
+import { comprimirImagemArquivo, lerComoDataUrl } from '../imagem';
 import { extrairDadosOcr } from '../ocr';
 import { extrairChaveNFe, lerQrCodeDeImagem, tipoDaChave } from '../qrcode';
 import type {
@@ -69,8 +70,11 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
   const [pagoPor, setPagoPor] = useState<PagoPor | ''>('');
   const [tipoDoc, setTipoDoc] = useState<TipoDocumentoFiscal | ''>('');
   const [chaveNFe, setChaveNFe] = useState('');
+  const chaveAtual = useRef('');
   const [anexos, setAnexos] = useState<AnexoArquivo[]>([]);
   const [arquivos, setArquivos] = useState<File[]>([]);
+  const [preparandoAnexo, setPreparandoAnexo] = useState(false);
+  const preparoEmAndamento = useRef(false);
   const [ocrTentado, setOcrTentado] = useState<boolean[]>([]);
   const [ocrCarregando, setOcrCarregando] = useState<number | null>(null);
   const [lendoQr, setLendoQr] = useState(false);
@@ -79,7 +83,13 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
   const hoje = dataLocalIso();
   const temChave = tipoDoc !== '' && TEM_CHAVE.includes(tipoDoc);
   const podeSalvar =
-    Boolean(descricao.trim()) && valorCentavos > 0 && !salvando;
+    Boolean(descricao.trim()) && valorCentavos > 0 && !salvando && !preparandoAnexo;
+
+  function atualizarChave(valor: string) {
+    const chaveFormatada = formatarChaveNFe(valor);
+    chaveAtual.current = chaveFormatada;
+    setChaveNFe(chaveFormatada);
+  }
 
   // Preenche tipo de documento e chave a partir do texto de um QR Code. Sem
   // `avisar`, um QR que não é de nota é ignorado em silêncio (foto anexada).
@@ -93,15 +103,12 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
       return;
     }
     setTipoDoc(tipo);
-    setChaveNFe(formatarChaveNFe(chave));
+    atualizarChave(chave);
     toast.success('Chave de acesso preenchida pelo QR Code da nota.');
   }
 
-  function adicionarAnexo(arquivo: File) {
-    if (arquivo.size > MAX_BYTES_ANEXO) {
-      toast.error('Anexo excede o limite de 5MB.');
-      return;
-    }
+  async function adicionarAnexo(arquivo: File) {
+    if (preparoEmAndamento.current || salvando) return;
     const mime = arquivo.type || 'application/octet-stream';
     if (!TIPOS_ANEXO.includes(mime)) {
       toast.error('Tipo de arquivo não permitido.');
@@ -111,32 +118,46 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
       toast.error('Máximo de 5 anexos por despesa.');
       return;
     }
-    // Foto de cupom/nota: tenta achar o QR Code para preencher a chave sozinha,
-    // sem sobrescrever uma chave que o usuário já informou
-    if (mime.startsWith('image/') && !apenasDigitos(chaveNFe)) {
-      void lerQrCodeDeImagem(arquivo).then((texto) => {
-        if (texto) aplicarQrCode(texto, false);
-      });
+    const ehImagem = mime.startsWith('image/');
+    if (!ehImagem && arquivo.size > MAX_BYTES_ANEXO) {
+      toast.error('O PDF excede o limite de 5 MB.');
+      return;
     }
-    setArquivos((prev) => [...prev, arquivo]);
-    setOcrTentado((prev) => [...prev, false]);
-    const reader = new FileReader();
-    reader.onload = () => {
+    preparoEmAndamento.current = true;
+    setPreparandoAnexo(true);
+    try {
+      const anexo = arquivo.size > MAX_BYTES_ANEXO
+        ? await comprimirImagemArquivo(arquivo)
+        : arquivo;
+      if (anexo.size > MAX_BYTES_ANEXO) {
+        toast.error('Não foi possível reduzir a foto para 5 MB. Tente tirar outra.');
+        return;
+      }
+      const conteudo = await lerComoDataUrl(anexo);
       setAnexos((prev) => [
         ...prev,
         {
-          tipo:
-            mime === 'application/pdf'
-              ? 'NOTA_FISCAL'
-              : 'COMPROVANTE_PAGAMENTO',
-          nomeArquivo: arquivo.name,
-          mimeType: mime,
-          tamanhoBytes: arquivo.size,
-          conteudo: String(reader.result || ''),
+          tipo: ehImagem ? 'COMPROVANTE_PAGAMENTO' : 'NOTA_FISCAL',
+          nomeArquivo: anexo.name,
+          mimeType: anexo.type,
+          tamanhoBytes: anexo.size,
+          conteudo,
         },
       ]);
-    };
-    reader.readAsDataURL(arquivo);
+      setArquivos((prev) => [...prev, anexo]);
+      setOcrTentado((prev) => [...prev, false]);
+
+      if (ehImagem && !apenasDigitos(chaveAtual.current)) {
+        void lerQrCodeDeImagem(anexo).then((texto) => {
+          if (texto && !apenasDigitos(chaveAtual.current)) aplicarQrCode(texto, false);
+        });
+      }
+    } catch {
+      toast.error(ehImagem ? 'Não foi possível preparar a foto. Tente tirar outra.' : 'Não foi possível ler o PDF.');
+    } finally {
+      preparoEmAndamento.current = false;
+      setPreparandoAnexo(false);
+    }
   }
 
   async function lerOcr(indice: number) {
@@ -214,7 +235,7 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
-    if (!podeSalvar) return;
+    if (!podeSalvar || preparoEmAndamento.current) return;
     const problema = validar();
     setErro(problema);
     if (problema) return;
@@ -451,7 +472,7 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
             className="input font-mono text-xs"
             inputMode="numeric"
             value={chaveNFe}
-            onChange={(e) => setChaveNFe(formatarChaveNFe(e.target.value))}
+            onChange={(e) => atualizarChave(e.target.value)}
             placeholder="0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000"
           />
           <p className="mt-1 text-xs text-gray-500">
@@ -467,13 +488,15 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
             type="file"
             accept="image/*,application/pdf"
             className="hidden"
+            disabled={preparandoAnexo || salvando}
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) adicionarAnexo(f);
+              if (f) void adicionarAnexo(f);
               e.target.value = '';
             }}
           />
         </label>
+        {preparandoAnexo && <p role="status" className="mt-1 text-xs text-gray-500">Preparando anexo…</p>}
         {anexos.length > 0 && (
           <div className="mt-2 space-y-1">
             {anexos.map((a, i) => (
