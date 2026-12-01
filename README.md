@@ -1,47 +1,273 @@
 # Sistema de Gestão de Chamados de Manutenção
 
-## Escopo do Projeto
-O projeto consiste em uma plataforma web responsiva para centralizar, gerenciar e rastrear chamados de manutenção predial (elétrica, hidráulica, climatização, mobiliário, etc.). O objetivo é substituir fluxos informais de comunicação por um processo auditável e estruturado.
-
-O fluxo de vida do chamado segue uma esteira clara:
-1. **Identificação e Abertura:** O usuário identifica o problema e abre o chamado (via mobile ou desktop), detalhando local e categoria.
-2. **Triagem:** O gestor avalia a demanda, define a prioridade e faz a atribuição.
-3. **Atendimento:** O técnico assume o chamado e, após o conserto, registra a solução e os materiais utilizados.
-4. **Encerramento:** O gestor (ou o próprio usuário) encerra o chamado.
+Plataforma web responsiva para centralizar, gerenciar e rastrear chamados de manutenção condominial (elétrica, hidráulica, climatização, mobiliário, estrutural e outros). O objetivo é substituir a comunicação informal por um processo auditável: cada chamado tem dono, prioridade, histórico de movimentações e controle de despesas.
 
 ---
 
-## Levantamento de Requisitos
+## Fluxo do chamado
+
+```text
+AGUARDANDO_APROVACAO ──► REVISADO ──► EM_ANDAMENTO ──► CONCLUIDO
+  (abertura)            (triagem)     (atendimento)    (solução registrada)
+```
+
+1. **Abertura:** o condômino (ou o síndico) abre o chamado pelo celular ou desktop, informando categoria, local (prédio, andar, sala), descrição e, se quiser, uma foto. O sistema sugere uma criticidade automaticamente.
+2. **Triagem:** o síndico define a prioridade e atribui um prestador de serviços.
+3. **Atendimento:** o prestador inicia o serviço e lança as despesas (materiais, mão de obra), com anexos como nota fiscal e recibo.
+4. **Conclusão:** o prestador registra a solução e os materiais usados. Se houver despesa pendente de aprovação do síndico, a conclusão fica bloqueada.
+
+Toda transição de status gera um registro de histórico com autor, data/hora e observação.
+
+### Candidatura e indicação de prestadores
+
+O frontend apresenta os dois caminhos de atribuição: o prestador pode se candidatar a um chamado aberto da sua especialidade e o síndico pode selecionar um candidato; ou o síndico pode indicar diretamente um prestador, que aceita ou recusa. A interface está preparada para esses fluxos, mas as rotas, os status intermediários e o armazenamento das candidaturas ainda dependem do backend e do banco de dados.
+
+## Perfis de acesso
+
+| Perfil | O que pode fazer |
+| :--- | :--- |
+| **Condômino** | Abre chamados e acompanha apenas os próprios. |
+| **Prestador de Serviços** | Consulta chamados abertos da sua especialidade, pode se candidatar e vê os chamados atribuídos a ele; inicia, lança despesas e conclui. Pode ser profissional autônomo (CPF) ou empresa (CNPJ). |
+| **Síndico** | Faz a triagem, escolhe prestadores interessados, responde a indicações, aprova ou rejeita despesas, abre chamados e acessa os relatórios. Também pode promover usuários pela interface. |
+| **Administrador** | Usa a área técnica para gerenciar cadastros; não participa da operação diária dos chamados nem promove usuários pela interface. A segregação completa ainda depende de ajustes no backend e no banco. |
+
+Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
+
+> **Atenção:** no banco de dados, o enum `papel` ainda usa os nomes antigos (`SOLICITANTE`, `TECNICO`, `GESTOR`), assim como a coluna `tecnico_id`. A conversão para os nomes novos é feita em `backend/src/database/mappers/papel.mapper.ts` até a migração do enum.
+
+---
+
+## O que já está implementado
+
+### Frontend (`frontend/`)
+- Login, cadastro e gestão da própria conta (dados, foto, exclusão). A recuperação automática aguarda um canal seguro de entrega.
+- **Dashboard** com indicadores (abertos, concluídos, aguardando triagem, críticos pendentes), distribuição por status, prioridade e categoria, e a **fila de triagem do síndico** listando os chamados aguardando aprovação.
+- **Lista de chamados** com busca e filtros (status, prioridade, categoria e condômino), filtros compartilháveis pela URL, **alternância entre cards e lista compacta** e **paginação**. Prestadores têm abas para chamados disponíveis e atribuídos, com recorte por especialidade.
+- Abertura de chamado com foto; detalhe do chamado com triagem, atendimento, conclusão, histórico e despesas (lançamento, anexos, aprovação e rejeição).
+- Interface preparada para candidatura do prestador, seleção de candidatos pelo síndico e aceite ou recusa de indicações diretas. As rotas e os status intermediários ainda dependem do backend e do banco.
+- **Relatório de despesas** para o síndico.
+- Gestão técnica de usuários para o administrador; as ações de promoção de usuários aparecem somente para o síndico.
+- Controle de acesso por perfil nas rotas e na interface; validação das respostas da API com Zod.
+- Componente de campo monetário com máscara de R$ (`CampoMoeda`).
+
+### Backend (`backend/`)
+- API REST em NestJS sob o prefixo `/api`, com validação global dos dados de entrada.
+- Autenticação e autorização por perfil (guards `AuthGuard` e `RolesGuard`).
+- Regras de negócio do fluxo de chamados, histórico de movimentações e bloqueio de conclusão com despesas pendentes.
+- Sugestão automática de criticidade na abertura (classificador por regras e palavras-chave).
+- Despesas e anexos com aprovação/rejeição; relatório de despesas.
+- Integração com **PostgreSQL via TypeORM** (entidades, repositórios e mappers). A migração dos serviços para o banco está em andamento, e parte dos dados ainda passa pela camada em memória (`StoreService`).
+
+### Banco de dados (`db/`)
+- Modelo de dados completo (minimundo, conceitual, lógico e físico) em [`db/modelo-de-dados.md`](db/modelo-de-dados.md).
+- DDL em SQL separado por etapa (tipos, tabelas, chaves estrangeiras, CHECK da RN04, índices), incluindo despesas e anexos.
+- Script de provisionamento: [`db/scripts/iniciar-banco.ps1`](db/scripts/iniciar-banco.ps1).
+
+### QA (`qa/`)
+- [Plano de testes](qa/plano-de-testes.md) com matriz de rastreabilidade e massa de dados.
+- Coleção do Postman para testes de API e roteiro de testes E2E com Playwright. Veja [`qa/README.md`](qa/README.md).
+
+---
+
+## Situação dos requisitos
 
 ### Requisitos Funcionais (RF)
-* **RF01:** O sistema deve possuir cadastro e login segmentado por perfis (Solicitante, Técnico, Gestor e Administrador).
-* **RF02:** O sistema deve permitir a abertura de chamados com informações detalhadas: categoria (elétrica, hidráulica, etc.), local (prédio, andar, sala) e descrição do problema.
-* **RF03:** O sistema deve permitir a gestão de status do chamado (Aberto, Em triagem, Atribuído, Em andamento, Aguardando material, Resolvido, Encerrado).
-* **RF04:** O sistema deve manter um histórico de movimentações, registrando quem alterou o status, qual foi a mudança e a data/hora da ação.
-* **RF05:** O sistema deve apresentar um painel (dashboard) com métricas de chamados abertos, críticos pendentes, tempo médio de resolução (MTTR) e categorias/locais com mais ocorrências.
-* **RF06:** O sistema deve disponibilizar busca e filtros por período, local, categoria, técnico, prioridade e status.
+| Código | Requisito | Situação |
+| :--- | :--- | :--- |
+| RF01 | Cadastro e login segmentados por perfil | ✅ Implementado |
+| RF02 | Abertura de chamado com categoria, local e descrição | ✅ Implementado (com foto opcional) |
+| RF03 | Gestão de status do chamado | ✅ Implementado no backend com Aguardando aprovação, Revisado, Em andamento, Concluído e Recusado. Aguardando aceite do prestador e Recusado pelo prestador estão previstos no frontend e aguardam suporte do backend e banco. |
+| RF04 | Histórico de movimentações (quem, o quê, quando) | ✅ Implementado |
+| RF05 | Dashboard com métricas de chamados | 🟡 Parcial: abertos, críticos pendentes e categorias. Faltam o MTTR e o ranking de locais |
+| RF06 | Busca e filtros por período, local, categoria, prestador, prioridade e status | 🟡 Parcial: todos disponíveis na API; a tela ainda não filtra por período, local e prestador |
 
 ### Regras de Negócio (RN)
-* **RN01:** Um usuário Solicitante só pode visualizar e interagir com os seus próprios chamados.
-* **RN02:** Apenas o perfil Gestor tem permissão para elevar a prioridade de um chamado para "Crítica" ou atribuí-lo a um Técnico.
-* **RN03:** Um Técnico só pode alterar o status de chamados que estejam explicitamente atribuídos a ele.
-* **RN04:** O sistema deve bloquear o encerramento de um chamado caso não haja o registro em texto da solução aplicada e dos materiais utilizados.
+| Código | Regra | Situação |
+| :--- | :--- | :--- |
+| RN01 | O condômino só vê e interage com os próprios chamados | ✅ Implementado |
+| RN02 | Só o síndico define a prioridade (inclusive "Crítica") e atribui o prestador | ✅ Implementado |
+| RN03 | O prestador só altera chamados atribuídos a ele | ✅ Implementado |
+| RN04 | A conclusão exige o registro da solução e dos materiais | ✅ Implementado (API e CHECK no banco) |
 
 ### Requisitos Não Funcionais (RNF)
-* **RNF01:** A interface deve ser "mobile-first" e responsiva, facilitando a abertura de chamados via smartphone no local do problema.
-* **RNF02:** O sistema deve expor uma rota `/health` e gerar logs estruturados para ações críticas e transições de status.
-* **RNF03:** O repositório deve rodar testes automatizados (permissões e regras de transição de status) via pipeline de CI/CD em cada *Pull Request*.
+| Código | Requisito | Situação |
+| :--- | :--- | :--- |
+| RNF01 | Interface mobile-first e responsiva | ✅ Implementado |
+| RNF02 | Rota `/health` e logs estruturados | 🟡 Parcial: `/health` existe; faltam os logs estruturados |
+| RNF03 | Testes automatizados em CI/CD a cada Pull Request | 🟡 Parcial: testes unitários e e2e existem; o pipeline de CI ainda não foi configurado |
+
+Os arquivos de backlog (`BACKLOG.md`, `BACKLOG_2.md` e `BACKLOG_3.md`) são documentos locais e estão ignorados pelo Git.
 
 ---
 
-## Insights de Arquitetura e Decisões Iniciais
-* Arquitetura: Microsserviços.
-* Frontend: React, Vite, TypeScript, Tailwind CSS.
-* Backend / API: Node.js, TypeScript, NestJS
-* Banco de Dados: PostgreSQL.
-* Infraestrutura Local: Docker.
-* Testes / QA: Testes manuais exploratórios, Automação End-to-End (E2E) com Playwright e validação de API com Postman.
-  
+## Stack
+
+| Camada | Tecnologias |
+| :--- | :--- |
+| Frontend | React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, React Router, Zod |
+| Backend | Node.js, NestJS, TypeScript, class-validator, bcrypt |
+| Banco de dados | PostgreSQL, TypeORM |
+| Testes | Vitest e Testing Library (frontend), Vitest e Supertest (backend), Postman, Playwright |
+
+A SPA React usa a API NestJS. O ambiente local pode executar a API em um processo ou separar Chamados e Financeiro em dois processos. O código fica no mesmo repositório.
+
+## Estrutura do repositório
+
+```text
+.
+├── backend/    API NestJS (src/)
+├── frontend/   SPA React + Vite
+├── db/         Modelo de dados, DDL e script de provisionamento
+├── qa/         Testes de backend/frontend, fixtures, configurações, Postman e plano de testes
+└── README.md   Documentação do projeto
+```
+
+---
+
+## Como rodar localmente
+
+### Com Docker Compose
+
+Na raiz do repositório, use Docker Compose v2 para iniciar Chamados, Financeiro e PostgreSQL local com dados fictícios.
+
+```powershell
+$env:FINANCEIRO_TOKEN = [guid]::NewGuid().ToString('N')
+docker compose -p predial-local -f compose.yaml -f compose.financeiro.yaml up -d --build --wait
+Invoke-RestMethod http://127.0.0.1:3000/api/health
+Invoke-RestMethod http://127.0.0.1:3001/api/health
+```
+
+Os dois health checks devem retornar `status: ok` e `database: up`. Um retorno `503` com `schema: incomplete` indica que falta uma migração de sessão ou da fila OCR. Em um volume novo, o Compose aplica os scripts de `db/` automaticamente.
+
+Para testar a interface, instale as dependências do frontend com Node.js 24.15 ou superior na série 24 e abra `http://127.0.0.1:5173`. O proxy do Vite encaminha `/api` para Chamados na porta 3000.
+
+```powershell
+npm ci --prefix frontend
+npm --prefix frontend run dev -- --host 127.0.0.1
+```
+
+Em modo separado, Chamados encaminha as rotas de orçamentos, despesas e relatórios ao Financeiro. O Financeiro exige o token da comunicação interna e aplica as permissões de cada operação. A abertura e a consulta de chamados continuam disponíveis se o Financeiro parar. O início e a conclusão ficam bloqueados enquanto o Financeiro estiver indisponível. Chamados e Financeiro ainda usam o mesmo PostgreSQL local nesta etapa, porque as tabelas financeiras têm chaves estrangeiras para chamados e usuários e as transições consultam as pendências no banco atual. A migração para um banco do Financeiro depende da substituição dessas dependências por contratos entre os serviços.
+
+Se o volume local já existir, aplique as migrações de OCR e de sessões antes de atualizar os serviços. Em seguida, execute novamente o comando de subida do Compose.
+
+```powershell
+docker compose -p predial-local up -d --wait postgres-chamados
+Get-Content -Raw db/11_trabalhos_ocr.sql,db/12_sessoes_autenticacao.sql,db/13_ocr_rascunho.sql |
+  docker compose -p predial-local exec -T postgres-chamados psql -U chamados_local -d chamados -v ON_ERROR_STOP=1 --single-transaction -f -
+```
+
+### Worker PaddleOCR no computador
+
+Use Python 3.11 e defina `OCR_WORKER_TOKEN` antes de subir o Compose. O processo da API e o worker precisam do mesmo valor. Mantenha essa credencial fora do Git. No mesmo terminal, defina também `FINANCEIRO_TOKEN` como na seção anterior.
+
+```powershell
+py -3.11 -m venv ocr-worker/.venv
+.\ocr-worker\.venv\Scripts\python.exe -m pip install -r ocr-worker/requirements.txt
+$env:OCR_WORKER_TOKEN = [guid]::NewGuid().ToString('N')
+docker compose -p predial-local -f compose.yaml -f compose.financeiro.yaml up -d --build --wait
+.\ocr-worker\.venv\Scripts\python.exe ocr-worker/worker.py --url http://127.0.0.1:3000
+```
+
+Ao adicionar uma despesa, abra **Preenchimento automático**, anexe uma imagem JPEG ou PNG e clique em **Ler com PaddleOCR**. A foto entra na fila antes de salvar a despesa. O formulário preenche os campos vazios que a leitura consegue identificar e mostra os itens sugeridos. Confira os dados antes de salvar. Se o worker estiver indisponível, ainda é possível preencher e salvar a despesa manualmente.
+
+As análises iniciadas no formulário expiram após 30 minutos. O arquivo temporário é descartado ao finalizar o trabalho. Em despesas já salvas, **OCR no computador** continua disponível no anexo. Se o worker parar durante a leitura, outro worker pode retomar o trabalho após o prazo da reserva.
+
+Na primeira execução, o PaddleOCR baixa os modelos e usa o cache local de `ocr-worker`. Se já tiver os modelos do protótipo baixados, defina `OCR_MODELOS_DIR` com o caminho para a pasta `official_models` antes de iniciar o worker.
+
+Para atualizar a versão publicada, aplique as migrações de OCR e sessão, incluindo `db/13_ocr_rascunho.sql`, antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
+
+### Sem Docker
+
+**Pré-requisitos:** Node.js 24.15 ou superior na série 24, npm e PostgreSQL 14+.
+
+### 1. Banco de dados
+```powershell
+.\db\scripts\iniciar-banco.ps1
+```
+Detalhes e carga das contas de teste em [`db/README.md`](db/README.md).
+
+### 2. Backend
+```bash
+cd backend
+npm ci
+# crie o .env seguindo backend/.env.example (DATABASE_URL ou DB_HOST/DB_USER/...)
+npm run start:dev
+```
+Para um PostgreSQL local sem TLS, deixe `DB_SSL` vazio e use uma URL sem `sslmode`. A API sobe em `http://localhost:3000/api`. Verifique com `GET /api/health`.
+
+### 3. Frontend
+```bash
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+A interface abre em `http://127.0.0.1:5173`. O Vite redireciona `/api` para o backend.
+
+### Usuários de teste
+No Compose de desenvolvimento e nos testes automatizados, estas contas de teste usam a senha pública `123456`. Para uma demo publicada, prepare credenciais individuais conforme o [guia do banco na nuvem](db/DEPLOY_NUVEM_SUPABASE.md).
+
+| Usuário | E-mail | Perfil |
+| :--- | :--- | :--- |
+| Ana Souza | `ana@predial.com` | Condômino |
+| Carlos Lima | `carlos@predial.com` | Condômino |
+| João Eletricista | `joao@predial.com` | Prestador de Serviços (Elétrica) |
+| Marta Encanadora | `marta@predial.com` | Prestador de Serviços (Hidráulica) |
+| Ricardo Síndico | `ricardo@predial.com` | Síndico |
+| Tiago TI | `tiago@predial.com` | Administrador |
+
+### Testes
+
+Os arquivos e configurações de testes ficam em [`qa/`](qa/README.md). Após instalar as dependências do backend e do frontend, execute a partir da raiz do repositório:
+
+```bash
+npm --prefix qa test                   # todas as suítes
+npm --prefix qa run test:backend       # unitários do backend
+npm --prefix qa run test:api           # integração da API
+npm --prefix qa run test:frontend      # componentes, hooks e páginas
+```
+
+---
+
+## Principais rotas da API
+
+Todas sob `/api`. O login e o cadastro criam uma sessão de 8 horas e enviam o cookie HttpOnly `predial_sessao`. Chamados e Financeiro validam a sessão e o perfil no banco. O logout revoga a sessão. Clientes de API podem manter o cookie entre requisições usando um armazenamento de cookies.
+
+Em produção, configure `NODE_ENV=production` no backend e sirva o frontend e o proxy de `/api` na mesma origem HTTPS. O proxy público deve preservar `Set-Cookie` nas respostas de login, cadastro e logout e encaminhar `Cookie` nas requisições. O Compose local permite o cookie por HTTP somente para desenvolvimento.
+
+| Método | Rota | Acesso |
+| :--- | :--- | :--- |
+| GET | `/health` | Público |
+| POST | `/auth/login`, `/auth/register`, `/auth/logout` | Sessão |
+| POST | `/auth/forgot-password`, `/auth/reset-password` | Recuperação indisponível até configurar um canal seguro |
+| GET, PATCH, DELETE | `/me` | Autenticado |
+| GET | `/usuarios/resumo` | Autenticado |
+| GET, POST, PATCH, DELETE | `/usuarios`, `/usuarios/:id/role`, `/usuarios/:id` | Administrador |
+| GET | `/chamados`, `/chamados/:id` | Autenticado (recorte por perfil) |
+| POST | `/chamados` | Condômino, Síndico, Administrador |
+| POST | `/chamados/:id/aprovar` | Síndico, Administrador |
+| POST | `/chamados/:id/iniciar` | Prestador, Síndico, Administrador |
+| POST | `/chamados/:id/concluir` | Prestador, Administrador |
+| GET, POST, PATCH, DELETE | `/chamados/:id/despesas` (e anexos) | Prestador, Síndico, Administrador |
+| POST | `/chamados/:id/despesas/:despesaId/aprovar` e `/rejeitar` | Síndico, Administrador |
+| GET | `/relatorios/despesas` | Síndico, Administrador |
+
+As permissões desta tabela descrevem a API atual. As restrições visuais do frontend não substituem a autorização no backend.
+
+Filtros de `GET /chamados`: `status`, `prioridade`, `categoria`, `prestadorId`, `predio`, `q` (busca), `de` e `ate` (período).
+
+### Contrato de atribuição previsto no frontend
+
+As chamadas abaixo já estão preparadas no cliente, mas precisam ser implementadas e autorizadas no backend antes que os fluxos possam ser usados:
+
+| Método | Rota | Uso esperado |
+| :--- | :--- | :--- |
+| GET | `/chamados/:id/candidaturas` | Lista prestadores interessados (`{ ok, candidaturas: [{ prestadorId, criadoEm }] }`) |
+| POST | `/chamados/:id/candidaturas` | Prestador manifesta interesse |
+| POST | `/chamados/:id/candidaturas/:prestadorId/aprovar` | Síndico seleciona um candidato |
+| POST | `/chamados/:id/resposta-atribuicao` | Prestador responde com `{ aceitar: boolean }` |
+
+O frontend também espera os status `AGUARDANDO_ACEITE` e `RECUSADO_PELO_PRESTADOR`. O backend e o banco ainda precisam suportar esses status e as transições correspondentes.
+
 ---
 
 ## Colaboradores
@@ -53,7 +279,6 @@ O fluxo de vida do chamado segue uma esteira clara:
 | **Elton Santos** | Arquitetura e Infra | [@Elton-dev01](https://github.com/Elton-dev01) |
 | **Enderson Carvalho** | Desenvolvedor Fullstack | [@EndersonCarvalh0](https://github.com/EndersonCarvalh0) |
 | **Jefferson Felipe** | DBA | [@isjustjefferson](https://github.com/isjustjefferson) |
-| **Ricardo Fragoso** | Desenvolvedor Backend | [@TheCardo](https://github.com/TheCardo) |
 | **Vinícius Castro** | Desenvolvedor Frontend | [@vinicastro](https://github.com/vinicastro) |
 
 ---

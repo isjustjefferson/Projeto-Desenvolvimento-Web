@@ -1,0 +1,26 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+!.env.*.example
+.vite/
+*.tsbuildinfo
+__pycache__/
+ocr-worker/.venv/
+ocr-worker/.modelo-cache/
+
+# Test and Coverage Artifacts
+coverage/
+*.lcov
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+
+AGENTS.md
+BACKLOG.md
+BACKLOG_2.md
+BACKLOG_3.md
+

@@ -1,0 +1,587 @@
+{
+  "info": {
+    "_postman_id": "a918e7d2-7b24-4f2a-b73f-c399b92e8df1",
+    "name": "Sistema de Gestão de Chamados - API",
+    "description": "Coleção oficial de testes de API (QA: Arthur José). Cobre autenticação, RBAC, ciclo de vida de chamados (CONDOMINO, PRESTADOR, SINDICO, ADMINISTRADOR), orçamentos e health check.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const conta = pm.request.headers.get('X-Conta-Teste');",
+          "if (conta) {",
+          "  pm.request.headers.remove('X-Conta-Teste');",
+          "  pm.sendRequest({",
+          "    url: pm.environment.get('baseUrl') + '/api/auth/login',",
+          "    method: 'POST',",
+          "    header: {'Content-Type': 'application/json'},",
+          "    body: {mode: 'raw', raw: JSON.stringify({email: conta, senha: '123456'})}",
+          "  }, (erro, resposta) => {",
+          "    if (erro || resposta.code !== 200) throw new Error('Falhou o login da conta de teste.');",
+          "    const cookie = resposta.headers.get('Set-Cookie');",
+          "    if (!cookie) throw new Error('O login não retornou um cookie de sessão.');",
+          "    pm.request.headers.upsert({key: 'Cookie', value: cookie.split(';')[0]});",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Autenticação & Perfil",
+      "item": [
+        {
+          "name": "Login (Sucesso - Condômino)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Deve retornar usuário sem expor senha\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('usuario');",
+                  "    pm.expect(data.usuario.email).to.eql('ana@predial.com');",
+                  "    pm.expect(data.usuario.role).to.eql('CONDOMINO');",
+                  "    pm.expect(data.usuario).to.not.have.property('senha');",
+                  "    pm.expect(data.usuario).to.not.have.property('senhaHash');",
+                  "    pm.expect(pm.response.headers.get('Set-Cookie')).to.include('predial_sessao=');",
+                  "    pm.environment.set(\"usuarioId\", data.usuario.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana@predial.com\",\n  \"senha\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (Falha - Senha Incorreta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Deve retornar 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana@predial.com\",\n  \"senha\": \"senha_errada_999\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Auto-registro (Novo Condômino)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Novo usuário deve ter role CONDOMINO\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.usuario.role).to.eql('CONDOMINO');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"QA Tester Temporário\",\n  \"email\": \"tester.temp_{{$timestamp}}@predial.com\",\n  \"senha\": \"123456\",\n  \"unidade\": \"Bloco B, Ap 101\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Recuperação de senha indisponível",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Recuperação indisponível e sem token público\", function () {",
+                  "    pm.response.to.have.status(503);",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"token\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana@predial.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "forgot-password"]
+            }
+          }
+        },
+        {
+          "name": "Obter Dados da Minha Sessão (GET /me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Retorna os dados do usuário autenticado\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('usuario');",
+                  "    pm.expect(data.usuario).to.have.property('id');",
+                  "    pm.expect(data.usuario).to.have.property('role');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Conta-Teste", "value": "ana@predial.com" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Chamados (Ciclo de Vida & RNs)",
+      "item": [
+        {
+          "name": "Criar Chamado (Condômino - Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Chamado criado com status AGUARDANDO_APROVACAO\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.chamado.status).to.eql('AGUARDANDO_APROVACAO');",
+                  "    pm.expect(data.chamado.criadoPorId).to.eql(Number(pm.environment.get(\"usuarioId\")));",
+                  "    pm.environment.set(\"chamadoId\", data.chamado.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Conta-Teste", "value": "ana@predial.com" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Lâmpada piscando na recepção\",\n  \"descricao\": \"A lâmpada tubular principal da recepção está oscilando constantemente.\",\n  \"categoria\": \"ELETRICA\",\n  \"local\": {\n    \"predio\": \"Bloco A\",\n    \"andar\": \"1º Andar\",\n    \"sala\": \"Recepção\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados"]
+            }
+          }
+        },
+        {
+          "name": "Listar Chamados (RN01 - Isolamento Condômino)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Condômino só enxerga seus próprios chamados (RN01)\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const myId = Number(pm.environment.get(\"usuarioId\"));",
+                  "    data.chamados.forEach(c => {",
+                  "        pm.expect(c.criadoPorId).to.eql(myId);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Conta-Teste", "value": "ana@predial.com" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados"]
+            }
+          }
+        },
+        {
+          "name": "Aprovar Chamado (Síndico - Ricardo - RN02)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Status mudou para REVISADO e prestador foi atribuído\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.chamado.status).to.eql('REVISADO');",
+                  "    pm.expect(data.chamado.prestadorId).to.eql(Number(pm.environment.get(\"prestadorId\")));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Conta-Teste", "value": "ricardo@predial.com" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prioridade\": \"ALTA\",\n  \"prestadorId\": 3\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/aprovar",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados", "{{chamadoId}}", "aprovar"]
+            }
+          }
+        },
+        {
+          "name": "Enviar Orçamento (Prestador - João)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Orçamento criado como PENDENTE\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orcamento.status).to.eql('PENDENTE');",
+                  "    pm.environment.set(\"orcamentoId\", data.orcamento.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Conta-Teste", "value": "joao@predial.com" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Troca de reator e lâmpada LED\",\n  \"valorCentavos\": 12000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/orcamentos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados", "{{chamadoId}}", "orcamentos"]
+            }
+          }
+        },
+        {
+          "name": "Aprovar Orçamento (Síndico - Ricardo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Orçamento aprovado\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.orcamento.status).to.eql('APROVADO');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Conta-Teste", "value": "ricardo@predial.com" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/orcamentos/{{orcamentoId}}/aprovar",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados", "{{chamadoId}}", "orcamentos", "{{orcamentoId}}", "aprovar"]
+            }
+          }
+        },
+        {
+          "name": "Iniciar Chamado (Prestador - João - RN03)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Status mudou para EM_ANDAMENTO\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.chamado.status).to.eql('EM_ANDAMENTO');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Conta-Teste", "value": "joao@predial.com" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/iniciar",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados", "{{chamadoId}}", "iniciar"]
+            }
+          }
+        },
+        {
+          "name": "Tentar Concluir SEM Solução (Bloqueio RN04)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Deve bloquear com 400 Bad Request pela RN04\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Conta-Teste", "value": "joao@predial.com" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"\",\n  \"materiais\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/concluir",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados", "{{chamadoId}}", "concluir"]
+            }
+          }
+        },
+        {
+          "name": "Concluir Chamado COM Solução e Materiais (Sucesso RN04)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200 ou 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "pm.test(\"Chamado concluído com registro de materiais e solução\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.chamado.status).to.eql('CONCLUIDO');",
+                  "    pm.expect(data.chamado.solucao.descricao).to.be.a('string').and.not.empty;",
+                  "    pm.expect(data.chamado.solucao.materiais).to.be.a('string').and.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Conta-Teste", "value": "joao@predial.com" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Substituída a lâmpada tubular e testado o circuito elétrico.\",\n  \"materiais\": \"1x Lâmpada LED tubular 18W Bivolt, fita isolante 3M.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/concluir",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chamados", "{{chamadoId}}", "concluir"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Gestão de Usuários (Admin)",
+      "item": [
+        {
+          "name": "Listar Usuários (Admin - Tiago)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Não deve vazar senha ou senhaHash\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.usuarios[0]).to.not.have.property('senha');",
+                  "    pm.expect(data.usuarios[0]).to.not.have.property('senhaHash');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Conta-Teste", "value": "tiago@predial.com" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "Listar Usuários como Condômino (Bloqueio 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Não-admin deve tomar 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Conta-Teste", "value": "ana@predial.com" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Health & Infra (RNF02)",
+      "item": [
+        {
+          "name": "Health Check (GET /health)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Tempo de resposta inferior a 1000ms\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

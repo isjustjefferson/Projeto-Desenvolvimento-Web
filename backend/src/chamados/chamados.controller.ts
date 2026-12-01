@@ -1,0 +1,98 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { Roles } from '../common/decorators/roles.decorator.js';
+import { UsuarioAtual } from '../common/decorators/usuario-atual.decorator.js';
+import { AuthGuard } from '../common/guards/auth.guard.js';
+import { RolesGuard } from '../common/guards/roles.guard.js';
+import type { UsuarioInterno } from '../dados/seed.js';
+import { ChamadosService } from './chamados.service.js';
+import {
+  AprovarChamadoDto,
+  ConcluirChamadoDto,
+  CriarChamadoDto,
+  FiltrosChamadosDto,
+  RecusarChamadoDto,
+} from './dto/chamados.dto.js';
+
+@Controller('chamados')
+@UseGuards(AuthGuard, RolesGuard)
+export class ChamadosController {
+  constructor(private readonly chamados: ChamadosService) {}
+
+  @Get()
+  listar(
+    @Query() filtros: FiltrosChamadosDto,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.listar(usuario, filtros);
+  }
+
+  @Get('resumo')
+  resumo(@UsuarioAtual() usuario: UsuarioInterno) {
+    return this.chamados.resumo(usuario);
+  }
+
+  @Get(':id')
+  obter(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.obterPorId(id, usuario);
+  }
+
+  @Post()
+  @Roles('CONDOMINO', 'SINDICO', 'ADMINISTRADOR')
+  criar(
+    @Body() dto: CriarChamadoDto,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.criar(usuario, dto);
+  }
+
+  @Post(':id/aprovar')
+  @Roles('SINDICO', 'ADMINISTRADOR')
+  aprovar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AprovarChamadoDto,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.aprovar(id, usuario, dto);
+  }
+
+  @Post(':id/recusar')
+  @Roles('SINDICO', 'ADMINISTRADOR')
+  recusar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RecusarChamadoDto,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.recusar(id, usuario, dto);
+  }
+
+  @Post(':id/iniciar')
+  @Roles('SINDICO', 'PRESTADOR', 'ADMINISTRADOR')
+  iniciar(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.iniciar(id, usuario);
+  }
+
+  @Post(':id/concluir')
+  @Roles('PRESTADOR', 'ADMINISTRADOR')
+  concluir(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ConcluirChamadoDto,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.concluir(id, usuario, dto);
+  }
+}
