@@ -127,12 +127,21 @@ describe('chamadosVisiveis — isolamento por perfil', () => {
     expect(visiveis.some((c) => c.status === 'REVISADO')).toBe(false);
   });
 
-  it('PRESTADOR vê os chamados da própria especialidade, mesmo de terceiros', () => {
-    const visiveis = chamadosVisiveis(chamados, prestadorEletrica);
-    expect(visiveis.map((c) => c.id)).toEqual([10]);
+  it('PRESTADOR vê todos os chamados em aberto, de qualquer categoria', () => {
+    const abertoOutraCategoria = criarChamado({
+      id: 17,
+      status: 'REVISADO',
+      categoria: 'HIDRAULICA',
+      criadoPorId: condominoOutro.id,
+    });
+    const visiveis = chamadosVisiveis(
+      [...chamados, abertoOutraCategoria],
+      prestadorEletrica,
+    );
+    expect(visiveis.map((c) => c.id).sort()).toEqual([13, 17]);
   });
 
-  it('PRESTADOR não vê outra categoria, exceto se atribuído a ele', () => {
+  it('PRESTADOR não vê chamados em andamento de terceiros, exceto se atribuído a ele', () => {
     const atribuido = criarChamado({
       id: 14,
       ...base,
@@ -141,7 +150,7 @@ describe('chamadosVisiveis — isolamento por perfil', () => {
       prestadorId: prestadorEletrica.id,
     });
     const visiveis = chamadosVisiveis([...chamados, atribuido], prestadorEletrica);
-    expect(visiveis.map((c) => c.id).sort()).toEqual([10, 14]);
+    expect(visiveis.map((c) => c.id).sort()).toEqual([13, 14]);
   });
 
   it('PRESTADOR vê o próprio chamado mesmo fora dos status de atendimento', () => {
@@ -156,7 +165,7 @@ describe('chamadosVisiveis — isolamento por perfil', () => {
     expect(visiveis.map((c) => c.id)).toEqual([15]);
   });
 
-  it('PRESTADOR sem especialidade só enxerga os chamados atribuídos a ele', () => {
+  it('PRESTADOR sem especialidade vê os chamados em aberto e os atribuídos a ele', () => {
     const atribuido = criarChamado({
       id: 16,
       ...base,
@@ -165,7 +174,7 @@ describe('chamadosVisiveis — isolamento por perfil', () => {
       prestadorId: prestadorSemEspec.id,
     });
     const visiveis = chamadosVisiveis([...chamados, atribuido], prestadorSemEspec);
-    expect(visiveis.map((c) => c.id)).toEqual([16]);
+    expect(visiveis.map((c) => c.id).sort()).toEqual([13, 16]);
   });
 
   it('SINDICO e ADMINISTRADOR têm visão geral dos status permitidos', () => {
