@@ -104,7 +104,7 @@ export default function App() {
         <Route
           path="chamados"
           element={
-            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO']}>
+            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR']}>
               <ChamadosLista />
             </RequireRoles>
           }
@@ -112,7 +112,7 @@ export default function App() {
         <Route
           path="chamados/novo"
           element={
-            <RequireRoles roles={['CONDOMINO', 'SINDICO']}>
+            <RequireRoles roles={['CONDOMINO', 'SINDICO', 'ADMINISTRADOR']}>
               <NovoChamado />
             </RequireRoles>
           }
@@ -120,7 +120,7 @@ export default function App() {
         <Route
           path="chamados/:id"
           element={
-            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO']}>
+            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR']}>
               <ChamadoDetalhe />
             </RequireRoles>
           }
@@ -128,7 +128,7 @@ export default function App() {
         <Route
           path="relatorios/despesas"
           element={
-            <RequireRoles roles={['SINDICO']}>
+            <RequireRoles roles={['SINDICO', 'ADMINISTRADOR']}>
               <RelatoriosDespesas />
             </RequireRoles>
           }
@@ -136,7 +136,7 @@ export default function App() {
         <Route
           path="usuarios"
           element={
-            <RequireRoles roles={['ADMINISTRADOR', 'SINDICO']}>
+            <RequireRoles roles={['ADMINISTRADOR']}>
               <Usuarios />
             </RequireRoles>
           }

@@ -8,6 +8,8 @@ import { useVisualizacao, type Visualizacao } from '../hooks/useVisualizacao';
 import { mensagemDeErro } from '../api/client';
 import type { FiltrosChamados } from '../api/chamados';
 import {
+  ehGestao,
+  especialidadeParaCategoria,
   pode,
   statusVisiveisPorRole,
   prestadorSemEspecialidade,
@@ -83,7 +85,7 @@ export function ChamadosLista() {
     paginacao.chave === chaveRecorte ? paginacao.pagina : 1;
   const filtros: FiltrosChamados = {
     aba:
-      usuario?.role === 'PRESTADOR' || usuario?.role === 'SINDICO'
+      usuario?.role === 'PRESTADOR' || ehGestao(usuario?.role)
         ? aba
         : undefined,
     status: filtroStatus ? (filtroStatus as Status) : undefined,
@@ -109,6 +111,14 @@ export function ChamadosLista() {
 
   const podeCriar = usuario ? pode(usuario.role, 'criar') : false;
   const semEspecialidade = usuario ? prestadorSemEspecialidade(usuario) : false;
+  // Atalho opcional: o prestador vê todos os chamados em aberto e pode recortar
+  // pela própria especialidade com um clique (o mesmo filtro de categoria).
+  const minhaCategoria =
+    usuario?.role === 'PRESTADOR'
+      ? especialidadeParaCategoria(usuario.especialidade)
+      : null;
+  const soMinhaEspecialidade =
+    minhaCategoria !== null && filtroCategoria === minhaCategoria;
   const filtrosAtivos = Boolean(
     busca || filtroStatus || filtroPrioridade || filtroCategoria || filtroCondomino,
   );
@@ -135,8 +145,8 @@ export function ChamadosLista() {
           <h1 className="text-2xl font-bold text-gray-900">Chamados</h1>
           <p className="text-sm text-gray-500">
             {usuario?.role === 'CONDOMINO' && 'Seus chamados de manutenção'}
-            {usuario?.role === 'SINDICO' && 'Seus chamados e chamados da edificação'}
-            {usuario?.role === 'PRESTADOR' && 'Chamados da sua especialidade e atribuídos a você'}
+            {ehGestao(usuario?.role) && 'Seus chamados e chamados da edificação'}
+            {usuario?.role === 'PRESTADOR' && 'Chamados em aberto e atribuídos a você'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -212,7 +222,7 @@ export function ChamadosLista() {
         </div>
       )}
 
-      {usuario?.role === 'SINDICO' && (
+      {ehGestao(usuario?.role) && (
         <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-1">
           <button
             onClick={() => setAba('disponiveis')}
@@ -237,10 +247,25 @@ export function ChamadosLista() {
         </div>
       )}
 
+      {minhaCategoria && aba === 'disponiveis' && (
+        <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-brand-600"
+            checked={soMinhaEspecialidade}
+            onChange={(e) =>
+              setFiltroCategoria(e.target.checked ? minhaCategoria : '')
+            }
+          />
+          Só da minha especialidade ({categoriaLabel[minhaCategoria]})
+        </label>
+      )}
+
       {semEspecialidade && (
         <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
-          Sua especialidade não está definida. Você está vendo apenas os chamados
-          atribuídos a você — fale com o síndico para definir sua especialidade.
+          Sua especialidade não está definida. Você vê todos os chamados em
+          aberto, mas sem o atalho por especialidade — fale com o administrador
+          para defini-la.
         </div>
       )}
 
@@ -284,7 +309,7 @@ export function ChamadosLista() {
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
-        {usuario?.role === 'SINDICO' && (
+        {ehGestao(usuario?.role) && (
           <select
             className="input"
             value={filtroCondomino}
@@ -319,8 +344,8 @@ export function ChamadosLista() {
               filtrosAtivos
                 ? 'Nenhum chamado corresponde à sua busca ou aos filtros aplicados.'
                 : usuario?.role === 'PRESTADOR' && aba === 'disponiveis'
-                  ? 'Não há chamados da sua especialidade aguardando atendimento no momento.'
-                  : usuario?.role === 'SINDICO' && aba === 'meus'
+                  ? 'Não há chamados em aberto aguardando atendimento no momento.'
+                  : ehGestao(usuario?.role) && aba === 'meus'
                     ? 'Você ainda não abriu nenhum chamado.'
                     : 'Quando houver chamados que você possa acompanhar, eles aparecem aqui.'
             }
@@ -338,7 +363,7 @@ export function ChamadosLista() {
                 >
                   Limpar filtros
                 </button>
-              ) : usuario?.role === 'SINDICO' && aba === 'meus' ? undefined : podeCriar ? (
+              ) : ehGestao(usuario?.role) && aba === 'meus' ? undefined : podeCriar ? (
                 <Link to="/chamados/novo" className="btn-primary">
                   <Plus className="h-4 w-4" /> Abrir chamado
                 </Link>

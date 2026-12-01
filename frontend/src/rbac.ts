@@ -6,20 +6,27 @@ export const statusVisiveisPorRole: Record<Role, Status[]> = {
   CONDOMINO: ['AGUARDANDO_APROVACAO', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'],
   PRESTADOR: ['REVISADO', 'AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR', 'EM_ANDAMENTO', 'CONCLUIDO'],
   SINDICO: ['AGUARDANDO_APROVACAO', 'REVISADO', 'AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'],
-  ADMINISTRADOR: [],
+  ADMINISTRADOR: ['AGUARDANDO_APROVACAO', 'REVISADO', 'AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'],
 };
 
-// Ações que cada perfil pode executar
+// Ações que cada perfil pode executar. O Administrador pode tudo; o Síndico
+// opera os chamados, mas não gerencia usuários (cadastro, promoção, rebaixamento).
 export const acoesPorRole: Record<Role, string[]> = {
   CONDOMINO: ['criar', 'visualizar_proprios'],
   PRESTADOR: ['iniciar', 'concluir', 'candidatar', 'responder_atribuicao', 'visualizar_atribuidos_disponiveis'],
-  SINDICO: ['criar', 'triar', 'aprovar', 'iniciar', 'dashboard', 'promover_usuarios'],
-  ADMINISTRADOR: ['gerenciar_usuarios'],
+  SINDICO: ['criar', 'triar', 'aprovar', 'iniciar', 'dashboard', 'relatorios'],
+  ADMINISTRADOR: ['tudo'],
 };
 
 export const pode = (role: Role, acao: string): boolean => {
+  if (acoesPorRole[role].includes('tudo')) return true;
   return acoesPorRole[role].includes(acao);
 };
+
+// Síndico e Administrador operam os chamados da mesma forma (triagem, aprovação,
+// despesas, orçamentos, relatórios). Só a gestão de usuários os diferencia.
+export const ehGestao = (role: Role | undefined | null): boolean =>
+  role === 'SINDICO' || role === 'ADMINISTRADOR';
 
 const CATEGORIAS: Categoria[] = [
   'ELETRICA',
@@ -59,10 +66,6 @@ export function chamadosVisiveis(
   usuario: Usuario,
 ): Chamado[] {
   const statusPermitidos = statusVisiveisPorRole[usuario.role];
-  const categoriaDoPrestador =
-    usuario.role === 'PRESTADOR'
-      ? especialidadeParaCategoria(usuario.especialidade)
-      : null;
 
   return chamados.filter((c) => {
     if (!statusPermitidos.includes(c.status)) return false;
@@ -72,15 +75,14 @@ export function chamadosVisiveis(
       return c.criadoPorId === usuario.id;
     }
 
-    // Prestador enxerga os da sua especialidade e os já atribuídos a ele
+    // Prestador enxerga todos os chamados em aberto (de qualquer categoria; o
+    // filtro por especialidade é opcional na lista) e os já atribuídos a ele
     if (usuario.role === 'PRESTADOR') {
-      const daEspecialidade =
-        categoriaDoPrestador !== null && c.categoria === categoriaDoPrestador;
       const abertoParaCandidatura = c.status === 'REVISADO' && !c.prestadorId;
-      return c.prestadorId === usuario.id || (abertoParaCandidatura && daEspecialidade);
+      return c.prestadorId === usuario.id || abertoParaCandidatura;
     }
 
     // Síndico e Administrador têm visão geral
-    return usuario.role === 'SINDICO';
+    return ehGestao(usuario.role);
   });
 }

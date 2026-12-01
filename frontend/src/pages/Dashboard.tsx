@@ -13,7 +13,6 @@ import { useDiretorio } from '../hooks/useUsuarios';
 import { useAuth } from '../context/AuthContext';
 import { mensagemDeErro } from '../api/client';
 import {
-  especialidadeParaCategoria,
   pode,
   statusVisiveisPorRole,
   prestadorSemEspecialidade,
@@ -58,9 +57,8 @@ export function Dashboard() {
   const [filtroStatus, setFiltroStatus] = useState('');
   const [filtroPrioridade, setFiltroPrioridade] = useState('');
   const podeVerTriagem = usuario ? pode(usuario.role, 'triar') : false;
-  const podeVerOperacao = usuario?.role !== 'ADMINISTRADOR';
 
-  const resumoConsulta = useResumoChamados({ enabled: podeVerOperacao });
+  const resumoConsulta = useResumoChamados();
   const tabela = useChamados({
     limite: 8,
     ordem: 'desc',
@@ -68,7 +66,7 @@ export function Dashboard() {
     prioridade: filtroPrioridade
       ? (filtroPrioridade as Prioridade)
       : undefined,
-  }, { enabled: podeVerOperacao });
+  });
   const filaConsulta = useChamados(
     { status: 'AGUARDANDO_APROVACAO', ordem: 'asc', limite: 5 },
     { enabled: podeVerTriagem },
@@ -92,26 +90,6 @@ export function Dashboard() {
   const error = resumoConsulta.error ?? tabela.error;
 
   if (!usuario) return null;
-
-  if (usuario.role === 'ADMINISTRADOR') {
-    return (
-      <div className="mx-auto max-w-3xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Área administrativa</h1>
-          <p className="text-sm text-gray-500">
-            Gerencie os acessos técnicos do sistema.
-          </p>
-        </div>
-        <Link to="/usuarios" className="card flex items-center gap-4 transition hover:border-brand-300">
-          <span className="rounded-lg bg-brand-600 p-3 text-white"><Users className="h-5 w-5" /></span>
-          <span>
-            <strong className="block text-gray-900">Usuários e acessos</strong>
-            <span className="text-sm text-gray-500">Consulte contas e gerencie cadastros técnicos.</span>
-          </span>
-        </Link>
-      </div>
-    );
-  }
 
   if (isPending) {
     return (
@@ -184,10 +162,7 @@ export function Dashboard() {
       return 'Exibindo apenas os chamados abertos por você.';
     }
     if (usuario.role === 'PRESTADOR') {
-      const cat = especialidadeParaCategoria(usuario.especialidade);
-      return cat
-        ? `Exibindo os chamados de ${categoriaLabel[cat]} e os atribuídos a você.`
-        : 'Exibindo apenas os chamados atribuídos a você.';
+      return 'Exibindo os chamados em aberto e os atribuídos a você.';
     }
     return 'Visão geral de todos os chamados.';
   })();
@@ -204,8 +179,9 @@ export function Dashboard() {
 
       {semEspecialidade && (
         <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
-          Sua especialidade não está definida. Você está vendo apenas os chamados
-          atribuídos a você — fale com o síndico para definir sua especialidade.
+          Sua especialidade não está definida. Você vê todos os chamados em
+          aberto, mas sem o atalho por especialidade — fale com o administrador
+          para defini-la.
         </div>
       )}
 

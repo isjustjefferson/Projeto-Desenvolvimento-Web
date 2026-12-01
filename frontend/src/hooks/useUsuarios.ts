@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import * as usuariosApi from '../api/usuarios';
 import { useAuth } from '../context/AuthContext';
+import { pode } from '../rbac';
 import { chaves } from '../query/keys';
 import type { Role, UsuarioResumo } from '../types';
 
@@ -19,7 +20,7 @@ export function useUsuarios() {
   return useQuery({
     queryKey: chaves.usuarios,
     queryFn: usuariosApi.listar,
-    enabled: usuario?.role === 'ADMINISTRADOR' || usuario?.role === 'SINDICO',
+    enabled: usuario ? pode(usuario.role, 'gerenciar_usuarios') : false,
   });
 }
 

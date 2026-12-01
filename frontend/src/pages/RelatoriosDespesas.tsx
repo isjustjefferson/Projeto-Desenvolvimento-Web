@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useRelatorioDespesas } from '../hooks/useRelatorios';
 import { useDiretorio } from '../hooks/useUsuarios';
+import { pode } from '../rbac';
 import { categoriaDespesaLabel, dataLocalIso, formatarData, formatarMoeda, statusDespesaLabel } from '../helpers';
 import { EmptyState } from '../components/EmptyState';
 import { useState } from 'react';
@@ -27,10 +28,10 @@ export function RelatoriosDespesas() {
   const { data, isPending, error, refetch } = useRelatorioDespesas(filtros);
   const hoje = dataLocalIso();
 
-  if (!usuario || usuario.role !== 'SINDICO') {
+  if (!usuario || !pode(usuario.role, 'relatorios')) {
     return (
       <div className="card py-12 text-center text-gray-500">
-        Apenas o síndico pode acessar relatórios.
+        Apenas o síndico e o administrador podem acessar relatórios.
       </div>
     );
   }
