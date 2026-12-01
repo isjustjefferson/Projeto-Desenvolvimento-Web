@@ -58,15 +58,6 @@ const STATUS_CONDOMINO: Status[] = [
 
 const STATUS_PRESTADOR: Status[] = ['REVISADO', 'EM_ANDAMENTO', 'CONCLUIDO'];
 
-const CATEGORIAS: Categoria[] = [
-  'ELETRICA',
-  'HIDRAULICA',
-  'CLIMATIZACAO',
-  'MOBILIARIO',
-  'ESTRUTURAL',
-  'OUTROS',
-];
-
 const PRIORIDADES: Prioridade[] = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'];
 
 const LIMITE_PADRAO = 20;
@@ -603,10 +594,10 @@ export class ChamadosService {
   ): boolean {
     if (!aba) return true;
     if (usuario.role === 'PRESTADOR') {
+      // Todos os chamados em aberto, de qualquer categoria: o recorte por
+      // especialidade é opcional (filtro de categoria enviado pelo front)
       if (aba === 'disponiveis') {
-        if (c.prestadorId || c.status !== 'REVISADO') return false;
-        const categoria = this.categoriaDoPrestador(usuario);
-        return categoria !== null && c.categoria === categoria;
+        return !c.prestadorId && c.status === 'REVISADO';
       }
       return c.prestadorId === usuario.id;
     }
@@ -626,21 +617,10 @@ export class ChamadosService {
       );
     }
     if (!STATUS_PRESTADOR.includes(c.status)) return false;
-    const categoria = this.categoriaDoPrestador(usuario);
     return (
       c.prestadorId === usuario.id ||
-      (categoria !== null && c.categoria === categoria)
+      (!c.prestadorId && c.status === 'REVISADO')
     );
-  }
-
-  private categoriaDoPrestador(usuario: UsuarioInterno): Categoria | null {
-    if (usuario.role !== 'PRESTADOR' || !usuario.especialidade) return null;
-    const normalizada = usuario.especialidade
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim()
-      .toUpperCase();
-    return CATEGORIAS.find((categoria) => categoria === normalizada) ?? null;
   }
 
   private calcularPaginacao(
@@ -731,14 +711,6 @@ export class ChamadosService {
       qb.andWhere('c.status = :revisado').andWhere(
         'c.tecnicoId IS NULL',
       );
-      const categoria = this.categoriaDoPrestador(usuario);
-      if (categoria) {
-        qb.andWhere('c.categoria = :categoriaPrestador', {
-          categoriaPrestador: categoria,
-        });
-      } else {
-        qb.andWhere('1 = 0');
-      }
       return;
     }
     if (aba === 'meus') {
@@ -774,21 +746,20 @@ export class ChamadosService {
       );
       return;
     }
-    qb.andWhere('c.status IN (:...statusPrestador)');
-    const categoria = this.categoriaDoPrestador(usuario);
-    if (categoria) {
-      qb.andWhere(
-        new Brackets((where) =>
-          where
-            .where('c.tecnicoId = :uid')
-            .orWhere('c.categoria = :categoriaPrestador', {
-              categoriaPrestador: categoria,
-            }),
-        ),
-      );
-    } else {
-      qb.andWhere('c.tecnicoId = :uid');
-    }
+    qb.setParameter('revisado', 'REVISADO');
+    qb.andWhere('c.status IN (:...statusPrestador)').andWhere(
+      new Brackets((where) =>
+        where
+          .where('c.tecnicoId = :uid')
+          .orWhere(
+            new Brackets((aberto) =>
+              aberto
+                .where('c.status = :revisado')
+                .andWhere('c.tecnicoId IS NULL'),
+            ),
+          ),
+      ),
+    );
   }
 
   private aplicarFiltrosQuery(
