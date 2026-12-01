@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IsNull } from 'typeorm';
 import {
   BadRequestException,
   ForbiddenException,
@@ -65,6 +66,8 @@ describe('ChamadosService', () => {
     tiago = store.getUsuarioInternoPorId(6)!;
   });
 
+  afterEach(() => vi.unstubAllEnvs());
+
   it('cria chamado em AGUARDANDO_APROVACAO sem prioridade/prestador', async () => {
     const res = await service.criar(ana, {
       titulo: 'Torneira pingando',
@@ -86,6 +89,41 @@ describe('ChamadosService', () => {
       para: 'AGUARDANDO_APROVACAO',
       usuarioId: 1,
     });
+  });
+
+  it('busca um local persistido sem andar nem sala usando IS NULL', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VITEST', undefined);
+    const dados = {
+      titulo: 'Torneira pingando',
+      descricao: 'Vazamento na área comum',
+      categoria: 'HIDRAULICA' as const,
+      local: { predio: 'Bloco A' },
+    };
+    const local = { id: 10, predio: 'Bloco A', andar: null, sala: null };
+    const localRepo = { findOne: vi.fn().mockResolvedValue(local) } as any;
+    const momento = new Date();
+    const repo = {
+      create: (entidade: object) => entidade,
+      save: async (entidade: object) => ({ ...entidade, id: 6 }),
+      findOne: async () => ({
+        ...dados,
+        id: 6,
+        local,
+        criadoPor: { ...ana, papel: ana.role, criadoEm: momento },
+        criadoEm: momento,
+        atualizadoEm: momento,
+      }),
+    } as any;
+    const dataSource = { transaction: async (fn: any) => fn({ getRepository: () => repo }) } as any;
+    const persistente = new ChamadosService(store, repo, repo, localRepo, repo, repo, repo, repo, dataSource);
+
+    const resultado = await persistente.criar(ana, dados);
+
+    expect(localRepo.findOne).toHaveBeenCalledWith({
+      where: { predio: 'Bloco A', andar: IsNull(), sala: IsNull() },
+    });
+    expect(resultado.chamado.local).toMatchObject({ predio: 'Bloco A' });
   });
 
   it('recupera o conteúdo apenas com anexo, despesa, chamado e perfil correspondentes', async () => {
