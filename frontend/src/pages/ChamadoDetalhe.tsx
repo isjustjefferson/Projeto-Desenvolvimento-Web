@@ -57,7 +57,7 @@ import {
   tipoDocumentoFiscalLabel,
 } from '../helpers';
 import { PrioridadeBadge, StatusBadge } from '../components/Badge';
-import { especialidadeParaCategoria } from '../rbac';
+import { ehGestao } from '../rbac';
 import { AnaliseOcrAnexo } from '../components/AnaliseOcrAnexo';
 import { CampoMoeda } from '../components/CampoMoeda';
 import { FormularioDespesa } from '../components/FormularioDespesa';
@@ -156,7 +156,7 @@ export function ChamadoDetalhe() {
   const chamadoQuery = useChamado(id ? Number(id) : undefined);
   const candidaturasQuery = useCandidaturas(
     id && Number.isFinite(Number(id)) ? Number(id) : 0,
-    usuario?.role === 'SINDICO' || usuario?.role === 'PRESTADOR',
+    ehGestao(usuario?.role) || usuario?.role === 'PRESTADOR',
   );
   const aprovarChamado = useAprovarChamado();
   const aprovarCandidatura = useAprovarCandidatura();
@@ -261,49 +261,47 @@ export function ChamadoDetalhe() {
   const c = chamado;
 
   const podeVer =
-    usuario.role === 'SINDICO' ||
+    ehGestao(usuario.role) ||
     (usuario.role === 'CONDOMINO' && chamado.criadoPorId === usuario.id) ||
     (usuario.role === 'PRESTADOR' &&
       (chamado.prestadorId === usuario.id ||
-        (chamado.status === 'REVISADO' &&
-          especialidadeParaCategoria(usuario.especialidade) === chamado.categoria)));
+        (chamado.status === 'REVISADO' && !chamado.prestadorId)));
 
   const podeAprovar =
-    usuario.role === 'SINDICO' &&
+    ehGestao(usuario.role) &&
     chamado.status === 'AGUARDANDO_APROVACAO';
   const podeRecusar =
-    usuario.role === 'SINDICO' &&
+    ehGestao(usuario.role) &&
     chamado.status === 'AGUARDANDO_APROVACAO';
   const podeCandidatar =
     usuario.role === 'PRESTADOR' &&
     chamado.status === 'REVISADO' &&
-    !chamado.prestadorId &&
-    especialidadeParaCategoria(usuario.especialidade) === chamado.categoria;
+    !chamado.prestadorId;
   const podeResponderIndicacao =
     usuario.role === 'PRESTADOR' &&
     chamado.prestadorId === usuario.id &&
     chamado.status === 'AGUARDANDO_ACEITE';
   const podeIniciar =
-    (usuario.role === 'SINDICO' || usuario.role === 'PRESTADOR') &&
+    (ehGestao(usuario.role) || usuario.role === 'PRESTADOR') &&
     chamado.status === 'REVISADO' &&
-    (usuario.role === 'SINDICO' || chamado.prestadorId === usuario.id);
+    (ehGestao(usuario.role) || chamado.prestadorId === usuario.id);
   const podeConcluir =
     usuario.role === 'PRESTADOR' &&
     chamado.status === 'EM_ANDAMENTO' &&
     chamado.prestadorId === usuario.id;
 
   const podeGerenciarDespesas =
-    usuario.role === 'SINDICO' ||
+    ehGestao(usuario.role) ||
     (usuario.role === 'PRESTADOR' && chamado.prestadorId === usuario.id);
 
-  const podeAprovarDespesas = usuario.role === 'SINDICO';
+  const podeAprovarDespesas = ehGestao(usuario.role);
 
   const podeEnviarOrcamento =
     usuario.role === 'PRESTADOR' && chamado.prestadorId === usuario.id;
   const podeGerenciarOrcamentos =
-    usuario.role === 'SINDICO' ||
+    ehGestao(usuario.role) ||
     podeEnviarOrcamento;
-  const podeDecidirOrcamentos = usuario.role === 'SINDICO';
+  const podeDecidirOrcamentos = ehGestao(usuario.role);
   const orcamentos = orcamentosQuery.data?.orcamentos ?? [];
   const orcamentosPendentes = orcamentos.filter((o) => o.status === 'PENDENTE').length;
 
@@ -713,7 +711,7 @@ export function ChamadoDetalhe() {
           </div>
         )}
 
-        {usuario.role === 'SINDICO' &&
+        {ehGestao(usuario.role) &&
           chamado.status === 'REVISADO' &&
           !chamado.prestadorId && (
             <section className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-4">

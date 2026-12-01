@@ -19,14 +19,15 @@ import {
 } from '../hooks/useUsuarios';
 import { mensagemDeErro } from '../api/client';
 import { roleColor, roleLabel } from '../helpers';
+import { pode } from '../rbac';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import type { Role, Usuario } from '../types';
 
-const roles: Role[] = ['CONDOMINO', 'PRESTADOR', 'SINDICO'];
+const roles: Role[] = ['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
 
 // Cargos que o admin pode atribuir a um condômino (o base "Condômino" é o padrão)
-const cargosPromoviveis: Role[] = ['PRESTADOR', 'SINDICO'];
+const cargosPromoviveis: Role[] = ['PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
 
 type TipoAcao = 'atribuir' | 'remover' | 'excluir';
 
@@ -199,9 +200,11 @@ export function Usuarios() {
   );
   const [confirmando, setConfirmando] = useState(false);
 
-  const podeGerenciarUsuarios =
-    usuario?.role === 'ADMINISTRADOR' || usuario?.role === 'SINDICO';
-  const podePromover = usuario?.role === 'SINDICO';
+  // Só o Administrador gerencia usuários: cadastra, promove e rebaixa.
+  const podeGerenciarUsuarios = usuario
+    ? pode(usuario.role, 'gerenciar_usuarios')
+    : false;
+  const podePromover = usuario ? pode(usuario.role, 'promover_usuarios') : false;
   const lista = usuariosQuery.data ?? [];
 
   // As mutations já invalidam a lista da página e o diretório: nenhum
@@ -362,19 +365,19 @@ export function Usuarios() {
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Prestador de Serviços</strong>
             <p className="text-xs text-gray-500">
-              Filtra chamados pela especialidade, candidata-se e executa os serviços atribuídos.
+              Vê todos os chamados em aberto (com filtro opcional pela especialidade), candidata-se e executa os serviços atribuídos.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Síndico</strong>
             <p className="text-xs text-gray-500">
-              Faz triagem, seleciona prestadores interessados e responde às indicações.
+              Faz triagem, aprova chamados, seleciona prestadores, acompanha despesas e vê o dashboard e os relatórios.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Administrador</strong>
             <p className="text-xs text-gray-500">
-              Gerencia cadastros técnicos sem participar da operação dos chamados.
+              Tudo o que o síndico faz e, só ele, cadastra, promove e rebaixa usuários.
             </p>
           </div>
         </div>
