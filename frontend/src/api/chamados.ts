@@ -7,6 +7,7 @@ import type {
 import { get, post } from './client';
 import {
   respostaChamadoSchema,
+  respostaCandidaturasSchema,
   respostaChamadosSchema,
   respostaResumoChamadosSchema,
 } from './schemas';
@@ -67,6 +68,42 @@ export async function resumo(): Promise<ResumoChamados> {
 
 export async function obter(id: number): Promise<Chamado> {
   const res = await get(`/chamados/${id}`, respostaChamadoSchema);
+  return res.chamado;
+}
+
+export async function listarCandidaturas(id: number) {
+  const res = await get(
+    `/chamados/${id}/candidaturas`,
+    respostaCandidaturasSchema,
+  );
+  return res.candidaturas;
+}
+
+export async function candidatar(id: number) {
+  await post(`/chamados/${id}/candidaturas`, {});
+}
+
+export async function aprovarCandidatura(
+  id: number,
+  prestadorId: number,
+): Promise<Chamado> {
+  const res = await post(
+    `/chamados/${id}/candidaturas/${prestadorId}/aprovar`,
+    {},
+    respostaChamadoSchema,
+  );
+  return res.chamado;
+}
+
+export async function responderAtribuicao(
+  id: number,
+  aceitar: boolean,
+): Promise<Chamado> {
+  const res = await post(
+    `/chamados/${id}/resposta-atribuicao`,
+    { aceitar },
+    respostaChamadoSchema,
+  );
   return res.chamado;
 }
 

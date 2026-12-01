@@ -39,13 +39,13 @@ export function useChamados(
   });
 }
 
-export function useResumoChamados() {
+export function useResumoChamados(opcoes: { enabled?: boolean } = {}) {
   const { usuario } = useAuth();
 
   return useQuery({
     queryKey: chaves.resumoChamados,
     queryFn: chamadosApi.resumo,
-    enabled: Boolean(usuario),
+    enabled: Boolean(usuario) && (opcoes.enabled ?? true),
   });
 }
 
@@ -97,6 +97,15 @@ export function useChamado(id: number | undefined) {
   });
 }
 
+export function useCandidaturas(chamadoId: number, habilitado: boolean) {
+  const { usuario } = useAuth();
+  return useQuery({
+    queryKey: chaves.candidaturas(chamadoId),
+    queryFn: () => chamadosApi.listarCandidaturas(chamadoId),
+    enabled: Boolean(usuario) && habilitado,
+  });
+}
+
 function invalidarListas(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: chaves.listasChamados });
   void qc.invalidateQueries({ queryKey: chaves.resumoChamados, exact: true });
@@ -135,6 +144,41 @@ export function useRecusarChamado() {
     mutationFn: (v: { id: number; motivo: string }) =>
       chamadosApi.recusar(v.id, v.motivo),
     onSuccess: (chamado) => aplicarRetorno(queryClient, chamado),
+  });
+}
+
+export function useCandidatarChamado() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => chamadosApi.candidatar(id),
+    onSuccess: (_resultado, id) => {
+      void queryClient.invalidateQueries({ queryKey: chaves.candidaturas(id) });
+      invalidarListas(queryClient);
+    },
+  });
+}
+
+export function useAprovarCandidatura() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { chamadoId: number; prestadorId: number }) =>
+      chamadosApi.aprovarCandidatura(v.chamadoId, v.prestadorId),
+    onSuccess: (chamado) => {
+      aplicarRetorno(queryClient, chamado);
+      void queryClient.invalidateQueries({ queryKey: chaves.candidaturas(chamado.id) });
+    },
+  });
+}
+
+export function useResponderAtribuicao() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { chamadoId: number; aceitar: boolean }) =>
+      chamadosApi.responderAtribuicao(v.chamadoId, v.aceitar),
+    onSuccess: (chamado) => {
+      aplicarRetorno(queryClient, chamado);
+      void queryClient.invalidateQueries({ queryKey: chaves.candidaturas(chamado.id) });
+    },
   });
 }
 

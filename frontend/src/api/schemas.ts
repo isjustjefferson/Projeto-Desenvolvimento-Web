@@ -23,6 +23,8 @@ export const ROLE_VALUES = [
 export const STATUS_VALUES = [
   'AGUARDANDO_APROVACAO',
   'REVISADO',
+  'AGUARDANDO_ACEITE',
+  'RECUSADO_PELO_PRESTADOR',
   'EM_ANDAMENTO',
   'CONCLUIDO',
   'RECUSADO',
@@ -236,6 +238,16 @@ export const respostaResumoSchema = z.object({
 export const respostaChamadoSchema = z.object({
   ok: okLiteral,
   chamado: chamadoSchema,
+});
+
+export const candidaturaSchema = z.object({
+  prestadorId: z.number(),
+  criadoEm: z.string(),
+});
+
+export const respostaCandidaturasSchema = z.object({
+  ok: okLiteral,
+  candidaturas: z.array(candidaturaSchema),
 });
 
 export const paginacaoSchema = z.object({

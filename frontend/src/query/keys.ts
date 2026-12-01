@@ -6,6 +6,7 @@ export const chaves = {
   listaChamados: (filtros: unknown) =>
     ['chamados', 'lista', filtros] as const,
   chamado: (id: number) => ['chamados', 'detalhe', id] as const,
+  candidaturas: (id: number) => ['chamados', 'detalhe', id, 'candidaturas'] as const,
   resumoChamados: ['chamados', 'resumo'] as const,
   despesas: (chamadoId: number) =>
     ['chamados', 'detalhe', chamadoId, 'despesas'] as const,

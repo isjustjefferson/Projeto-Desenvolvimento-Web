@@ -14,6 +14,8 @@ import type {
 export const statusLabel: Record<Status, string> = {
   AGUARDANDO_APROVACAO: 'Aguardando Aprovação',
   REVISADO: 'Revisado',
+  AGUARDANDO_ACEITE: 'Aguardando aceite do prestador',
+  RECUSADO_PELO_PRESTADOR: 'Recusado pelo prestador',
   EM_ANDAMENTO: 'Em Andamento',
   CONCLUIDO: 'Concluído',
   RECUSADO: 'Recusado',
@@ -86,6 +88,8 @@ export const tipoDocumentoFiscalLabel: Record<
 export const statusColor: Record<Status, string> = {
   AGUARDANDO_APROVACAO: 'bg-amber-500 text-white',
   REVISADO: 'bg-blue-500 text-white',
+  AGUARDANDO_ACEITE: 'bg-violet-500 text-white',
+  RECUSADO_PELO_PRESTADOR: 'bg-orange-500 text-white',
   EM_ANDAMENTO: 'bg-indigo-500 text-white',
   CONCLUIDO: 'bg-emerald-500 text-white',
   RECUSADO: 'bg-red-500 text-white',

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Briefcase,
   CheckCircle2,
+  CircleCheck,
   FileText,
   Hammer,
   Lock,
@@ -17,6 +18,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 import {
   useAprovarChamado,
+  useAprovarCandidatura,
+  useCandidatarChamado,
+  useCandidaturas,
   useAprovarDespesa,
   useChamado,
   useConcluirChamado,
@@ -25,6 +29,7 @@ import {
   useDespesas,
   useIniciarChamado,
   useRecusarChamado,
+  useResponderAtribuicao,
   useRejeitarDespesa,
   useRemoverDespesa,
 } from '../hooks/useChamados';
@@ -52,6 +57,7 @@ import {
   tipoDocumentoFiscalLabel,
 } from '../helpers';
 import { PrioridadeBadge, StatusBadge } from '../components/Badge';
+import { especialidadeParaCategoria } from '../rbac';
 import { AnaliseOcrAnexo } from '../components/AnaliseOcrAnexo';
 import { CampoMoeda } from '../components/CampoMoeda';
 import { FormularioDespesa } from '../components/FormularioDespesa';
@@ -148,8 +154,15 @@ export function ChamadoDetalhe() {
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const chamadoQuery = useChamado(id ? Number(id) : undefined);
+  const candidaturasQuery = useCandidaturas(
+    id && Number.isFinite(Number(id)) ? Number(id) : 0,
+    usuario?.role === 'SINDICO' || usuario?.role === 'PRESTADOR',
+  );
   const aprovarChamado = useAprovarChamado();
+  const aprovarCandidatura = useAprovarCandidatura();
+  const candidatarChamado = useCandidatarChamado();
   const recusarChamado = useRecusarChamado();
+  const responderAtribuicao = useResponderAtribuicao();
   const iniciarChamado = useIniciarChamado();
   const concluirChamado = useConcluirChamado();
   const criarDespesa = useCriarDespesa();
@@ -249,45 +262,48 @@ export function ChamadoDetalhe() {
 
   const podeVer =
     usuario.role === 'SINDICO' ||
-    usuario.role === 'ADMINISTRADOR' ||
     (usuario.role === 'CONDOMINO' && chamado.criadoPorId === usuario.id) ||
     (usuario.role === 'PRESTADOR' &&
-      (chamado.prestadorId === usuario.id || chamado.status === 'REVISADO'));
+      (chamado.prestadorId === usuario.id ||
+        (chamado.status === 'REVISADO' &&
+          especialidadeParaCategoria(usuario.especialidade) === chamado.categoria)));
 
   const podeAprovar =
-    (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') &&
+    usuario.role === 'SINDICO' &&
     chamado.status === 'AGUARDANDO_APROVACAO';
   const podeRecusar =
-    (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') &&
+    usuario.role === 'SINDICO' &&
     chamado.status === 'AGUARDANDO_APROVACAO';
-  const podeIniciar =
-    (usuario.role === 'SINDICO' ||
-      usuario.role === 'PRESTADOR' ||
-      usuario.role === 'ADMINISTRADOR') &&
+  const podeCandidatar =
+    usuario.role === 'PRESTADOR' &&
     chamado.status === 'REVISADO' &&
-    (usuario.role === 'SINDICO' ||
-      usuario.role === 'ADMINISTRADOR' ||
-      chamado.prestadorId === usuario.id);
+    !chamado.prestadorId &&
+    especialidadeParaCategoria(usuario.especialidade) === chamado.categoria;
+  const podeResponderIndicacao =
+    usuario.role === 'PRESTADOR' &&
+    chamado.prestadorId === usuario.id &&
+    chamado.status === 'AGUARDANDO_ACEITE';
+  const podeIniciar =
+    (usuario.role === 'SINDICO' || usuario.role === 'PRESTADOR') &&
+    chamado.status === 'REVISADO' &&
+    (usuario.role === 'SINDICO' || chamado.prestadorId === usuario.id);
   const podeConcluir =
-    (usuario.role === 'PRESTADOR' || usuario.role === 'ADMINISTRADOR') &&
+    usuario.role === 'PRESTADOR' &&
     chamado.status === 'EM_ANDAMENTO' &&
-    (usuario.role === 'ADMINISTRADOR' || chamado.prestadorId === usuario.id);
+    chamado.prestadorId === usuario.id;
 
   const podeGerenciarDespesas =
-    (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') ||
+    usuario.role === 'SINDICO' ||
     (usuario.role === 'PRESTADOR' && chamado.prestadorId === usuario.id);
 
-  const podeAprovarDespesas =
-    usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR';
+  const podeAprovarDespesas = usuario.role === 'SINDICO';
 
   const podeEnviarOrcamento =
     usuario.role === 'PRESTADOR' && chamado.prestadorId === usuario.id;
   const podeGerenciarOrcamentos =
     usuario.role === 'SINDICO' ||
-    usuario.role === 'ADMINISTRADOR' ||
     podeEnviarOrcamento;
-  const podeDecidirOrcamentos =
-    usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR';
+  const podeDecidirOrcamentos = usuario.role === 'SINDICO';
   const orcamentos = orcamentosQuery.data?.orcamentos ?? [];
   const orcamentosPendentes = orcamentos.filter((o) => o.status === 'PENDENTE').length;
 
@@ -302,6 +318,37 @@ export function ChamadoDetalhe() {
   function abrirAprovacao() {
     setPrioridadeSel(c.classificacao?.prioridadeSugerida ?? 'MEDIA');
     setModalAprovar(true);
+  }
+
+  async function candidatar() {
+    if (candidatarChamado.isPending) return;
+    try {
+      await candidatarChamado.mutateAsync(c.id);
+      toast.success('Sua candidatura foi enviada ao síndico.');
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível enviar sua candidatura.'));
+    }
+  }
+
+  async function selecionarCandidato(prestadorId: number) {
+    if (aprovarCandidatura.isPending) return;
+    try {
+      await aprovarCandidatura.mutateAsync({ chamadoId: c.id, prestadorId });
+      toast.success('Prestador selecionado para o chamado.');
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível selecionar o prestador.'));
+    }
+  }
+
+  async function responderIndicacao(aceitar: boolean) {
+    if (responderAtribuicao.isPending) return;
+    if (!aceitar && !window.confirm('Recusar a indicação para este chamado?')) return;
+    try {
+      await responderAtribuicao.mutateAsync({ chamadoId: c.id, aceitar });
+      toast.success(aceitar ? 'Indicação aceita.' : 'Indicação recusada.');
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível responder à indicação.'));
+    }
   }
 
   // Ações disparadas de um modal reportam o erro via toast: o banner `erroAcao`
@@ -666,8 +713,95 @@ export function ChamadoDetalhe() {
           </div>
         )}
 
-        {chamado.status !== 'CONCLUIDO' && chamado.status !== 'RECUSADO' && (
+        {usuario.role === 'SINDICO' &&
+          chamado.status === 'REVISADO' &&
+          !chamado.prestadorId && (
+            <section className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-semibold text-gray-900">Prestadores interessados</h2>
+                  <p className="text-sm text-gray-500">
+                    Selecione quem ficará responsável pelo atendimento.
+                  </p>
+                </div>
+                <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-brand-700">
+                  {candidaturasQuery.data?.length ?? 0} candidatura(s)
+                </span>
+              </div>
+              {candidaturasQuery.isPending ? (
+                <p className="mt-3 text-sm text-gray-500">Carregando candidaturas…</p>
+              ) : candidaturasQuery.isError ? (
+                <p className="mt-3 text-sm text-red-600">
+                  {mensagemDeErro(candidaturasQuery.error, 'Não foi possível carregar as candidaturas.')}
+                </p>
+              ) : candidaturasQuery.data?.length ? (
+                <ul className="mt-3 space-y-2">
+                  {candidaturasQuery.data.map((candidatura) => (
+                    <li key={candidatura.prestadorId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 bg-white p-3">
+                      <div>
+                        <div className="font-medium text-gray-800">
+                          {nomeUsuario(candidatura.prestadorId)}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          Candidatou-se em {formatarData(candidatura.criadoEm)}
+                        </div>
+                      </div>
+                      <button
+                        className="btn-primary"
+                        onClick={() => void selecionarCandidato(candidatura.prestadorId)}
+                        disabled={aprovarCandidatura.isPending}
+                      >
+                        <CircleCheck className="h-4 w-4" /> Selecionar prestador
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-gray-500">Ainda não há prestadores interessados.</p>
+              )}
+            </section>
+          )}
+
+        {usuario.role === 'PRESTADOR' && chamado.status === 'AGUARDANDO_ACEITE' && (
+          <div className="mt-4 rounded-lg border border-violet-100 bg-violet-50 p-3 text-sm text-violet-900">
+            O síndico indicou você para este chamado. Aceite ou recuse a indicação.
+          </div>
+        )}
+
+        {chamado.status !== 'CONCLUIDO' && chamado.status !== 'RECUSADO' && chamado.status !== 'RECUSADO_PELO_PRESTADOR' && (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+            {podeCandidatar && (
+              <button
+                onClick={() => void candidatar()}
+                className="btn-primary"
+                disabled={candidatarChamado.isPending || candidaturasQuery.data?.some((x) => x.prestadorId === usuario.id)}
+              >
+                <Briefcase className="h-4 w-4" />
+                {candidaturasQuery.data?.some((x) => x.prestadorId === usuario.id)
+                  ? 'Candidatura enviada'
+                  : candidatarChamado.isPending
+                    ? 'Enviando candidatura…'
+                    : 'Quero atender este chamado'}
+              </button>
+            )}
+            {podeResponderIndicacao && (
+              <>
+                <button
+                  onClick={() => void responderIndicacao(true)}
+                  className="btn-primary"
+                  disabled={responderAtribuicao.isPending}
+                >
+                  <CircleCheck className="h-4 w-4" /> Aceitar indicação
+                </button>
+                <button
+                  onClick={() => void responderIndicacao(false)}
+                  className="btn bg-red-600 text-white hover:bg-red-700"
+                  disabled={responderAtribuicao.isPending}
+                >
+                  Recusar indicação
+                </button>
+              </>
+            )}
             {podeAprovar && (
               <button onClick={abrirAprovacao} className="btn-primary">
                 <Briefcase className="h-4 w-4" /> Aprovar e Liberar Chamado
