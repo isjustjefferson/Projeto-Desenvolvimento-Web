@@ -80,20 +80,22 @@ async function requisicao<T>(
   return resultado.data;
 }
 
-export function get<T>(caminho: string, schema?: ZodType<T>): Promise<T> {
-  return requisicao<T>(caminho, {}, schema);
+export function get<T>(caminho: string, schema?: ZodType<T>, signal?: AbortSignal): Promise<T> {
+  return requisicao<T>(caminho, { signal }, schema);
 }
 
 export function post<T>(
   caminho: string,
   corpo?: unknown,
   schema?: ZodType<T>,
+  signal?: AbortSignal,
 ): Promise<T> {
   return requisicao<T>(
     caminho,
     {
       method: 'POST',
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal,
     },
     schema,
   );

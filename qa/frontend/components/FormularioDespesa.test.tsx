@@ -1,15 +1,28 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataLocalIso } from "../../../frontend/src/helpers";
 import { FormularioDespesa } from "../../../frontend/src/components/FormularioDespesa";
+import { ApiError, get, post } from "../../../frontend/src/api/client";
+
+vi.mock("../../../frontend/src/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../frontend/src/api/client")>()),
+  get: vi.fn(),
+  post: vi.fn(),
+}));
 
 const semNbsp = (s: string) => s.replace(/\u00a0/g, " ");
 
 const onSalvar = vi.fn();
 
 function renderFormulario() {
-  render(<FormularioDespesa salvando={false} onSalvar={onSalvar} />);
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={cliente}>
+      <FormularioDespesa chamadoId={27} salvando={false} onSalvar={onSalvar} />
+    </QueryClientProvider>,
+  );
   return {
     usuario: userEvent.setup(),
     campo: (rotulo: string | RegExp) =>
@@ -20,6 +33,119 @@ function renderFormulario() {
 
 beforeEach(() => {
   onSalvar.mockReset();
+  vi.mocked(get).mockReset();
+  vi.mocked(post).mockReset();
+});
+
+describe("FormularioDespesa — PaddleOCR", () => {
+  const caminho = "/chamados/27/despesas/ocr";
+
+  it("analisa antes de salvar, preenche campos vazios e preserva os valores digitados", async () => {
+    vi.mocked(post).mockResolvedValue({
+      habilitado: true,
+      trabalho: { id: 17, estado: "PENDENTE", resultado: null },
+    });
+    vi.mocked(get).mockResolvedValue({
+      habilitado: true,
+      trabalho: {
+        id: 17, estado: "CONCLUIDO",
+        resultado: { texto: "TOTAL\nR$\n99,60", itens: [{ descricao: "Fita isolante", valor: "99,60" }] },
+      },
+    });
+    const { usuario, campo, salvar } = renderFormulario();
+    await usuario.type(campo("Descrição"), "Material de manutenção");
+    await usuario.upload(
+      screen.getByLabelText(/Adicionar arquivo/),
+      new File(["jpeg"], "nota.jpg", { type: "image/jpeg" }),
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
+    expect(await screen.findByText(/Fita isolante · Valor 99,60/)).toBeInTheDocument();
+    expect(campo("Descrição")).toHaveValue("Material de manutenção");
+    expect(semNbsp(campo("Valor (R$)").value)).toBe("R$ 99,60");
+    expect(post).toHaveBeenCalledWith(
+      caminho,
+      { mimeType: "image/jpeg", conteudo: "data:image/jpeg;base64,anBlZw==" },
+      expect.anything(),
+      expect.any(AbortSignal),
+    );
+    expect(get).toHaveBeenCalledWith(
+      caminho + "/17", expect.anything(), expect.any(AbortSignal),
+    );
+    expect(onSalvar).not.toHaveBeenCalled();
+
+    await usuario.click(salvar());
+    expect(onSalvar).toHaveBeenCalledWith(expect.objectContaining({
+      valorCentavos: 9960,
+      anexos: [expect.objectContaining({
+        valorTotalCentavos: 9960, textoOcr: "TOTAL\nR$\n99,60",
+      })],
+    }));
+  });
+
+  it("preserva o tipo escolhido e deixa vazia uma chave de modelo diferente", async () => {
+    vi.mocked(post).mockResolvedValue({
+      habilitado: true,
+      trabalho: {
+        id: 17, estado: "CONCLUIDO",
+        resultado: {
+          texto: "Chave de acesso: 35261112345678000190650010000001231000012345\nTOTAL 99,60",
+          itens: [],
+        },
+      },
+    });
+    const { usuario, campo } = renderFormulario();
+    const tipo = campo("Tipo de documento fiscal (opcional)");
+    await usuario.selectOptions(tipo, "NFE");
+    await usuario.upload(
+      screen.getByLabelText(/Adicionar arquivo/),
+      new File(["jpeg"], "nota.jpg", { type: "image/jpeg" }),
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
+    await waitFor(() => expect(semNbsp(campo("Valor (R$)").value)).toBe("R$ 99,60"));
+    expect(tipo).toHaveValue("NFE");
+    expect(campo(/Chave de acesso/)).toHaveValue("");
+  });
+
+  it("mantém o salvamento manual quando PaddleOCR está indisponível", async () => {
+    vi.mocked(post).mockRejectedValue(new ApiError("PaddleOCR indisponível.", 503));
+    const { usuario, campo, salvar } = renderFormulario();
+    await usuario.type(campo("Descrição"), "Compra de fios");
+    await usuario.type(campo("Valor (R$)"), "5000");
+    await usuario.upload(
+      screen.getByLabelText(/Adicionar arquivo/),
+      new File(["jpeg"], "nota.jpg", { type: "image/jpeg" }),
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/preencher o valor manualmente/);
+    await usuario.click(salvar());
+    expect(onSalvar).toHaveBeenCalledWith(expect.objectContaining({ valorCentavos: 5000 }));
+  });
+
+  it("cancela a consulta ao remover a foto sem afetar o próximo anexo", async () => {
+    vi.mocked(post).mockResolvedValue({
+      habilitado: true,
+      trabalho: { id: 17, estado: "PENDENTE", resultado: null },
+    });
+    vi.mocked(get).mockImplementation((_rota, _schema, signal) =>
+      new Promise((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+    );
+    const { usuario } = renderFormulario();
+    const anexar = screen.getByLabelText(/Adicionar arquivo/);
+    await usuario.upload(anexar, new File(["jpeg"], "primeira.jpg", { type: "image/jpeg" }));
+    await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    const signal = vi.mocked(get).mock.calls[0][2];
+    await usuario.upload(anexar, new File(["jpeg"], "segunda.jpg", { type: "image/jpeg" }));
+    await screen.findByText("segunda.jpg");
+
+    await usuario.click(screen.getAllByRole("button", { name: "Remover" })[0]);
+    expect(signal?.aborted).toBe(true);
+    expect(screen.queryByText("primeira.jpg")).not.toBeInTheDocument();
+    expect(screen.getByText("segunda.jpg")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ler com PaddleOCR" })).toBeEnabled();
+  });
 });
 
 afterEach(() => {

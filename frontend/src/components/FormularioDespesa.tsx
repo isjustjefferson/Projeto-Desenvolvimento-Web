@@ -1,7 +1,9 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Camera, Upload } from 'lucide-react';
 import type { CriarDespesaInput } from '../api/despesas';
+import type { ResultadoOcr } from '../api/ocr';
+import { extrairCamposNota } from '../extrairCamposNota';
 import {
   apenasDigitos,
   categoriaDespesaLabel,
@@ -9,12 +11,10 @@ import {
   formaPagamentoLabel,
   formatarChaveNFe,
   formatarCpfCnpj,
-  formatarMoeda,
   pagoPorLabel,
   validarCpfCnpj,
 } from '../helpers';
 import { comprimirImagemArquivo, lerComoDataUrl } from '../imagem';
-import { extrairDadosOcr } from '../ocr';
 import { extrairChaveNFe, lerQrCodeDeImagem, tipoDaChave } from '../qrcode';
 import type {
   CategoriaDespesa,
@@ -22,11 +22,13 @@ import type {
   PagoPor,
   TipoDocumentoFiscal,
 } from '../types';
+import { AnaliseOcrRascunho } from './AnaliseOcrRascunho';
 import { CampoMoeda } from './CampoMoeda';
 import { LeitorQrCode } from './LeitorQrCode';
 
 type Anexo = NonNullable<CriarDespesaInput['anexos']>[number];
 type AnexoArquivo = Omit<Anexo, 'tipoDocumentoFiscal' | 'chaveNFe'>;
+type AnexoLocal = { id: number; dados: AnexoArquivo };
 
 const categoriasDespesa: CategoriaDespesa[] = [
   'MATERIAL',
@@ -50,13 +52,14 @@ const TIPOS_ANEXO = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
 const TEM_CHAVE: TipoDocumentoFiscal[] = ['NFE', 'NFCE'];
 
 interface Props {
+  chamadoId: number;
   salvando: boolean;
   onSalvar: (input: CriarDespesaInput) => void | Promise<void>;
 }
 
 // Formulário de "Adicionar despesa": cada campo já aceita só o formato que a API
 // espera (valor em centavos, documento e nota só com dígitos, data até hoje).
-export function FormularioDespesa({ salvando, onSalvar }: Props) {
+export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
   const id = useId();
   const [categoria, setCategoria] = useState<CategoriaDespesa>('MATERIAL');
   const [descricao, setDescricao] = useState('');
@@ -69,14 +72,13 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento | ''>('');
   const [pagoPor, setPagoPor] = useState<PagoPor | ''>('');
   const [tipoDoc, setTipoDoc] = useState<TipoDocumentoFiscal | ''>('');
+  const tipoDocAtual = useRef<TipoDocumentoFiscal | ''>('');
   const [chaveNFe, setChaveNFe] = useState('');
   const chaveAtual = useRef('');
-  const [anexos, setAnexos] = useState<AnexoArquivo[]>([]);
-  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [anexos, setAnexos] = useState<AnexoLocal[]>([]);
+  const proximoAnexoId = useRef(0);
   const [preparandoAnexo, setPreparandoAnexo] = useState(false);
   const preparoEmAndamento = useRef(false);
-  const [ocrTentado, setOcrTentado] = useState<boolean[]>([]);
-  const [ocrCarregando, setOcrCarregando] = useState<number | null>(null);
   const [lendoQr, setLendoQr] = useState(false);
   const [erro, setErro] = useState('');
 
@@ -85,11 +87,16 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
   const podeSalvar =
     Boolean(descricao.trim()) && valorCentavos > 0 && !salvando && !preparandoAnexo;
 
-  function atualizarChave(valor: string) {
+  const atualizarTipoDoc = useCallback((tipo: TipoDocumentoFiscal | '') => {
+    tipoDocAtual.current = tipo;
+    setTipoDoc(tipo);
+  }, []);
+
+  const atualizarChave = useCallback((valor: string) => {
     const chaveFormatada = formatarChaveNFe(valor);
     chaveAtual.current = chaveFormatada;
     setChaveNFe(chaveFormatada);
-  }
+  }, []);
 
   // Preenche tipo de documento e chave a partir do texto de um QR Code. Sem
   // `avisar`, um QR que não é de nota é ignorado em silêncio (foto anexada).
@@ -102,7 +109,7 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
       }
       return;
     }
-    setTipoDoc(tipo);
+    atualizarTipoDoc(tipo);
     atualizarChave(chave);
     toast.success('Chave de acesso preenchida pelo QR Code da nota.');
   }
@@ -134,18 +141,20 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
         return;
       }
       const conteudo = await lerComoDataUrl(anexo);
+      const anexoId = proximoAnexoId.current++;
       setAnexos((prev) => [
         ...prev,
         {
-          tipo: ehImagem ? 'COMPROVANTE_PAGAMENTO' : 'NOTA_FISCAL',
-          nomeArquivo: anexo.name,
-          mimeType: anexo.type,
-          tamanhoBytes: anexo.size,
-          conteudo,
+          id: anexoId,
+          dados: {
+            tipo: ehImagem ? 'COMPROVANTE_PAGAMENTO' : 'NOTA_FISCAL',
+            nomeArquivo: anexo.name,
+            mimeType: anexo.type,
+            tamanhoBytes: anexo.size,
+            conteudo,
+          },
         },
       ]);
-      setArquivos((prev) => [...prev, anexo]);
-      setOcrTentado((prev) => [...prev, false]);
 
       if (ehImagem && !apenasDigitos(chaveAtual.current)) {
         void lerQrCodeDeImagem(anexo).then((texto) => {
@@ -160,50 +169,40 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
     }
   }
 
-  async function lerOcr(indice: number) {
-    const arquivo = arquivos[indice];
-    if (!arquivo || ocrCarregando !== null) return;
-    if (!arquivo.type.startsWith('image/')) {
-      setOcrTentado((prev) => prev.map((v, i) => (i === indice ? true : v)));
-      toast.error('OCR real funciona apenas com imagens; informe o valor manualmente.');
-      return;
-    }
-    setOcrCarregando(indice);
-    try {
-      const resultado = await extrairDadosOcr(arquivo);
-      setAnexos((prev) =>
-        prev.map((a, i) =>
-          i === indice
-            ? {
-                ...a,
-                valorTotalCentavos: resultado.valorCentavos ?? undefined,
-                textoOcr: resultado.textoOcr,
-                ocrExtraidoEm: resultado.ocrExtraidoEm,
-              }
-            : a,
-        ),
-      );
-      setOcrTentado((prev) => prev.map((v, i) => (i === indice ? true : v)));
-      if (resultado.valorCentavos !== null) {
-        toast.success(
-          `OCR encontrou ${formatarMoeda(resultado.valorCentavos)}. Confira e edite se precisar.`,
-        );
-      } else {
-        toast.error('OCR não identificou o valor. Informe manualmente no campo.');
-      }
-    } catch {
-      setOcrTentado((prev) => prev.map((v, i) => (i === indice ? true : v)));
-      toast.error('Não foi possível ler o OCR deste anexo.');
-    } finally {
-      setOcrCarregando(null);
-    }
-  }
-
-  function atualizarValorOcr(indice: number, valorCentavos: number) {
+  const registrarResultado = useCallback((anexoId: number, resultado: ResultadoOcr) => {
+    const {
+      descricao, valorCentavos, fornecedor, documento, numeroNota, serie,
+      dataEmissao, formaPagamento, tipoDoc, chaveNFe,
+    } = extrairCamposNota(resultado);
+    const ocrExtraidoEm = new Date().toISOString();
     setAnexos((prev) =>
-      prev.map((a, i) => (i === indice ? { ...a, valorTotalCentavos: valorCentavos } : a)),
+      prev.map((anexo) => anexo.id === anexoId ? {
+        ...anexo,
+        dados: {
+          ...anexo.dados,
+          valorTotalCentavos: valorCentavos,
+          textoOcr: resultado.texto,
+          ocrExtraidoEm,
+        },
+      } : anexo),
     );
-  }
+    if (descricao) setDescricao((atual) => atual.trim() ? atual : descricao.slice(0, MAX_DESCRICAO));
+    if (valorCentavos) setValorCentavos((atual) => atual || valorCentavos);
+    if (fornecedor) setFornecedor((atual) => atual.trim() ? atual : fornecedor.slice(0, MAX_FORNECEDOR));
+    if (documento && validarCpfCnpj(documento)) {
+      setDocumento((atual) => atual || formatarCpfCnpj(documento));
+    }
+    if (numeroNota) setNumeroNota((atual) => atual || apenasDigitos(numeroNota, MAX_DIGITOS_NOTA));
+    if (serie) setSerie((atual) => atual || apenasDigitos(serie, MAX_DIGITOS_SERIE));
+    if (dataEmissao && dataEmissao <= dataLocalIso()) {
+      setDataEmissao((atual) => atual || dataEmissao);
+    }
+    if (formaPagamento) setFormaPagamento((atual) => atual || formaPagamento);
+    if (tipoDoc && !tipoDocAtual.current) atualizarTipoDoc(tipoDoc);
+    if (chaveNFe && tipoDaChave(chaveNFe) === tipoDocAtual.current && !apenasDigitos(chaveAtual.current)) {
+      atualizarChave(chaveNFe);
+    }
+  }, [atualizarChave, atualizarTipoDoc]);
 
   // Devolve a mensagem do primeiro problema encontrado, ou '' se está tudo certo
   function validar(): string {
@@ -253,8 +252,8 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
       formaPagamento: formaPagamento || undefined,
       pagoPor: pagoPor || undefined,
       // O tipo de documento e a chave valem para todos os anexos desta despesa
-      anexos: anexos.map((a) => ({
-        ...a,
+      anexos: anexos.map(({ dados }) => ({
+        ...dados,
         tipoDocumentoFiscal: tipoDoc || undefined,
         chaveNFe: chave,
       })),
@@ -449,7 +448,7 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
           className="input"
           value={tipoDoc}
           onChange={(e) =>
-            setTipoDoc(e.target.value as TipoDocumentoFiscal | '')
+            atualizarTipoDoc(e.target.value as TipoDocumentoFiscal | '')
           }
         >
           <option value="">Não classificar</option>
@@ -499,62 +498,27 @@ export function FormularioDespesa({ salvando, onSalvar }: Props) {
         {preparandoAnexo && <p role="status" className="mt-1 text-xs text-gray-500">Preparando anexo…</p>}
         {anexos.length > 0 && (
           <div className="mt-2 space-y-1">
-            {anexos.map((a, i) => (
-              <div key={i} className="rounded bg-gray-50 px-2 py-1 text-xs">
+            {anexos.map(({ id: anexoId, dados: a }) => (
+              <div key={anexoId} className="space-y-1 rounded bg-gray-50 px-2 py-1 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate">{a.nomeArquivo}</span>
-                    {a.valorTotalCentavos != null && (
-                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-                        OCR
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void lerOcr(i)}
-                      disabled={ocrCarregando !== null}
-                      className="font-medium text-brand-700 hover:underline disabled:opacity-50"
-                    >
-                      {ocrCarregando === i ? 'Lendo…' : 'Ler OCR'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAnexos((p) => p.filter((_, idx) => idx !== i));
-                        setArquivos((p) => p.filter((_, idx) => idx !== i));
-                        setOcrTentado((p) => p.filter((_, idx) => idx !== i));
-                      }}
-                      className="text-red-500"
-                    >
-                      Remover
-                    </button>
-                  </div>
+                  <span className="min-w-0 truncate">{a.nomeArquivo}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAnexos((prev) => prev.filter((anexo) => anexo.id !== anexoId))}
+                    className="shrink-0 text-red-500"
+                  >
+                    Remover
+                  </button>
                 </div>
-                {ocrTentado[i] && (
-                  <div className="mt-2 space-y-1 border-t border-gray-200 pt-2">
-                    <label htmlFor={`${id}-ocr-${i}`} className="label">
-                      Valor lido pelo OCR
-                    </label>
-                    <CampoMoeda
-                      id={`${id}-ocr-${i}`}
-                      className="input"
-                      value={a.valorTotalCentavos ?? 0}
-                      onChange={(valor) => atualizarValorOcr(i, valor)}
-                    />
-                    {a.textoOcr && (
-                      <details>
-                        <summary className="cursor-pointer text-gray-500">
-                          Texto extraído
-                        </summary>
-                        <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap rounded bg-white p-1 text-[10px]">
-                          {a.textoOcr}
-                        </pre>
-                      </details>
-                    )}
-                  </div>
+                {a.mimeType.startsWith('image/') && (
+                  <AnaliseOcrRascunho
+                    chamadoId={chamadoId}
+                    anexoId={anexoId}
+                    foto={a}
+                    onResultado={registrarResultado}
+                  />
                 )}
+                {a.ocrExtraidoEm && <p role="status">Confira os dados da nota antes de salvar.</p>}
               </div>
             ))}
           </div>

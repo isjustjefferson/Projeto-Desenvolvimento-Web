@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
@@ -28,7 +29,12 @@ vi.mock('../../../frontend/src/components/LeitorQrCode', () => ({
 }));
 
 function renderFormulario() {
-  render(<FormularioDespesa salvando={false} onSalvar={vi.fn()} />);
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={cliente}>
+      <FormularioDespesa chamadoId={27} salvando={false} onSalvar={vi.fn()} />
+    </QueryClientProvider>,
+  );
   return {
     usuario: userEvent.setup(),
     tipoDoc: () =>
