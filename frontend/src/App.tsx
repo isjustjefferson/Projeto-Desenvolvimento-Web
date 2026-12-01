@@ -101,20 +101,34 @@ export default function App() {
         }
       >
         <Route index element={<Dashboard />} />
-        <Route path="chamados" element={<ChamadosLista />} />
+        <Route
+          path="chamados"
+          element={
+            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO']}>
+              <ChamadosLista />
+            </RequireRoles>
+          }
+        />
         <Route
           path="chamados/novo"
           element={
-            <RequireRoles roles={['CONDOMINO', 'SINDICO', 'ADMINISTRADOR']}>
+            <RequireRoles roles={['CONDOMINO', 'SINDICO']}>
               <NovoChamado />
             </RequireRoles>
           }
         />
-        <Route path="chamados/:id" element={<ChamadoDetalhe />} />
+        <Route
+          path="chamados/:id"
+          element={
+            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO']}>
+              <ChamadoDetalhe />
+            </RequireRoles>
+          }
+        />
         <Route
           path="relatorios/despesas"
           element={
-            <RequireRoles roles={['SINDICO', 'ADMINISTRADOR']}>
+            <RequireRoles roles={['SINDICO']}>
               <RelatoriosDespesas />
             </RequireRoles>
           }
@@ -122,7 +136,7 @@ export default function App() {
         <Route
           path="usuarios"
           element={
-            <RequireRoles roles={['ADMINISTRADOR']}>
+            <RequireRoles roles={['ADMINISTRADOR', 'SINDICO']}>
               <Usuarios />
             </RequireRoles>
           }

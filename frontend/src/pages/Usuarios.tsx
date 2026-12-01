@@ -23,10 +23,10 @@ import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import type { Role, Usuario } from '../types';
 
-const roles: Role[] = ['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
+const roles: Role[] = ['CONDOMINO', 'PRESTADOR', 'SINDICO'];
 
 // Cargos que o admin pode atribuir a um condômino (o base "Condômino" é o padrão)
-const cargosPromoviveis: Role[] = ['PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
+const cargosPromoviveis: Role[] = ['PRESTADOR', 'SINDICO'];
 
 type TipoAcao = 'atribuir' | 'remover' | 'excluir';
 
@@ -68,9 +68,11 @@ function textoConfirmacao(p: PedidoConfirmacao): {
 function LinhaMorador({
   m,
   pedirConfirmacao,
+  podePromover,
 }: {
   m: Usuario;
   pedirConfirmacao: (pedido: PedidoConfirmacao) => void;
+  podePromover: boolean;
 }) {
   const [novoCargo, setNovoCargo] = useState<Role>(
     m.role === 'CONDOMINO' ? 'PRESTADOR' : m.role,
@@ -136,7 +138,7 @@ function LinhaMorador({
       </td>
       <td className="px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5">
+          {podePromover && <div className="flex items-center gap-1.5">
             <select
               className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/40"
               value={novoCargo}
@@ -156,8 +158,8 @@ function LinhaMorador({
             >
               <ShieldCheck className="h-3.5 w-3.5" /> Atribuir
             </button>
-          </div>
-          {promovido && (
+          </div>}
+          {podePromover && promovido && (
             <button
               onClick={remover}
               className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-semibold text-amber-600 transition hover:bg-amber-500 hover:text-white hover:border-amber-500"
@@ -197,7 +199,9 @@ export function Usuarios() {
   );
   const [confirmando, setConfirmando] = useState(false);
 
-  const ehAdmin = usuario?.role === 'ADMINISTRADOR';
+  const podeGerenciarUsuarios =
+    usuario?.role === 'ADMINISTRADOR' || usuario?.role === 'SINDICO';
+  const podePromover = usuario?.role === 'SINDICO';
   const lista = usuariosQuery.data ?? [];
 
   // As mutations já invalidam a lista da página e o diretório: nenhum
@@ -231,7 +235,7 @@ export function Usuarios() {
     }
   }
 
-  if (!ehAdmin) {
+  if (!podeGerenciarUsuarios) {
     return (
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
         <Lock className="h-8 w-8 text-gray-400" />
@@ -327,6 +331,7 @@ export function Usuarios() {
                   <LinhaMorador
                     key={u.id}
                     m={u}
+                    podePromover={podePromover}
                     pedirConfirmacao={(pedido) => setConfirmacao(pedido)}
                   />
                 ))
@@ -357,19 +362,19 @@ export function Usuarios() {
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Prestador de Serviços</strong>
             <p className="text-xs text-gray-500">
-              Vê chamados revisados/disponíveis e executa (inicia e conclui).
+              Filtra chamados pela especialidade, candidata-se e executa os serviços atribuídos.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Síndico</strong>
             <p className="text-xs text-gray-500">
-              Faz triagem, define prioridade, aprova e vê o dashboard.
+              Faz triagem, seleciona prestadores interessados e responde às indicações.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Administrador</strong>
             <p className="text-xs text-gray-500">
-              Acesso total, gestão de perfis e configurações.
+              Gerencia cadastros técnicos sem participar da operação dos chamados.
             </p>
           </div>
         </div>
@@ -415,7 +420,7 @@ export function Usuarios() {
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
             >
-              {roles.map((r) => (
+              {(podePromover ? roles : ['CONDOMINO' as Role]).map((r) => (
                 <option key={r} value={r}>{roleLabel[r]}</option>
               ))}
             </select>

@@ -35,6 +35,8 @@ import type { Prioridade, Status } from '../types';
 const statuses: Status[] = [
   'AGUARDANDO_APROVACAO',
   'REVISADO',
+  'AGUARDANDO_ACEITE',
+  'RECUSADO_PELO_PRESTADOR',
   'EM_ANDAMENTO',
   'CONCLUIDO',
   'RECUSADO',
@@ -56,8 +58,9 @@ export function Dashboard() {
   const [filtroStatus, setFiltroStatus] = useState('');
   const [filtroPrioridade, setFiltroPrioridade] = useState('');
   const podeVerTriagem = usuario ? pode(usuario.role, 'triar') : false;
+  const podeVerOperacao = usuario?.role !== 'ADMINISTRADOR';
 
-  const resumoConsulta = useResumoChamados();
+  const resumoConsulta = useResumoChamados({ enabled: podeVerOperacao });
   const tabela = useChamados({
     limite: 8,
     ordem: 'desc',
@@ -65,7 +68,7 @@ export function Dashboard() {
     prioridade: filtroPrioridade
       ? (filtroPrioridade as Prioridade)
       : undefined,
-  });
+  }, { enabled: podeVerOperacao });
   const filaConsulta = useChamados(
     { status: 'AGUARDANDO_APROVACAO', ordem: 'asc', limite: 5 },
     { enabled: podeVerTriagem },
@@ -89,6 +92,26 @@ export function Dashboard() {
   const error = resumoConsulta.error ?? tabela.error;
 
   if (!usuario) return null;
+
+  if (usuario.role === 'ADMINISTRADOR') {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Área administrativa</h1>
+          <p className="text-sm text-gray-500">
+            Gerencie os acessos técnicos do sistema.
+          </p>
+        </div>
+        <Link to="/usuarios" className="card flex items-center gap-4 transition hover:border-brand-300">
+          <span className="rounded-lg bg-brand-600 p-3 text-white"><Users className="h-5 w-5" /></span>
+          <span>
+            <strong className="block text-gray-900">Usuários e acessos</strong>
+            <span className="text-sm text-gray-500">Consulte contas e gerencie cadastros técnicos.</span>
+          </span>
+        </Link>
+      </div>
+    );
+  }
 
   if (isPending) {
     return (

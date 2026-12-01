@@ -18,14 +18,18 @@ AGUARDANDO_APROVACAO ──► REVISADO ──► EM_ANDAMENTO ──► CONCLUI
 
 Toda transição de status gera um registro de histórico com autor, data/hora e observação.
 
+### Candidatura e indicação de prestadores
+
+O frontend apresenta os dois caminhos de atribuição: o prestador pode se candidatar a um chamado aberto da sua especialidade e o síndico pode selecionar um candidato; ou o síndico pode indicar diretamente um prestador, que aceita ou recusa. A interface está preparada para esses fluxos, mas as rotas, os status intermediários e o armazenamento das candidaturas ainda dependem do backend e do banco de dados.
+
 ## Perfis de acesso
 
 | Perfil | O que pode fazer |
 | :--- | :--- |
 | **Condômino** | Abre chamados e acompanha apenas os próprios. |
-| **Prestador de Serviços** | Vê os chamados da sua especialidade e os atribuídos a ele; inicia, lança despesas e conclui. Pode ser profissional autônomo (CPF) ou empresa (CNPJ). |
-| **Síndico** | Faz a triagem (prioridade e atribuição), aprova ou rejeita despesas, abre chamados e acessa os relatórios. |
-| **Administrador** | Acesso total, inclusive gestão de usuários e cargos. |
+| **Prestador de Serviços** | Consulta chamados abertos da sua especialidade, pode se candidatar e vê os chamados atribuídos a ele; inicia, lança despesas e conclui. Pode ser profissional autônomo (CPF) ou empresa (CNPJ). |
+| **Síndico** | Faz a triagem, escolhe prestadores interessados, responde a indicações, aprova ou rejeita despesas, abre chamados e acessa os relatórios. Também pode promover usuários pela interface. |
+| **Administrador** | Usa a área técnica para gerenciar cadastros; não participa da operação diária dos chamados nem promove usuários pela interface. A segregação completa ainda depende de ajustes no backend e no banco. |
 
 Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 
@@ -38,10 +42,11 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 ### Frontend (`frontend/`)
 - Login, cadastro e gestão da própria conta (dados, foto, exclusão). A recuperação automática aguarda um canal seguro de entrega.
 - **Dashboard** com indicadores (abertos, concluídos, aguardando triagem, críticos pendentes), distribuição por status, prioridade e categoria, e a **fila de triagem do síndico** listando os chamados aguardando aprovação.
-- **Lista de chamados** com busca e filtros (status, prioridade, categoria e condômino), filtros compartilháveis pela URL, **alternância entre cards e lista compacta** e **paginação**.
+- **Lista de chamados** com busca e filtros (status, prioridade, categoria e condômino), filtros compartilháveis pela URL, **alternância entre cards e lista compacta** e **paginação**. Prestadores têm abas para chamados disponíveis e atribuídos, com recorte por especialidade.
 - Abertura de chamado com foto; detalhe do chamado com triagem, atendimento, conclusão, histórico e despesas (lançamento, anexos, aprovação e rejeição).
-- **Relatório de despesas** para síndico e administrador.
-- Gestão de usuários e cargos (administrador).
+- Interface preparada para candidatura do prestador, seleção de candidatos pelo síndico e aceite ou recusa de indicações diretas. As rotas e os status intermediários ainda dependem do backend e do banco.
+- **Relatório de despesas** para o síndico.
+- Gestão técnica de usuários para o administrador; as ações de promoção de usuários aparecem somente para o síndico.
 - Controle de acesso por perfil nas rotas e na interface; validação das respostas da API com Zod.
 - Componente de campo monetário com máscara de R$ (`CampoMoeda`).
 
@@ -71,7 +76,7 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 | :--- | :--- | :--- |
 | RF01 | Cadastro e login segmentados por perfil | ✅ Implementado |
 | RF02 | Abertura de chamado com categoria, local e descrição | ✅ Implementado (com foto opcional) |
-| RF03 | Gestão de status do chamado | ✅ Implementado, com 4 status: Aguardando aprovação, Revisado, Em andamento e Concluído |
+| RF03 | Gestão de status do chamado | ✅ Implementado no backend com Aguardando aprovação, Revisado, Em andamento, Concluído e Recusado. Aguardando aceite do prestador e Recusado pelo prestador estão previstos no frontend e aguardam suporte do backend e banco. |
 | RF04 | Histórico de movimentações (quem, o quê, quando) | ✅ Implementado |
 | RF05 | Dashboard com métricas de chamados | 🟡 Parcial: abertos, críticos pendentes e categorias. Faltam o MTTR e o ranking de locais |
 | RF06 | Busca e filtros por período, local, categoria, prestador, prioridade e status | 🟡 Parcial: todos disponíveis na API; a tela ainda não filtra por período, local e prestador |
@@ -91,7 +96,7 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 | RNF02 | Rota `/health` e logs estruturados | 🟡 Parcial: `/health` existe; faltam os logs estruturados |
 | RNF03 | Testes automatizados em CI/CD a cada Pull Request | 🟡 Parcial: testes unitários e e2e existem; o pipeline de CI ainda não foi configurado |
 
-O planejamento das próximas entregas está no [**BACKLOG.md**](BACKLOG.md).
+Os arquivos de backlog (`BACKLOG.md`, `BACKLOG_2.md` e `BACKLOG_3.md`) são documentos locais e estão ignorados pelo Git.
 
 ---
 
@@ -114,7 +119,7 @@ A SPA React usa a API NestJS. O ambiente local pode executar a API em um process
 ├── frontend/   SPA React + Vite
 ├── db/         Modelo de dados, DDL e script de provisionamento
 ├── qa/         Testes de backend/frontend, fixtures, configurações, Postman e plano de testes
-└── BACKLOG.md  Ajustes e implementações planejados
+└── README.md   Documentação do projeto
 ```
 
 ---
@@ -246,7 +251,22 @@ Em produção, configure `NODE_ENV=production` no backend e sirva o frontend e o
 | POST | `/chamados/:id/despesas/:despesaId/aprovar` e `/rejeitar` | Síndico, Administrador |
 | GET | `/relatorios/despesas` | Síndico, Administrador |
 
+As permissões desta tabela descrevem a API atual. As restrições visuais do frontend não substituem a autorização no backend.
+
 Filtros de `GET /chamados`: `status`, `prioridade`, `categoria`, `prestadorId`, `predio`, `q` (busca), `de` e `ate` (período).
+
+### Contrato de atribuição previsto no frontend
+
+As chamadas abaixo já estão preparadas no cliente, mas precisam ser implementadas e autorizadas no backend antes que os fluxos possam ser usados:
+
+| Método | Rota | Uso esperado |
+| :--- | :--- | :--- |
+| GET | `/chamados/:id/candidaturas` | Lista prestadores interessados (`{ ok, candidaturas: [{ prestadorId, criadoEm }] }`) |
+| POST | `/chamados/:id/candidaturas` | Prestador manifesta interesse |
+| POST | `/chamados/:id/candidaturas/:prestadorId/aprovar` | Síndico seleciona um candidato |
+| POST | `/chamados/:id/resposta-atribuicao` | Prestador responde com `{ aceitar: boolean }` |
+
+O frontend também espera os status `AGUARDANDO_ACEITE` e `RECUSADO_PELO_PRESTADOR`. O backend e o banco ainda precisam suportar esses status e as transições correspondentes.
 
 ---
 

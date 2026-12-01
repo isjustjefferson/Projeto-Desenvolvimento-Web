@@ -27,10 +27,10 @@ export function RelatoriosDespesas() {
   const { data, isPending, error, refetch } = useRelatorioDespesas(filtros);
   const hoje = dataLocalIso();
 
-  if (!usuario || (usuario.role !== 'SINDICO' && usuario.role !== 'ADMINISTRADOR')) {
+  if (!usuario || usuario.role !== 'SINDICO') {
     return (
       <div className="card py-12 text-center text-gray-500">
-        Apenas síndico ou administrador podem acessar relatórios.
+        Apenas o síndico pode acessar relatórios.
       </div>
     );
   }

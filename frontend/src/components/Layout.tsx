@@ -75,28 +75,28 @@ export function Layout() {
       to: '/',
       label: 'Dashboard',
       icon: LayoutDashboard,
-      visivel: true,
+      visivel: usuario.role !== 'ADMINISTRADOR',
       end: true,
     },
     {
       to: '/chamados',
       label: 'Chamados',
       icon: LifeBuoy,
-      visivel: true,
+      visivel: usuario.role !== 'ADMINISTRADOR',
       end: false,
     },
     {
       to: '/relatorios/despesas',
       label: 'Relatórios',
       icon: BarChart3,
-      visivel: usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR',
+      visivel: usuario.role === 'SINDICO',
       end: false,
     },
     {
       to: '/usuarios',
       label: 'Usuários',
       icon: Users,
-      visivel: pode(usuario.role, 'tudo'),
+      visivel: pode(usuario.role, 'gerenciar_usuarios'),
       end: false,
     },
   ].filter((l) => l.visivel);
@@ -149,12 +149,14 @@ export function Layout() {
               </div>
             </div>
           </div>
-          <button
-            onClick={() => setContaAberta(true)}
-            className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
-          >
-            <UserCog className="h-4 w-4" /> Minha conta
-          </button>
+          {usuario.role !== 'ADMINISTRADOR' && (
+            <button
+              onClick={() => setContaAberta(true)}
+              className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
+            >
+              <UserCog className="h-4 w-4" /> Minha conta
+            </button>
+          )}
           <button
             onClick={sairDoSistema}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-red-500 hover:text-white hover:border-red-500"
@@ -240,15 +242,17 @@ export function Layout() {
                   </div>
                 </div>
               </div>
-              <button
-                onClick={() => {
-                  setMenuAberto(false);
-                  setContaAberta(true);
-                }}
-                className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
-              >
-                <UserCog className="h-4 w-4" /> Minha conta
-              </button>
+              {usuario.role !== 'ADMINISTRADOR' && (
+                <button
+                  onClick={() => {
+                    setMenuAberto(false);
+                    setContaAberta(true);
+                  }}
+                  className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
+                >
+                  <UserCog className="h-4 w-4" /> Minha conta
+                </button>
+              )}
               <button
                 onClick={sairDoSistema}
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-red-500 hover:text-white hover:border-red-500"

@@ -19,7 +19,7 @@ export function useUsuarios() {
   return useQuery({
     queryKey: chaves.usuarios,
     queryFn: usuariosApi.listar,
-    enabled: usuario?.role === 'ADMINISTRADOR',
+    enabled: usuario?.role === 'ADMINISTRADOR' || usuario?.role === 'SINDICO',
   });
 }
 
