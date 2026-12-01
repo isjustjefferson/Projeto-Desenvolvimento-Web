@@ -16,6 +16,12 @@ const semNbsp = (s: string) => s.replace(/\u00a0/g, " ");
 
 const onSalvar = vi.fn();
 
+async function campoDeAnexo(usuario: ReturnType<typeof userEvent.setup>) {
+  const botao = screen.getByRole("button", { name: "Preenchimento automático" });
+  if (botao.getAttribute("aria-expanded") === "false") await usuario.click(botao);
+  return screen.getByLabelText(/Adicionar foto ou PDF/);
+}
+
 function renderFormulario() {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -40,6 +46,19 @@ beforeEach(() => {
 describe("FormularioDespesa — PaddleOCR", () => {
   const caminho = "/chamados/27/despesas/ocr";
 
+  it("abre o único controle de anexos antes dos campos da despesa", async () => {
+    const { usuario, campo } = renderFormulario();
+    const botao = screen.getByRole("button", { name: "Preenchimento automático" });
+    const rotulo = screen.getByText("Adicionar foto ou PDF");
+    expect(botao.compareDocumentPosition(campo("Descrição"))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(botao).toHaveAttribute("aria-expanded", "false");
+    expect(rotulo).not.toBeVisible();
+    await usuario.click(botao);
+    expect(botao).toHaveAttribute("aria-expanded", "true");
+    expect(rotulo).toBeVisible();
+  });
+
   it("analisa antes de salvar, preenche campos vazios e preserva os valores digitados", async () => {
     vi.mocked(post).mockResolvedValue({
       habilitado: true,
@@ -55,7 +74,7 @@ describe("FormularioDespesa — PaddleOCR", () => {
     const { usuario, campo, salvar } = renderFormulario();
     await usuario.type(campo("Descrição"), "Material de manutenção");
     await usuario.upload(
-      screen.getByLabelText(/Adicionar arquivo/),
+      await campoDeAnexo(usuario),
       new File(["jpeg"], "nota.jpg", { type: "image/jpeg" }),
     );
     await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
@@ -97,7 +116,7 @@ describe("FormularioDespesa — PaddleOCR", () => {
     const tipo = campo("Tipo de documento fiscal (opcional)");
     await usuario.selectOptions(tipo, "NFE");
     await usuario.upload(
-      screen.getByLabelText(/Adicionar arquivo/),
+      await campoDeAnexo(usuario),
       new File(["jpeg"], "nota.jpg", { type: "image/jpeg" }),
     );
     await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
@@ -112,7 +131,7 @@ describe("FormularioDespesa — PaddleOCR", () => {
     await usuario.type(campo("Descrição"), "Compra de fios");
     await usuario.type(campo("Valor (R$)"), "5000");
     await usuario.upload(
-      screen.getByLabelText(/Adicionar arquivo/),
+      await campoDeAnexo(usuario),
       new File(["jpeg"], "nota.jpg", { type: "image/jpeg" }),
     );
     await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
@@ -132,7 +151,7 @@ describe("FormularioDespesa — PaddleOCR", () => {
       }),
     );
     const { usuario } = renderFormulario();
-    const anexar = screen.getByLabelText(/Adicionar arquivo/);
+    const anexar = await campoDeAnexo(usuario);
     await usuario.upload(anexar, new File(["jpeg"], "primeira.jpg", { type: "image/jpeg" }));
     await usuario.click(await screen.findByRole("button", { name: "Ler com PaddleOCR" }));
     await waitFor(() => expect(get).toHaveBeenCalled());
@@ -295,7 +314,7 @@ describe("FormularioDespesa — salvar", () => {
     const { usuario, campo, salvar } = renderFormulario();
     await usuario.type(campo("Descrição"), "Compra de materiais");
     await usuario.type(campo("Valor (R$)"), "9960");
-    await usuario.upload(screen.getByLabelText(/Adicionar arquivo/), foto);
+    await usuario.upload(await campoDeAnexo(usuario), foto);
 
     expect(screen.getByRole("status")).toHaveTextContent("Preparando anexo");
     expect(salvar()).toBeDisabled();
@@ -416,7 +435,7 @@ describe("FormularioDespesa — salvar", () => {
     expect(onSalvar).not.toHaveBeenCalled();
 
     const pdf = new File(["%PDF"], "nota.pdf", { type: "application/pdf" });
-    await usuario.upload(screen.getByLabelText(/Adicionar arquivo/), pdf);
+    await usuario.upload(await campoDeAnexo(usuario), pdf);
     await screen.findByText("nota.pdf");
     await usuario.click(salvar());
 

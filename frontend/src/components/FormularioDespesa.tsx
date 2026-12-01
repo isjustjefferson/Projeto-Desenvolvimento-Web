@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { Camera, Upload } from 'lucide-react';
+import { Camera, ChevronDown, Upload } from 'lucide-react';
 import type { CriarDespesaInput } from '../api/despesas';
 import type { ResultadoOcr } from '../api/ocr';
 import { extrairCamposNota } from '../extrairCamposNota';
@@ -76,6 +76,7 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
   const [chaveNFe, setChaveNFe] = useState('');
   const chaveAtual = useRef('');
   const [anexos, setAnexos] = useState<AnexoLocal[]>([]);
+  const [preenchimentoAberto, setPreenchimentoAberto] = useState(false);
   const proximoAnexoId = useRef(0);
   const [preparandoAnexo, setPreparandoAnexo] = useState(false);
   const preparoEmAndamento = useRef(false);
@@ -262,6 +263,62 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
 
   return (
     <form onSubmit={(e) => void salvar(e)} className="space-y-3" noValidate>
+      <section className="rounded-lg border border-gray-200 p-3">
+        <button
+          type="button"
+          className="btn-secondary w-full justify-between"
+          aria-expanded={preenchimentoAberto}
+          aria-controls={`${id}-preenchimento`}
+          onClick={() => setPreenchimentoAberto((aberto) => !aberto)}
+        >
+          Preenchimento automático
+          <ChevronDown aria-hidden="true" className={preenchimentoAberto ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
+        </button>
+        <div id={`${id}-preenchimento`} className="mt-2" hidden={!preenchimentoAberto}>
+          <label className="btn-secondary inline-flex cursor-pointer !px-2 !py-1 text-xs">
+            <Upload className="h-3 w-3" /> Adicionar foto ou PDF
+            <input
+              type="file"
+              accept="image/*,application/pdf"
+              className="hidden"
+              disabled={preparandoAnexo || salvando}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void adicionarAnexo(f);
+                e.target.value = '';
+              }}
+            />
+          </label>
+          {preparandoAnexo && <p role="status" className="mt-1 text-xs text-gray-500">Preparando anexo…</p>}
+          {anexos.length > 0 && (
+            <div className="mt-2 space-y-1">
+              {anexos.map(({ id: anexoId, dados: a }) => (
+                <div key={anexoId} className="space-y-1 rounded bg-gray-50 px-2 py-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">{a.nomeArquivo}</span>
+                    <button
+                      type="button"
+                      onClick={() => setAnexos((prev) => prev.filter((anexo) => anexo.id !== anexoId))}
+                      className="shrink-0 text-red-500"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                  {a.mimeType.startsWith('image/') && (
+                    <AnaliseOcrRascunho
+                      chamadoId={chamadoId}
+                      anexoId={anexoId}
+                      foto={a}
+                      onResultado={registrarResultado}
+                    />
+                  )}
+                  {a.ocrExtraidoEm && <p role="status">Confira os dados da nota antes de salvar.</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
       <div>
         <label htmlFor={`${id}-categoria`} className="label">
           Categoria
@@ -479,51 +536,6 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
           </p>
         </div>
       )}
-      <div>
-        <span className="label">Anexos (NF/comprovante)</span>
-        <label className="btn-secondary inline-flex cursor-pointer !px-2 !py-1 text-xs">
-          <Upload className="h-3 w-3" /> Adicionar arquivo
-          <input
-            type="file"
-            accept="image/*,application/pdf"
-            className="hidden"
-            disabled={preparandoAnexo || salvando}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void adicionarAnexo(f);
-              e.target.value = '';
-            }}
-          />
-        </label>
-        {preparandoAnexo && <p role="status" className="mt-1 text-xs text-gray-500">Preparando anexo…</p>}
-        {anexos.length > 0 && (
-          <div className="mt-2 space-y-1">
-            {anexos.map(({ id: anexoId, dados: a }) => (
-              <div key={anexoId} className="space-y-1 rounded bg-gray-50 px-2 py-1 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate">{a.nomeArquivo}</span>
-                  <button
-                    type="button"
-                    onClick={() => setAnexos((prev) => prev.filter((anexo) => anexo.id !== anexoId))}
-                    className="shrink-0 text-red-500"
-                  >
-                    Remover
-                  </button>
-                </div>
-                {a.mimeType.startsWith('image/') && (
-                  <AnaliseOcrRascunho
-                    chamadoId={chamadoId}
-                    anexoId={anexoId}
-                    foto={a}
-                    onResultado={registrarResultado}
-                  />
-                )}
-                {a.ocrExtraidoEm && <p role="status">Confira os dados da nota antes de salvar.</p>}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
       {erro && (
         <div
           role="alert"
