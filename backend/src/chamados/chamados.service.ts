@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as crypto from 'node:crypto';
-import { Brackets, In, type DataSource, type Repository, type SelectQueryBuilder } from 'typeorm';
+import { Brackets, In, IsNull, type DataSource, type Repository, type SelectQueryBuilder } from 'typeorm';
 import type {
   AnexoDespesa,
   Categoria,
@@ -322,11 +322,11 @@ export class ChamadosService {
       local: localDto,
     });
 
-    let localEnt: any = await (this.localRepo as any).findOne({
+    let localEnt = await this.localRepo.findOne({
       where: {
         predio: localDto.predio,
-        andar: localDto.andar ?? null,
-        sala: localDto.sala ?? null,
+        andar: localDto.andar ?? IsNull(),
+        sala: localDto.sala ?? IsNull(),
       },
     });
     if (Array.isArray(localEnt)) localEnt = localEnt[0] ?? null;
