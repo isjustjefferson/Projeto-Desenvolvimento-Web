@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataLocalIso } from "../../../frontend/src/helpers";
 import { FormularioDespesa } from "../../../frontend/src/components/FormularioDespesa";
 
@@ -20,6 +20,11 @@ function renderFormulario() {
 
 beforeEach(() => {
   onSalvar.mockReset();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("FormularioDespesa — campos", () => {
@@ -142,6 +147,47 @@ describe("FormularioDespesa — salvar", () => {
       pagoPor: undefined,
       anexos: [],
     });
+  });
+
+  it("reduz a foto acima de 5 MB e espera pelo anexo antes de salvar", async () => {
+    const foto = new File([new Uint8Array(6 * 1024 * 1024)], "nota.png", {
+      type: "image/png",
+    });
+    const imagem = { width: 4032, height: 3024, close: vi.fn() };
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn().mockResolvedValueOnce(imagem).mockRejectedValue(new Error("Sem QR")),
+    );
+    const desenhar = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: desenhar,
+      fillRect: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    let concluir: BlobCallback | undefined;
+    const codificar = vi.spyOn(HTMLCanvasElement.prototype, "toBlob")
+      .mockImplementation((callback) => { concluir = callback; });
+    const { usuario, campo, salvar } = renderFormulario();
+    await usuario.type(campo("Descrição"), "Compra de materiais");
+    await usuario.type(campo("Valor (R$)"), "9960");
+    await usuario.upload(screen.getByLabelText(/Adicionar arquivo/), foto);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Preparando anexo");
+    expect(salvar()).toBeDisabled();
+    expect(codificar).toHaveBeenCalledWith(expect.any(Function), "image/jpeg", 0.85);
+    expect(desenhar).toHaveBeenCalledWith(imagem, 0, 0, 2000, 1500);
+    const jpeg = new Blob([new Uint8Array([255, 216, 255, 217])], { type: "image/jpeg" });
+    act(() => concluir?.(jpeg));
+    expect(await screen.findByText("nota.jpg")).toBeInTheDocument();
+
+    await usuario.click(salvar());
+    expect(onSalvar).toHaveBeenCalledWith(expect.objectContaining({
+      anexos: [expect.objectContaining({
+        nomeArquivo: "nota.jpg",
+        mimeType: "image/jpeg",
+        tamanhoBytes: jpeg.size,
+        conteudo: "data:image/jpeg;base64,/9j/2Q==",
+      })],
+    }));
   });
 
   it("bloqueia CPF/CNPJ incompleto", async () => {
