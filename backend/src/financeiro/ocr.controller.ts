@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, Headers, HttpCode, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsDefined, IsObject, IsOptional, IsString, IsUUID,
+  ArrayMaxSize, IsArray, IsDefined, IsIn, IsObject, IsOptional, IsString, IsUUID,
   MaxLength, MinLength, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -9,7 +9,19 @@ import { UsuarioAtual } from '../common/decorators/usuario-atual.decorator.js';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import type { UsuarioInterno } from '../dados/seed.js';
-import { OcrTrabalhosService } from './ocr-trabalhos.service.js';
+import {
+  limiteConteudoOcr, OcrTrabalhosService, tiposImagemOcr,
+} from './ocr-trabalhos.service.js';
+
+class SolicitarOcrRascunhoDto {
+  @IsIn(tiposImagemOcr)
+  mimeType!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(limiteConteudoOcr)
+  conteudo!: string;
+}
 
 class ItemOcrDto {
   @IsString()
@@ -105,5 +117,32 @@ export class OcrWorkerController {
     @Headers('x-ocr-worker-token') token?: string,
   ) {
     return this.trabalhos.finalizar(token, id, dto.reserva, dto.resultado);
+  }
+}
+
+@Controller('chamados/:id/despesas/ocr')
+@UseGuards(AuthGuard, RolesGuard)
+@Roles('PRESTADOR', 'SINDICO', 'ADMINISTRADOR')
+export class OcrRascunhoController {
+  constructor(private readonly trabalhos: OcrTrabalhosService) {}
+
+  @Post()
+  @HttpCode(202)
+  solicitar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: SolicitarOcrRascunhoDto,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.trabalhos.solicitarRascunho(id, usuario, dto.mimeType, dto.conteudo);
+  }
+
+  @Get(':trabalhoId')
+  @Header('Cache-Control', 'no-store')
+  consultar(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('trabalhoId', ParseIntPipe) trabalhoId: number,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.trabalhos.consultarRascunho(id, trabalhoId, usuario);
   }
 }

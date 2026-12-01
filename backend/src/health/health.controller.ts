@@ -38,7 +38,11 @@ export class HealthController {
       }
       const [schema] = await this.dataSource.query<{ sessoes: boolean; ocr: boolean }[]>(
         `SELECT to_regclass('public.sessoes_autenticacao') IS NOT NULL AS sessoes,
-                to_regclass('public.trabalhos_ocr') IS NOT NULL AS ocr`,
+                EXISTS (
+                  SELECT 1 FROM pg_attribute
+                  WHERE attrelid = to_regclass('public.trabalhos_ocr')
+                    AND attname = 'rascunho_expira_em' AND NOT attisdropped
+                ) AS ocr`,
       );
       schemaPronto = !!schema?.sessoes && !!schema.ocr;
     } catch {

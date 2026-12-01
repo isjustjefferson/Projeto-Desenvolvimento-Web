@@ -1283,11 +1283,7 @@ export class ChamadosService {
     }
   }
 
-  async criarDespesa(
-    id: number,
-    usuario: UsuarioInterno,
-    dados: CriarDespesaDto,
-  ): Promise<{ ok: true; despesa: Despesa }> {
+  async validarLancamentoDespesa(id: number, usuario: UsuarioInterno): Promise<void> {
     const chamado = await this.buscarChamadoContrato(id);
     if (!this.podeGerenciarDespesas(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para lançar despesas.');
@@ -1297,12 +1293,20 @@ export class ChamadosService {
         'Despesas só podem ser lançadas em chamados em andamento.',
       );
     }
+  }
+
+  async criarDespesa(
+    id: number,
+    usuario: UsuarioInterno,
+    dados: CriarDespesaDto,
+  ): Promise<{ ok: true; despesa: Despesa }> {
+    await this.validarLancamentoDespesa(id, usuario);
     this.validarDataEmissao(dados.dataEmissao);
     this.validarAnexos(dados.anexos);
 
     const agora = new Date();
     const despesaEnt = this.despesaRepo.create({
-      chamadoId: chamado.id,
+      chamadoId: id,
       registradoPorId: usuario.id,
       categoria: dados.categoria as any,
       descricao: dados.descricao.trim(),
