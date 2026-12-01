@@ -25,3 +25,7 @@ CREATE INDEX IF NOT EXISTS historicos_chamado_data_idx ON historicos (chamado_id
 
 CREATE INDEX IF NOT EXISTS tokens_reset_expira_idx     ON tokens_reset (expira_em);
 CREATE INDEX IF NOT EXISTS usuarios_ativo_idx          ON usuarios (ativo);
+
+-- Candidaturas (fluxo Pull)
+CREATE INDEX IF NOT EXISTS chamado_candidaturas_chamado_idx   ON chamado_candidaturas (chamado_id);
+CREATE INDEX IF NOT EXISTS chamado_candidaturas_prestador_idx ON chamado_candidaturas (prestador_id);

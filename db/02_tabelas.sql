@@ -62,3 +62,11 @@ CREATE TABLE IF NOT EXISTS tokens_reset (
     usuario_id   integer      NOT NULL,
     expira_em    timestamptz  NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS chamado_candidaturas (
+    id           integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chamado_id   integer      NOT NULL,
+    prestador_id integer      NOT NULL,
+    criado_em    timestamptz  NOT NULL DEFAULT now(),
+    CONSTRAINT chamado_candidaturas_unq UNIQUE (chamado_id, prestador_id)
+);
