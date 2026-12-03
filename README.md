@@ -54,7 +54,7 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 - API REST em NestJS sob o prefixo `/api`, com validação global dos dados de entrada.
 - Autenticação e autorização por perfil (guards `AuthGuard` e `RolesGuard`).
 - Regras de negócio do fluxo de chamados, histórico de movimentações e bloqueio de conclusão com despesas pendentes.
-- Sugestão automática de criticidade na abertura: classificador por regras e palavras-chave, com sugestão complementar opcional por IA via Ollama local. Sem IA, a classificação por regras continua sendo usada.
+- Sugestão automática de criticidade na abertura: classificador por regras e palavras-chave, com sugestão complementar opcional por IA via FastAPI e Ollama local. Sem IA, a classificação por regras continua sendo usada.
 - Despesas e anexos com aprovação/rejeição; relatório de despesas.
 - Integração com **PostgreSQL via TypeORM** (entidades, repositórios e mappers). A migração dos serviços para o banco está em andamento, e parte dos dados ainda passa pela camada em memória (`StoreService`).
 
@@ -107,6 +107,7 @@ Os arquivos de backlog (`BACKLOG.md`, `BACKLOG_2.md` e `BACKLOG_3.md`) são docu
 | Frontend | React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, React Router, Zod |
 | Backend | Node.js, NestJS, TypeScript, class-validator, bcrypt |
 | Banco de dados | PostgreSQL, TypeORM |
+| IA local | FastAPI, Ollama, Cloudflare Tunnel |
 | Testes | Vitest e Testing Library (frontend), Vitest e Supertest (backend), Postman, Playwright |
 
 A SPA React usa a API NestJS. O ambiente local pode executar a API em um processo ou separar Chamados e Financeiro em dois processos. O código fica no mesmo repositório.
@@ -117,6 +118,7 @@ A SPA React usa a API NestJS. O ambiente local pode executar a API em um process
 .
 ├── backend/    API NestJS (src/)
 ├── frontend/   SPA React + Vite
+├── ia-service/ API FastAPI que consulta o Ollama local
 ├── db/         Modelo de dados, DDL e script de provisionamento
 ├── qa/         Testes de backend/frontend, fixtures, configurações, Postman e plano de testes
 └── README.md   Documentação do projeto
@@ -176,25 +178,39 @@ Na primeira execução, o PaddleOCR baixa os modelos e usa o cache local de `ocr
 
 Para atualizar a versão publicada, aplique as migrações de OCR, sessão e status, incluindo `db/13_ocr_rascunho.sql` e `db/14_migracao_status_aceite.sql`, antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
 
-### Criticidade com Ollama (opcional)
+### Criticidade com IA (FastAPI + Ollama, opcional)
 
-A classificação por IA usa uma instância local do Ollama, que pode ficar em outra máquina da mesma rede ou em uma tailnet. O backend não envia dados para serviços pagos e mantém o classificador por regras como fallback.
+A classificação por IA fica em um serviço FastAPI separado em `ia-service/`. O backend chama uma API HTTP autenticada; a API fala com o Ollama local. O backend não envia dados para serviços pagos, tenta novamente uma vez em falhas transitórias e mantém o classificador por regras como fallback.
 
 No `backend/.env`:
 
 ```ini
 CRITICIDADE_IA_HABILITADA=true
-OLLAMA_BASE_URL=http://100.x.y.z:11434
-OLLAMA_MODEL=qwen2.5:7b-instruct
-CRITICIDADE_IA_TIMEOUT_MS=15000
+CRITICIDADE_IA_URL=https://ia.exemplo.com/v1/criticidade
+CRITICIDADE_IA_TOKEN=mesmo-token-configurado-na-api
+CRITICIDADE_IA_TIMEOUT_MS=7000
+CRITICIDADE_IA_TENTATIVAS=2
 ```
 
-Com `CRITICIDADE_IA_HABILITADA=false` (padrão do `.env.example`), nenhuma chamada externa é feita.
+Com `CRITICIDADE_IA_HABILITADA=false` (padrão do `.env.example`), nenhuma chamada externa é feita. Localmente, sem Cloudflare, use `CRITICIDADE_IA_URL=http://127.0.0.1:8000/v1/criticidade`. No Docker Compose, defina essas mesmas variáveis no ambiente antes de subir os serviços.
 
-Para validar a conexão e o modelo:
+Na máquina que executa o Ollama, prepare o serviço:
 
 ```powershell
-npm --prefix backend run verificar:ollama
+py -3.11 -m venv ia-service/.venv
+.\ia-service\.venv\Scripts\python.exe -m pip install -r ia-service/requirements.txt
+$env:CRITICIDADE_IA_TOKEN = [guid]::NewGuid().ToString('N')
+$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
+$env:OLLAMA_MODEL = 'qwen2.5:7b-instruct'
+.\ia-service\.venv\Scripts\python.exe -m uvicorn main:app --app-dir ia-service --host 127.0.0.1 --port 8000
+```
+
+O Ollama deve escutar apenas em `127.0.0.1:11434`. Para expor a FastAPI com HTTPS, configure um túnel nomeado do Cloudflare conforme `ia-service/cloudflared.example.yml`, sem expor a porta do Ollama.
+
+Para validar a API configurada no backend:
+
+```powershell
+npm --prefix backend run verificar:ia
 ```
 
 O teste faz uma classificação real e pode demorar na primeira execução enquanto o modelo é carregado na memória.

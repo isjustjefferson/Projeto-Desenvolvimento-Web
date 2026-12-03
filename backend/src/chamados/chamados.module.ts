@@ -7,16 +7,16 @@ import { ChamadosController } from './chamados.controller.js';
 import { ChamadosService } from './chamados.service.js';
 import { CriticidadeService } from './criticidade-ia.service.js';
 import {
-  OllamaCriticidadeProvider,
+  ApiCriticidadeProvider,
   PROVEDOR_CRITICIDADE_IA,
-} from './ollama-criticidade.provider.js';
+} from './api-criticidade.provider.js';
 
 @Module({
   imports: [DadosModule, DatabaseModule, DatabaseRepositoriesModule],
   providers: [
     ChamadosService,
     CriticidadeService,
-    { provide: PROVEDOR_CRITICIDADE_IA, useClass: OllamaCriticidadeProvider },
+    { provide: PROVEDOR_CRITICIDADE_IA, useClass: ApiCriticidadeProvider },
   ],
   exports: [ChamadosService],
 })

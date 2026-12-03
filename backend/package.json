@@ -10,7 +10,7 @@
     "build": "nest build",
     "deploy": "nest deploy",
     "preparar:demo": "node scripts/preparar-credenciais-demo.mjs",
-    "verificar:ollama": "node scripts/verificar-ollama.mjs",
+    "verificar:ia": "node scripts/verificar-api-ia.mjs",
     "format": "prettier --write \"src/**/*.ts\" \"../qa/backend/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
