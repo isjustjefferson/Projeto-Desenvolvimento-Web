@@ -46,6 +46,7 @@ Invoke-Expression "$base db/10_migracao_status_recusado.sql"
 Invoke-Expression "$base db/11_trabalhos_ocr.sql"
 Invoke-Expression "$base db/12_sessoes_autenticacao.sql"
 Invoke-Expression "$base db/13_ocr_rascunho.sql"
+Invoke-Expression "$base db/14_migracao_status_aceite.sql"
 ```
 
 Alternativa: rodar os mesmos arquivos no **SQL Editor** do Supabase, na mesma ordem, conferindo erros.
@@ -75,7 +76,7 @@ SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename;
 SELECT count(*) FROM pg_constraint WHERE contype = 'f';
 SELECT count(*) FROM pg_constraint WHERE contype = 'c';
 SELECT enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'status' ORDER BY enumsortorder;
--- Deve incluir: AGUARDANDO_APROVACAO, REVISADO, EM_ANDAMENTO, CONCLUIDO, RECUSADO
+-- Deve incluir: AGUARDANDO_APROVACAO, REVISADO, AGUARDANDO_ACEITE, RECUSADO_PELO_PRESTADOR, EM_ANDAMENTO, CONCLUIDO, RECUSADO
 ```
 
 ## 6) Smoke test da aplicação

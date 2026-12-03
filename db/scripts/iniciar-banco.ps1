@@ -11,6 +11,7 @@
         -> 03 FKs -> 03b FKs despesas -> 04 CHECK -> 05 índices
         -> 05b índices despesas -> 06 migração papel -> 08 orçamentos
         -> 09 OCR -> 10 status RECUSADO -> 11 fila de OCR
+        -> 12 sessões -> 13 rascunho OCR -> 14 status de aceite
 
 .EXAMPLE
     .\iniciar-banco.ps1
@@ -201,6 +202,7 @@ Invoke-ArquivoSql -Caminho (Join-Path $dirSql '10_migracao_status_recusado.sql')
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '11_trabalhos_ocr.sql')       -Banco $NomeBanco
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '12_sessoes_autenticacao.sql') -Banco $NomeBanco
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '13_ocr_rascunho.sql')        -Banco $NomeBanco
+Invoke-ArquivoSql -Caminho (Join-Path $dirSql '14_migracao_status_aceite.sql') -Banco $NomeBanco
 
 # ---------------------------------------------------------------------------
 if (-not $PularVerificacao) {
@@ -212,12 +214,13 @@ if (-not $PularVerificacao) {
     $checks     = Invoke-Sql -Sql "SELECT count(*) FROM pg_constraint WHERE contype = 'c' AND conname = 'chamados_conclusao_incompleta_chk';" -Banco $NomeBanco
     $tipos      = Invoke-Sql -Sql "SELECT count(DISTINCT t.oid) FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid WHERE t.typnamespace = 'public'::regnamespace;" -Banco $NomeBanco
     $recusado   = Invoke-Sql -Sql "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'status' AND e.enumlabel = 'RECUSADO';" -Banco $NomeBanco
+    $statusPrestador = Invoke-Sql -Sql "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'status' AND e.enumlabel IN ('AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR');" -Banco $NomeBanco
     $orcamentos = Invoke-Sql -Sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'orcamentos';" -Banco $NomeBanco
     $ocrColunas = Invoke-Sql -Sql "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'anexos_despesa' AND column_name IN ('valor_total_centavos', 'texto_ocr', 'ocr_extraido_em');" -Banco $NomeBanco
 
     $esperado = @{
         tabelas = 10; indices = 34; fks = 16; checks = 1; tipos = 11;
-        recusado = 1; orcamentos = 1; ocrColunas = 3
+        recusado = 1; statusPrestador = 2; orcamentos = 1; ocrColunas = 3
     }
 
     $divergencias = @()
@@ -227,6 +230,7 @@ if (-not $PularVerificacao) {
                 'tabelas'    { $tabelas };    'indices' { $indice }
                 'fks'        { $fks };        'checks' { $checks }
                 'tipos'      { $tipos };      'recusado' { $recusado }
+                'statusPrestador' { $statusPrestador }
                 'orcamentos' { $orcamentos }; 'ocrColunas' { $ocrColunas }
             }
         ).Trim())
@@ -234,6 +238,7 @@ if (-not $PularVerificacao) {
             'tabelas'    { 'tabelas' };    'indices' { 'índices' }
             'fks'        { 'chaves estrangeiras' }; 'checks' { 'CHECK do RN04' }
             'tipos'      { 'tipos ENUM' }; 'recusado' { 'status RECUSADO' }
+            'statusPrestador' { 'status do fluxo do prestador' }
             'orcamentos' { 'tabela orcamentos' }; 'ocrColunas' { 'colunas OCR' }
         }
         if ($obtido -eq $esperado[$chave]) {

@@ -148,11 +148,11 @@ npm --prefix frontend run dev -- --host 127.0.0.1
 
 Em modo separado, Chamados encaminha as rotas de orçamentos, despesas e relatórios ao Financeiro. O Financeiro exige o token da comunicação interna e aplica as permissões de cada operação. A abertura e a consulta de chamados continuam disponíveis se o Financeiro parar. O início e a conclusão ficam bloqueados enquanto o Financeiro estiver indisponível. Chamados e Financeiro ainda usam o mesmo PostgreSQL local nesta etapa, porque as tabelas financeiras têm chaves estrangeiras para chamados e usuários e as transições consultam as pendências no banco atual. A migração para um banco do Financeiro depende da substituição dessas dependências por contratos entre os serviços.
 
-Se o volume local já existir, aplique as migrações de OCR e de sessões antes de atualizar os serviços. Em seguida, execute novamente o comando de subida do Compose.
+Se o volume local já existir, aplique as migrações de OCR, de sessões e de status antes de atualizar os serviços. Em seguida, execute novamente o comando de subida do Compose.
 
 ```powershell
 docker compose -p predial-local up -d --wait postgres-chamados
-Get-Content -Raw db/11_trabalhos_ocr.sql,db/12_sessoes_autenticacao.sql,db/13_ocr_rascunho.sql |
+Get-Content -Raw db/11_trabalhos_ocr.sql,db/12_sessoes_autenticacao.sql,db/13_ocr_rascunho.sql,db/14_migracao_status_aceite.sql |
   docker compose -p predial-local exec -T postgres-chamados psql -U chamados_local -d chamados -v ON_ERROR_STOP=1 --single-transaction -f -
 ```
 
@@ -174,7 +174,7 @@ As análises iniciadas no formulário expiram após 30 minutos. O arquivo tempor
 
 Na primeira execução, o PaddleOCR baixa os modelos e usa o cache local de `ocr-worker`. Se já tiver os modelos do protótipo baixados, defina `OCR_MODELOS_DIR` com o caminho para a pasta `official_models` antes de iniciar o worker.
 
-Para atualizar a versão publicada, aplique as migrações de OCR e sessão, incluindo `db/13_ocr_rascunho.sql`, antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
+Para atualizar a versão publicada, aplique as migrações de OCR, sessão e status, incluindo `db/13_ocr_rascunho.sql` e `db/14_migracao_status_aceite.sql`, antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
 
 ### Criticidade com Ollama (opcional)
 

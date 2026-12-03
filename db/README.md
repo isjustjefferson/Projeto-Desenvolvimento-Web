@@ -29,6 +29,7 @@ db/
 11_trabalhos_ocr.sql           # fila persistente para o worker local
 12_sessoes_autenticacao.sql    # sessões compartilhadas entre Chamados e Financeiro
 13_ocr_rascunho.sql            # análise de imagem antes de salvar a despesa
+14_migracao_status_aceite.sql  # AGUARDANDO_ACEITE e RECUSADO_PELO_PRESTADOR
 └── scripts/
     └── iniciar-banco.ps1          # Script de provisionamento
 ```
@@ -66,7 +67,7 @@ O script irá:
 1. Criar o papel `predial` (ou gerar senha se não informada)
 2. Criar o banco `predial` com `UTF8`
 3. Aplicar os arquivos SQL na ordem correta
-4. Verificar 10 tabelas, 34 índices, 16 FKs, o CHECK da RN04, 11 ENUMs, o status `RECUSADO`, a tabela `orcamentos` e as colunas OCR.
+4. Verificar 10 tabelas, 34 índices, 16 FKs, o CHECK da RN04, 11 ENUMs, os status do fluxo do prestador, a tabela `orcamentos` e as colunas OCR.
 
 **Variáveis opcionais:**
 
@@ -101,6 +102,7 @@ psql -U postgres -v ON_ERROR_STOP=1 -f db/10_migracao_status_recusado.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/11_trabalhos_ocr.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/12_sessoes_autenticacao.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/13_ocr_rascunho.sql
+psql -U postgres -v ON_ERROR_STOP=1 -f db/14_migracao_status_aceite.sql
 ```
 
 > **Importante:** Sempre use `-v ON_ERROR_STOP=1`. Sem isso, o `psql` continua após erro e retorna sucesso.
@@ -126,6 +128,7 @@ As variáveis de ambiente esperadas pelo backend:
 SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';                                      -- 8
 SELECT count(*) FROM pg_constraint WHERE contype = 'f';                                                              -- 14
 SELECT count(*) FROM pg_constraint WHERE contype = 'c' AND conname = 'chamados_conclusao_incompleta_chk';             -- 1 (CHECK RN04)
+SELECT string_agg(enumlabel, ', ' ORDER BY enumsortorder) FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'status'; -- inclui AGUARDANDO_ACEITE e RECUSADO_PELO_PRESTADOR
 ```
 
 ---
