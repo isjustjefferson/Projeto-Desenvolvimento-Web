@@ -74,6 +74,16 @@ export interface Classificacao {
   prioridadeSugerida: Prioridade;
   pontuacao: number;
   motivos: string[];
+  origem?: 'REGRAS' | 'IA';
+  confianca?: number;
+  modelo?: string;
+  justificativa?: string;
+  fallback?: boolean;
+  classificacaoRegras?: {
+    prioridadeSugerida: Prioridade;
+    pontuacao: number;
+    motivos: string[];
+  };
 }
 
 export type CategoriaDespesa =

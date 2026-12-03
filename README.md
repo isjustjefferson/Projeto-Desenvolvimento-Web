@@ -54,7 +54,7 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 - API REST em NestJS sob o prefixo `/api`, com validação global dos dados de entrada.
 - Autenticação e autorização por perfil (guards `AuthGuard` e `RolesGuard`).
 - Regras de negócio do fluxo de chamados, histórico de movimentações e bloqueio de conclusão com despesas pendentes.
-- Sugestão automática de criticidade na abertura (classificador por regras e palavras-chave).
+- Sugestão automática de criticidade na abertura: classificador por regras e palavras-chave, com sugestão complementar opcional por IA via Ollama local. Sem IA, a classificação por regras continua sendo usada.
 - Despesas e anexos com aprovação/rejeição; relatório de despesas.
 - Integração com **PostgreSQL via TypeORM** (entidades, repositórios e mappers). A migração dos serviços para o banco está em andamento, e parte dos dados ainda passa pela camada em memória (`StoreService`).
 

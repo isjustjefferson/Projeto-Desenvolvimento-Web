@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import * as crypto from 'node:crypto';
 import { Brackets, In, IsNull, type DataSource, type Repository, type SelectQueryBuilder } from 'typeorm';
@@ -12,6 +13,7 @@ import type {
   Categoria,
   CandidaturaChamado,
   Chamado,
+  Classificacao,
   Despesa,
   Orcamento,
   PaginacaoChamados,
@@ -35,7 +37,8 @@ import { mapOrcamentoToContrato } from '../database/mappers/orcamento.mapper.js'
 import { mapChamadoToContrato } from '../database/mappers/chamado.mapper.js';
 import { mapUsuarioToContrato } from '../database/mappers/usuario.mapper.js';
 import type { UsuarioInterno } from '../dados/seed.js';
-import { classificarChamado } from './criticidade.js';
+import { classificarChamado, type EntradaCriticidade } from './criticidade.js';
+import { CriticidadeService } from './criticidade-ia.service.js';
 import type {
   AnexoDespesaDto,
   AprovarChamadoDto,
@@ -90,6 +93,8 @@ export class ChamadosService {
     @Inject('ORCAMENTO_REPO') private readonly orcamentoRepo: Repository<OrcamentoEntity>,
     @Inject('CHAMADO_CANDIDATURA_REPO') private readonly candidaturaRepo: Repository<ChamadoCandidaturaEntity>,
     @Inject('DATA_SOURCE') private readonly dataSource: DataSource,
+    @Optional()
+    private readonly criticidade?: CriticidadeService,
   ) {}
 
   async listar(
@@ -258,6 +263,11 @@ export class ChamadosService {
     return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(chamado, usuario) };
   }
 
+  private async classificar(entrada: EntradaCriticidade): Promise<Classificacao> {
+    if (!this.criticidade) return classificarChamado(entrada);
+    return this.criticidade.classificar(entrada);
+  }
+
   async criar(
     usuario: UsuarioInterno,
     dados: CriarChamadoDto,
@@ -279,12 +289,12 @@ export class ChamadosService {
         local,
         status: 'AGUARDANDO_APROVACAO',
         prioridade: null,
-        classificacao: classificarChamado({
+        classificacao: await this.classificar({
           titulo,
           descricao,
           categoria: dados.categoria,
           local,
-        }) as any,
+        }),
         foto: dados.foto ?? null,
         criadoPorId: usuario.id,
         prestadorId: null,
@@ -312,7 +322,7 @@ export class ChamadosService {
       andar: dados.local.andar?.trim(),
       sala: dados.local.sala?.trim(),
     };
-    const classificacao = classificarChamado({
+    const classificacao = await this.classificar({
       titulo,
       descricao,
       categoria: dados.categoria,
