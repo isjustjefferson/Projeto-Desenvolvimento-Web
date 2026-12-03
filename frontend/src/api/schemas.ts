@@ -106,10 +106,22 @@ const solucaoSchema = z.object({
   materiais: z.string(),
 });
 
+const classificacaoRegrasSchema = z.object({
+  prioridadeSugerida: prioridadeSchema,
+  pontuacao: z.number(),
+  motivos: z.array(z.string()),
+});
+
 const classificacaoSchema = z.object({
   prioridadeSugerida: prioridadeSchema,
   pontuacao: z.number(),
   motivos: z.array(z.string()),
+  origem: z.enum(['REGRAS', 'IA']).nullish(),
+  confianca: z.number().nullish(),
+  modelo: z.string().nullish(),
+  justificativa: z.string().nullish(),
+  fallback: z.boolean().nullish(),
+  classificacaoRegras: classificacaoRegrasSchema.nullish(),
 });
 
 export const anexoDespesaSchema = z.object({

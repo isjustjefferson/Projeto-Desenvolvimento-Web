@@ -620,7 +620,11 @@ export function ChamadoDetalhe() {
             <div className="flex flex-wrap items-center gap-2">
               <Sparkles className="h-4 w-4 text-brand-600" />
               <span className="text-sm font-semibold text-brand-700">
-                Sugestão automática
+                {chamado.classificacao.origem === 'IA'
+                  ? 'Sugestão por IA (Ollama)'
+                  : chamado.classificacao.origem === 'REGRAS'
+                    ? 'Sugestão por regras'
+                    : 'Sugestão automática'}
               </span>
               <PrioridadeBadge
                 prioridade={chamado.classificacao.prioridadeSugerida}
@@ -628,6 +632,11 @@ export function ChamadoDetalhe() {
               <span className="text-xs text-gray-500">
                 {chamado.classificacao.pontuacao}/100
               </span>
+              {typeof chamado.classificacao.confianca === 'number' && (
+                <span className="text-xs text-gray-500">
+                  confiança {Math.round(chamado.classificacao.confianca * 100)}%
+                </span>
+              )}
             </div>
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {chamado.classificacao.motivos.map((motivo) => (
@@ -639,6 +648,11 @@ export function ChamadoDetalhe() {
                 </li>
               ))}
             </ul>
+            {chamado.classificacao.justificativa && (
+              <p className="mt-2 text-xs text-gray-600">
+                {chamado.classificacao.justificativa}
+              </p>
+            )}
             <p className="mt-2 text-[11px] text-gray-500">
               Sugestão do sistema. A prioridade final é definida pelo síndico na
               aprovação.
