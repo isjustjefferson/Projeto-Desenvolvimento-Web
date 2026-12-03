@@ -176,6 +176,29 @@ Na primeira execução, o PaddleOCR baixa os modelos e usa o cache local de `ocr
 
 Para atualizar a versão publicada, aplique as migrações de OCR e sessão, incluindo `db/13_ocr_rascunho.sql`, antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
 
+### Criticidade com Ollama (opcional)
+
+A classificação por IA usa uma instância local do Ollama, que pode ficar em outra máquina da mesma rede ou em uma tailnet. O backend não envia dados para serviços pagos e mantém o classificador por regras como fallback.
+
+No `backend/.env`:
+
+```ini
+CRITICIDADE_IA_HABILITADA=true
+OLLAMA_BASE_URL=http://100.x.y.z:11434
+OLLAMA_MODEL=qwen2.5:7b-instruct
+CRITICIDADE_IA_TIMEOUT_MS=15000
+```
+
+Com `CRITICIDADE_IA_HABILITADA=false` (padrão do `.env.example`), nenhuma chamada externa é feita.
+
+Para validar a conexão e o modelo:
+
+```powershell
+npm --prefix backend run verificar:ollama
+```
+
+O teste faz uma classificação real e pode demorar na primeira execução enquanto o modelo é carregado na memória.
+
 ### Sem Docker
 
 **Pré-requisitos:** Node.js 24.15 ou superior na série 24, npm e PostgreSQL 14+.
