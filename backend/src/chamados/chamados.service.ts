@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -82,6 +83,9 @@ function decodificarAnexo(conteudo: string): Buffer {
 
 @Injectable()
 export class ChamadosService {
+  private readonly logger = new Logger(ChamadosService.name);
+  private readonly classificacoesEmAndamento = new Set<number>();
+
   constructor(
     private readonly store: StoreService,
     @Inject('CHAMADO_REPO') private readonly chamadoRepo: Repository<ChamadoEntity>,
@@ -247,6 +251,9 @@ export class ChamadosService {
       if (!this.podeVer(chamado, usuario)) {
         throw new NotFoundException('Chamado não encontrado.');
       }
+      if (!chamado.classificacao) {
+        this.agendarClassificacao(chamado.id, this.entradaDeChamado(chamado));
+      }
       return { ok: true, chamado: this.prepararChamadoParaResposta(chamado, usuario) };
     }
     const chamadoEnt = await this.chamadoRepo.findOne({
@@ -260,12 +267,58 @@ export class ChamadosService {
     if (!this.podeVerContrato(chamado, usuario)) {
       throw new NotFoundException('Chamado não encontrado.');
     }
+    if (!chamado.classificacao) {
+      this.agendarClassificacao(chamado.id, this.entradaDeChamado(chamado));
+    }
     return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(chamado, usuario) };
   }
 
   private async classificar(entrada: EntradaCriticidade): Promise<Classificacao> {
     if (!this.criticidade) return classificarChamado(entrada);
     return this.criticidade.classificar(entrada);
+  }
+
+  private entradaDeChamado(chamado: Chamado): EntradaCriticidade {
+    return {
+      titulo: chamado.titulo,
+      descricao: chamado.descricao,
+      categoria: chamado.categoria,
+      local: chamado.local,
+    };
+  }
+
+  private agendarClassificacao(
+    chamadoId: number,
+    entrada: EntradaCriticidade,
+  ): void {
+    if (this.classificacoesEmAndamento.has(chamadoId)) return;
+    this.classificacoesEmAndamento.add(chamadoId);
+    void (async () => {
+      try {
+        const classificacao = await this.classificar(entrada);
+        await this.salvarClassificacao(chamadoId, classificacao);
+      } catch (erro) {
+        const motivo = erro instanceof Error ? erro.message : String(erro);
+        this.logger.warn(
+          `Não foi possível classificar o chamado ${chamadoId}: ${motivo}`,
+        );
+      } finally {
+        this.classificacoesEmAndamento.delete(chamadoId);
+      }
+    })();
+  }
+
+  private async salvarClassificacao(
+    chamadoId: number,
+    classificacao: Classificacao,
+  ): Promise<void> {
+    if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
+      const chamado = this.store.getChamadoPorId(chamadoId);
+      if (!chamado) return;
+      this.store.salvarChamado({ ...chamado, classificacao });
+      return;
+    }
+    await this.chamadoRepo.update(chamadoId, { classificacao } as any);
   }
 
   async criar(
@@ -289,12 +342,7 @@ export class ChamadosService {
         local,
         status: 'AGUARDANDO_APROVACAO',
         prioridade: null,
-        classificacao: await this.classificar({
-          titulo,
-          descricao,
-          categoria: dados.categoria,
-          local,
-        }),
+        classificacao: null,
         foto: dados.foto ?? null,
         criadoPorId: usuario.id,
         prestadorId: null,
@@ -312,6 +360,12 @@ export class ChamadosService {
         solucao: null,
       };
       this.store.salvarChamado(novo);
+      this.agendarClassificacao(novo.id, {
+        titulo,
+        descricao,
+        categoria: dados.categoria,
+        local,
+      });
       return { ok: true, chamado: novo };
     }
     const agora = new Date();
@@ -322,12 +376,6 @@ export class ChamadosService {
       andar: dados.local.andar?.trim(),
       sala: dados.local.sala?.trim(),
     };
-    const classificacao = await this.classificar({
-      titulo,
-      descricao,
-      categoria: dados.categoria,
-      local: localDto,
-    });
 
     let localEnt = await this.localRepo.findOne({
       where: {
@@ -365,7 +413,7 @@ export class ChamadosService {
           criadoPorId: usuario.id,
           tecnicoId: null,
           foto: fotoBuf,
-          classificacao,
+          classificacao: null,
           solucaoDescricao: null,
           solucaoMateriais: null,
           criadoEm: agora,
@@ -397,7 +445,7 @@ export class ChamadosService {
         criadoPorId: usuario.id,
         tecnicoId: null,
         foto: fotoBuf,
-        classificacao,
+        classificacao: null,
         solucaoDescricao: null,
         solucaoMateriais: null,
         criadoEm: agora,
@@ -419,6 +467,12 @@ export class ChamadosService {
     }
 
     const chamado = mapChamadoToContrato(result as any);
+    this.agendarClassificacao(chamado.id, {
+      titulo,
+      descricao,
+      categoria: dados.categoria,
+      local: localDto,
+    });
     return { ok: true, chamado };
   }
 

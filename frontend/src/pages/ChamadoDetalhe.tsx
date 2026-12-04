@@ -8,6 +8,7 @@ import {
   CircleCheck,
   FileText,
   Hammer,
+  Loader2,
   Lock,
   Play,
   Plus,
@@ -656,6 +657,25 @@ export function ChamadoDetalhe() {
             <p className="mt-2 text-[11px] text-gray-500">
               Sugestão do sistema. A prioridade final é definida pelo síndico na
               aprovação.
+            </p>
+          </div>
+        )}
+
+        {!chamado.classificacao && (
+          <div
+            className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3"
+            aria-live="polite"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="h-4 w-4 text-brand-600" />
+              <span className="text-sm font-semibold text-brand-700">
+                Calculando criticidade…
+              </span>
+              <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
+            </div>
+            <p className="mt-2 text-xs text-gray-600">
+              O chamado já foi criado. A sugestão aparece automaticamente em
+              instantes.
             </p>
           </div>
         )}

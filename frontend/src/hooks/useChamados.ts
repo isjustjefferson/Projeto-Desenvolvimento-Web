@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   useMutation,
   useQuery,
@@ -20,6 +21,8 @@ import type {
 import { useAuth } from '../context/AuthContext';
 import { chaves } from '../query/keys';
 import type { Chamado, PaginaChamados, Prioridade } from '../types';
+
+const INTERVALO_CLASSIFICACAO_MS = 2000;
 
 // Substitui o antigo ChamadosContext: leitura via useQuery (cache, revalidação
 // e estados prontos) e escrita via useMutation (invalidação automática — sumiu
@@ -66,10 +69,14 @@ export function useChamado(id: number | undefined) {
   const { usuario } = useAuth();
   const queryClient = useQueryClient();
 
-  return useQuery({
+  const consulta = useQuery({
     queryKey: chaves.chamado(id ?? 0),
     queryFn: () => chamadosApi.obter(id as number),
     enabled: id !== undefined && Boolean(usuario),
+    refetchInterval: (query) =>
+      query.state.data && !query.state.data.classificacao
+        ? INTERVALO_CLASSIFICACAO_MS
+        : false,
     // Abrindo um chamado a partir de uma lista, reaproveita o que já está em
     // cache em vez de buscar de novo.
     initialData: () => {
@@ -95,6 +102,15 @@ export function useChamado(id: number | undefined) {
       );
     },
   });
+
+  const temClassificacao = Boolean(consulta.data?.classificacao);
+
+  useEffect(() => {
+    if (!temClassificacao) return;
+    invalidarListas(queryClient);
+  }, [consulta.data?.id, temClassificacao, queryClient]);
+
+  return consulta;
 }
 
 export function useCandidaturas(chamadoId: number, habilitado: boolean) {
@@ -123,7 +139,7 @@ export function useCriarChamado() {
 
   return useMutation({
     mutationFn: (input: NovoChamadoInput) => chamadosApi.criar(input),
-    onSuccess: () => invalidarListas(queryClient),
+    onSuccess: (chamado) => aplicarRetorno(queryClient, chamado),
   });
 }
 

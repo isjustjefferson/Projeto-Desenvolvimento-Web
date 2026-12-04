@@ -79,6 +79,7 @@ describe('ChamadosService', () => {
       id: 6,
       status: 'AGUARDANDO_APROVACAO',
       prioridade: null,
+      classificacao: null,
       prestadorId: null,
       criadoPorId: 1,
       solucao: null,
@@ -88,6 +89,49 @@ describe('ChamadosService', () => {
       de: null,
       para: 'AGUARDANDO_APROVACAO',
       usuarioId: 1,
+    });
+  });
+
+  it('classifica o chamado em segundo plano após criar', async () => {
+    const repo = { find: async () => [], findOne: async () => null, save: async (x: any) => x, create: (x: any) => x } as any;
+    const dataSource = { transaction: async (fn: any) => fn({ getRepository: () => repo }) } as any;
+    const criticidade = {
+      classificar: vi.fn().mockResolvedValue({
+        prioridadeSugerida: 'ALTA',
+        pontuacao: 80,
+        motivos: ['Teste'],
+        origem: 'IA',
+      }),
+    };
+    const comIa = new ChamadosService(
+      store, repo, repo, repo, repo, repo, repo, repo, repo, dataSource, criticidade as any,
+    );
+
+    const res = await comIa.criar(ana, {
+      titulo: 'Torneira pingando',
+      descricao: 'Cozinha do ap 204',
+      categoria: 'HIDRAULICA',
+      local: { predio: 'Bloco A', andar: '2º andar', sala: '204' },
+    });
+
+    expect(res.chamado.classificacao).toBeNull();
+    await vi.waitFor(() => {
+      expect(store.getChamadoPorId(res.chamado.id)?.classificacao).toMatchObject({
+        prioridadeSugerida: 'ALTA',
+        origem: 'IA',
+      });
+    });
+    expect(criticidade.classificar).toHaveBeenCalledOnce();
+  });
+
+  it('reagenda a classificação ao abrir um chamado pendente', async () => {
+    const chamado = store.getChamadoPorId(1)!;
+    store.salvarChamado({ ...chamado, classificacao: null });
+
+    await service.obterPorId(1, ana);
+
+    await vi.waitFor(() => {
+      expect(store.getChamadoPorId(1)?.classificacao).toBeTruthy();
     });
   });
 
@@ -106,6 +150,7 @@ describe('ChamadosService', () => {
     const repo = {
       create: (entidade: object) => entidade,
       save: async (entidade: object) => ({ ...entidade, id: 6 }),
+      update: vi.fn().mockResolvedValue({ affected: 1 }),
       findOne: async () => ({
         ...dados,
         id: 6,
@@ -124,6 +169,7 @@ describe('ChamadosService', () => {
       where: { predio: 'Bloco A', andar: IsNull(), sala: IsNull() },
     });
     expect(resultado.chamado.local).toMatchObject({ predio: 'Bloco A' });
+    await vi.waitFor(() => expect(repo.update).toHaveBeenCalled());
   });
 
   it('recupera o conteúdo apenas com anexo, despesa, chamado e perfil correspondentes', async () => {
