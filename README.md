@@ -188,21 +188,32 @@ No `backend/.env`:
 CRITICIDADE_IA_HABILITADA=true
 CRITICIDADE_IA_URL=https://ia.exemplo.com/v1/criticidade
 CRITICIDADE_IA_TOKEN=mesmo-token-configurado-na-api
-CRITICIDADE_IA_TIMEOUT_MS=7000
+CRITICIDADE_IA_TIMEOUT_MS=30000
 CRITICIDADE_IA_TENTATIVAS=2
 ```
 
-Com `CRITICIDADE_IA_HABILITADA=false` (padrão do `.env.example`), nenhuma chamada externa é feita. Localmente, sem Cloudflare, use `CRITICIDADE_IA_URL=http://127.0.0.1:8000/v1/criticidade`. No Docker Compose, defina essas mesmas variáveis no ambiente antes de subir os serviços.
+Com `CRITICIDADE_IA_HABILITADA=false` (padrão do `.env.example`), nenhuma chamada externa é feita. Localmente, sem Cloudflare, use `CRITICIDADE_IA_URL=http://127.0.0.1:8000/v1/criticidade`. A primeira classificação pode levar de 20 a 30 segundos; depois de aquecida, fica em torno de 5 segundos. Por isso, use `CRITICIDADE_IA_TIMEOUT_MS=30000`. No Docker Compose, defina essas mesmas variáveis no ambiente antes de subir os serviços, porque o padrão do `compose.yaml` ainda é `7000`.
 
 Na máquina que executa o Ollama, prepare o serviço:
 
 ```powershell
 py -3.11 -m venv ia-service/.venv
 .\ia-service\.venv\Scripts\python.exe -m pip install -r ia-service/requirements.txt
-$env:CRITICIDADE_IA_TOKEN = [guid]::NewGuid().ToString('N')
-$env:OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
-$env:OLLAMA_MODEL = 'qwen2.5:7b-instruct'
-.\ia-service\.venv\Scripts\python.exe -m uvicorn main:app --app-dir ia-service --host 127.0.0.1 --port 8000
+```
+
+Crie `ia-service/.env.local` (ignorado pelo Git) com:
+
+```ini
+CRITICIDADE_IA_TOKEN=troque-por-um-token-longo-e-aleatorio
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen2.5:3b-instruct
+OLLAMA_TIMEOUT_MS=30000
+```
+
+Inicie a API:
+
+```powershell
+.\ia-service\iniciar-local.ps1
 ```
 
 O Ollama deve escutar apenas em `127.0.0.1:11434`. Para expor a FastAPI com HTTPS, configure um túnel nomeado do Cloudflare conforme `ia-service/cloudflared.example.yml`, sem expor a porta do Ollama.
