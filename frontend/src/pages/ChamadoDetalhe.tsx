@@ -48,6 +48,7 @@ import {
   categoriaLabel,
   formatarData,
   formatarMoeda,
+  prepararSugestaoClassificacao,
   prioridadeLabel,
   statusDespesaColor,
   statusDespesaLabel,
@@ -260,6 +261,9 @@ export function ChamadoDetalhe() {
   if (!usuario || !chamado) return <ChamadoNaoEncontrado />;
 
   const c = chamado;
+  const sugestao = c.classificacao
+    ? prepararSugestaoClassificacao(c.classificacao)
+    : undefined;
 
   const podeVer =
     ehGestao(usuario.role) ||
@@ -616,7 +620,7 @@ export function ChamadoDetalhe() {
           />
         </div>
 
-        {chamado.classificacao && (
+        {chamado.classificacao && sugestao && (
           <div className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3">
             <div className="flex flex-wrap items-center gap-2">
               <Sparkles className="h-4 w-4 text-brand-600" />
@@ -639,19 +643,21 @@ export function ChamadoDetalhe() {
                 </span>
               )}
             </div>
-            <ul className="mt-2 flex flex-wrap gap-1.5">
-              {chamado.classificacao.motivos.map((motivo) => (
-                <li
-                  key={motivo}
-                  className="rounded bg-white px-2 py-0.5 text-[11px] text-gray-600 ring-1 ring-gray-200"
-                >
-                  {motivo}
-                </li>
-              ))}
-            </ul>
-            {chamado.classificacao.justificativa && (
+            {sugestao.motivos.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {sugestao.motivos.map((motivo) => (
+                  <li
+                    key={motivo}
+                    className="rounded bg-white px-2 py-0.5 text-[11px] text-gray-600 ring-1 ring-gray-200"
+                  >
+                    {motivo}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {sugestao.justificativa && (
               <p className="mt-2 text-xs text-gray-600">
-                {chamado.classificacao.justificativa}
+                {sugestao.justificativa}
               </p>
             )}
             <p className="mt-2 text-[11px] text-gray-500">

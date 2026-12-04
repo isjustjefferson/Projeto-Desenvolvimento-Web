@@ -292,6 +292,53 @@ export function dataLocalIso(data: Date = new Date()): string {
   return `${data.getFullYear()}-${mes}-${dia}`;
 }
 
+export interface SugestaoClassificacao {
+  motivos: string[];
+  justificativa?: string | null;
+}
+
+export interface SugestaoVisivel {
+  motivos: string[];
+  justificativa?: string;
+}
+
+const LIMITE_MOTIVO_CHIP = 80;
+
+function chaveTexto(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function prepararSugestaoClassificacao({
+  motivos,
+  justificativa,
+}: SugestaoClassificacao): SugestaoVisivel {
+  const justificativaLimpa = justificativa?.trim() || undefined;
+  const chaveJustificativa = justificativaLimpa
+    ? chaveTexto(justificativaLimpa)
+    : '';
+  const vistos = new Set<string>();
+
+  return {
+    motivos: motivos
+      .map((motivo) => motivo.trim())
+      .filter((motivo) => {
+        if (!motivo) return false;
+        const chave = chaveTexto(motivo);
+        if (!chave || vistos.has(chave)) return false;
+        vistos.add(chave);
+        if (!chaveJustificativa) return true;
+        if (chave === chaveJustificativa) return false;
+        return motivo.length < LIMITE_MOTIVO_CHIP;
+      }),
+    justificativa: justificativaLimpa,
+  };
+}
+
 export interface Pagina<T> {
   itens: T[];
   pagina: number;
