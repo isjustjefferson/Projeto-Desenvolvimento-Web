@@ -54,6 +54,11 @@ PROMPT_SISTEMA = " ".join(
     ]
 )
 
+PROMPT_OPENAI = (
+    f"{PROMPT_SISTEMA} Schema JSON obrigatório: "
+    f"{json.dumps(ESQUEMA_RESPOSTA, ensure_ascii=False, separators=(',', ':'))}"
+)
+
 
 def _inteiro_ambiente(nome: str, padrao: int, minimo: int, maximo: int) -> int:
     valor = os.getenv(nome, "").strip()
@@ -66,8 +71,8 @@ def _inteiro_ambiente(nome: str, padrao: int, minimo: int, maximo: int) -> int:
     return max(minimo, min(maximo, numero))
 
 
-def _url_ollama() -> str:
-    texto = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip()
+def _url_http(nome: str, padrao: str, *, exigir_https: bool = False) -> str:
+    texto = os.getenv(nome, padrao).strip()
     url = urlparse(texto)
     if (
         url.scheme not in {"http", "https"}
@@ -75,9 +80,9 @@ def _url_ollama() -> str:
         or url.username
         or url.password
     ):
-        raise RuntimeError(
-            "OLLAMA_BASE_URL deve ser uma URL HTTP(S) sem credenciais."
-        )
+        raise RuntimeError(f"{nome} deve ser uma URL HTTP(S) sem credenciais.")
+    if exigir_https and url.scheme != "https":
+        raise RuntimeError(f"{nome} deve usar HTTPS.")
     return texto.rstrip("/")
 
 
@@ -85,14 +90,35 @@ TOKEN = os.getenv("CRITICIDADE_IA_TOKEN", "").strip()
 if not TOKEN:
     raise RuntimeError("CRITICIDADE_IA_TOKEN é obrigatório.")
 
-MODELO = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct").strip()
-if not MODELO:
-    raise RuntimeError("OLLAMA_MODEL não pode ser vazio.")
+PROVEDOR = os.getenv("CRITICIDADE_IA_PROVEDOR", "ollama").strip().lower()
+if PROVEDOR not in {"ollama", "openai_chat"}:
+    raise RuntimeError("CRITICIDADE_IA_PROVEDOR deve ser ollama ou openai_chat.")
 
-OLLAMA_BASE_URL = _url_ollama()
+OLLAMA_BASE_URL = _url_http("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
 OLLAMA_TIMEOUT_MS = _inteiro_ambiente(
     "OLLAMA_TIMEOUT_MS", padrao=7000, minimo=1000, maximo=60_000
 )
+
+if PROVEDOR == "ollama":
+    MODELO = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct").strip()
+    if not MODELO:
+        raise RuntimeError("OLLAMA_MODEL não pode ser vazio.")
+    API_URL = f"{OLLAMA_BASE_URL}/api/chat"
+    TEMPO_LIMITE_MS = OLLAMA_TIMEOUT_MS
+    API_KEY = ""
+    SESSION_ID = ""
+else:
+    MODELO = os.getenv("CRITICIDADE_IA_MODELO", "").strip()
+    if not MODELO:
+        raise RuntimeError("CRITICIDADE_IA_MODELO é obrigatório.")
+    API_URL = _url_http("CRITICIDADE_IA_API_URL", "", exigir_https=True)
+    API_KEY = os.getenv("CRITICIDADE_IA_API_KEY", "").strip()
+    if not API_KEY:
+        raise RuntimeError("CRITICIDADE_IA_API_KEY é obrigatória.")
+    TEMPO_LIMITE_MS = _inteiro_ambiente(
+        "CRITICIDADE_IA_TIMEOUT_MS", padrao=20_000, minimo=1000, maximo=60_000
+    )
+    SESSION_ID = os.getenv("OPENCODE_SESSION_ID", "").strip()
 
 
 class LocalChamado(BaseModel):
@@ -135,7 +161,7 @@ class ClassificacaoResponse(BaseModel):
 
 app = FastAPI(
     title="Classificador de criticidade",
-    description="Wrapper local do Ollama para o Chamados.",
+    description="Serviço de classificação por IA para o Chamados.",
     version="1.0.0",
 )
 
@@ -181,7 +207,74 @@ def _corpo_ollama(entrada: EntradaCriticidade) -> dict[str, object]:
     }
 
 
-def _extrair_classificacao(corpo: object) -> ClassificacaoResponse:
+def _corpo_openai_chat(entrada: EntradaCriticidade) -> dict[str, object]:
+    return {
+        "model": MODELO,
+        "stream": False,
+        "temperature": 0,
+        "max_tokens": 700,
+        "response_format": {"type": "json_object"},
+        "reasoning_effort": "low",
+        "messages": [
+            {"role": "system", "content": PROMPT_OPENAI},
+            {
+                "role": "user",
+                "content": json.dumps(
+                    entrada.model_dump(exclude_none=True),
+                    ensure_ascii=False,
+                ),
+            },
+        ],
+    }
+
+
+def _headers_openai_chat() -> dict[str, str]:
+    headers = {
+        "Authorization": f"Bearer {API_KEY}",
+        "Content-Type": "application/json",
+        "User-Agent": "projeto-predial-criticidade/1.0",
+    }
+    if SESSION_ID:
+        headers["x-opencode-session"] = SESSION_ID
+    return headers
+
+
+def _dados_conteudo(conteudo: str) -> RespostaModelo:
+    limpo = (
+        conteudo.strip()
+        .removeprefix("```json")
+        .removeprefix("```")
+        .removesuffix("```")
+        .strip()
+    )
+    return RespostaModelo.model_validate(json.loads(limpo))
+
+
+def _normalizar_classificacao(
+    dados: RespostaModelo, modelo: str
+) -> ClassificacaoResponse:
+    motivos = [motivo.strip() for motivo in dados.motivos if motivo.strip()][:4]
+    if not motivos:
+        raise ValueError("O modelo não retornou motivos válidos.")
+
+    return ClassificacaoResponse(
+        prioridade_sugerida=dados.prioridade_sugerida,
+        pontuacao=max(0, min(100, dados.pontuacao)),
+        motivos=motivos,
+        confianca=max(0.0, min(1.0, dados.confianca)),
+        justificativa=dados.justificativa.strip()[:400],
+        modelo=modelo,
+    )
+
+
+def _modelo_resposta(corpo: dict[str, object], padrao: str) -> str:
+    modelo = corpo.get("model")
+    if isinstance(modelo, str) and modelo.strip():
+        return modelo.strip()[:120]
+    return padrao
+
+
+def _extrair_classificacao_ollama(corpo: object) -> ClassificacaoResponse:
     if not isinstance(corpo, dict):
         raise ValueError("O Ollama não retornou um objeto JSON.")
     mensagem = corpo.get("message")
@@ -191,26 +284,27 @@ def _extrair_classificacao(corpo: object) -> ClassificacaoResponse:
     if not isinstance(conteudo, str) or not conteudo.strip():
         raise ValueError("O Ollama não retornou message.content.")
 
-    limpo = (
-        conteudo.strip()
-        .removeprefix("```json")
-        .removeprefix("```")
-        .removesuffix("```")
-        .strip()
-    )
-    dados = RespostaModelo.model_validate(json.loads(limpo))
-    motivos = [motivo.strip() for motivo in dados.motivos if motivo.strip()][:4]
-    if not motivos:
-        raise ValueError("O Ollama não retornou motivos válidos.")
+    return _normalizar_classificacao(_dados_conteudo(conteudo), MODELO)
 
-    return ClassificacaoResponse(
-        prioridade_sugerida=dados.prioridade_sugerida,
-        pontuacao=max(0, min(100, dados.pontuacao)),
-        motivos=motivos,
-        confianca=max(0.0, min(1.0, dados.confianca)),
-        justificativa=dados.justificativa.strip()[:400],
-        modelo=MODELO,
-    )
+
+def _extrair_classificacao_openai_chat(corpo: object) -> ClassificacaoResponse:
+    if not isinstance(corpo, dict):
+        raise ValueError("O provedor de IA não retornou um objeto JSON.")
+    escolhas = corpo.get("choices")
+    if not isinstance(escolhas, list) or not escolhas:
+        raise ValueError("O provedor de IA não retornou choices.")
+    escolha = escolhas[0]
+    if not isinstance(escolha, dict):
+        raise ValueError("O provedor de IA retornou uma escolha inválida.")
+    mensagem = escolha.get("message")
+    if not isinstance(mensagem, dict):
+        raise ValueError("O provedor de IA não retornou message.")
+    conteudo = mensagem.get("content")
+    if not isinstance(conteudo, str) or not conteudo.strip():
+        raise ValueError("O provedor de IA não retornou message.content.")
+
+    dados = _dados_conteudo(conteudo)
+    return _normalizar_classificacao(dados, _modelo_resposta(corpo, MODELO))
 
 
 @app.get("/health")
@@ -226,30 +320,52 @@ async def health() -> dict[str, str]:
 async def classificar(entrada: EntradaCriticidade) -> ClassificacaoResponse:
     try:
         async with httpx.AsyncClient(
-            timeout=OLLAMA_TIMEOUT_MS / 1000
+            timeout=TEMPO_LIMITE_MS / 1000
         ) as cliente:
-            resposta = await cliente.post(
-                f"{OLLAMA_BASE_URL}/api/chat",
-                json=_corpo_ollama(entrada),
-            )
+            if PROVEDOR == "ollama":
+                resposta = await cliente.post(
+                    API_URL,
+                    json=_corpo_ollama(entrada),
+                )
+            else:
+                resposta = await cliente.post(
+                    API_URL,
+                    headers=_headers_openai_chat(),
+                    json=_corpo_openai_chat(entrada),
+                )
     except httpx.HTTPError as erro:
-        LOGGER.warning("Falha de conexão com o Ollama: %s", type(erro).__name__)
+        LOGGER.warning(
+            "Falha de conexão com o provedor de IA (%s): %s",
+            PROVEDOR,
+            type(erro).__name__,
+        )
         raise HTTPException(
             status_code=502,
             detail="Não foi possível consultar o classificador.",
         ) from erro
 
     if resposta.status_code < 200 or resposta.status_code >= 300:
-        LOGGER.warning("Ollama respondeu HTTP %s.", resposta.status_code)
+        LOGGER.warning(
+            "Provedor de IA (%s) respondeu HTTP %s.",
+            PROVEDOR,
+            resposta.status_code,
+        )
         raise HTTPException(
             status_code=502,
             detail="O classificador retornou uma resposta inválida.",
         )
 
     try:
-        return _extrair_classificacao(resposta.json())
+        corpo = resposta.json()
+        if PROVEDOR == "ollama":
+            return _extrair_classificacao_ollama(corpo)
+        return _extrair_classificacao_openai_chat(corpo)
     except (ValueError, json.JSONDecodeError) as erro:
-        LOGGER.warning("Resposta inválida do Ollama: %s", type(erro).__name__)
+        LOGGER.warning(
+            "Resposta inválida do provedor de IA (%s): %s",
+            PROVEDOR,
+            type(erro).__name__,
+        )
         raise HTTPException(
             status_code=502,
             detail="O classificador retornou uma resposta inválida.",
