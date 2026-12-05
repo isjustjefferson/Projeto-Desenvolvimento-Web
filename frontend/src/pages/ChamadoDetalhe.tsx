@@ -626,7 +626,7 @@ export function ChamadoDetalhe() {
               <Sparkles className="h-4 w-4 text-brand-600" />
               <span className="text-sm font-semibold text-brand-700">
                 {chamado.classificacao.origem === 'IA'
-                  ? 'Sugestão por IA (Ollama)'
+                  ? 'Gerado por IA'
                   : chamado.classificacao.origem === 'REGRAS'
                     ? 'Sugestão por regras'
                     : 'Sugestão automática'}
