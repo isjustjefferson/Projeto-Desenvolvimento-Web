@@ -30,6 +30,7 @@ db/
 12_sessoes_autenticacao.sql    # sessões compartilhadas entre Chamados e Financeiro
 13_ocr_rascunho.sql            # análise de imagem antes de salvar a despesa
 14_migracao_status_aceite.sql  # AGUARDANDO_ACEITE e RECUSADO_PELO_PRESTADOR
+15_condominios.sql             # condomínios, vínculo do usuário e solicitações de entrada
 └── scripts/
     └── iniciar-banco.ps1          # Script de provisionamento
 ```
@@ -67,7 +68,7 @@ O script irá:
 1. Criar o papel `predial` (ou gerar senha se não informada)
 2. Criar o banco `predial` com `UTF8`
 3. Aplicar os arquivos SQL na ordem correta
-4. Verificar 10 tabelas, 34 índices, 16 FKs, o CHECK da RN04, 11 ENUMs, os status do fluxo do prestador, a tabela `orcamentos` e as colunas OCR.
+4. Verificar 13 tabelas, 51 índices, 26 FKs, o CHECK da RN04, 12 ENUMs, os status do fluxo do prestador, a tabela `orcamentos`, as colunas OCR e as tabelas de condomínio.
 
 **Variáveis opcionais:**
 
@@ -95,6 +96,7 @@ psql -U postgres -v ON_ERROR_STOP=1 -f db/04_check_rn04.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/05_indices.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/05b_indices_despesas.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/06_migracao_papel.sql
+psql -U postgres -v ON_ERROR_STOP=1 -f db/15_condominios.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/07_seed_demo.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/08_orcamentos.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/09_nota_fiscal_ocr.sql
@@ -125,8 +127,9 @@ As variáveis de ambiente esperadas pelo backend:
 ## Verificação rápida
 
 ```sql
-SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';                                      -- 8
-SELECT count(*) FROM pg_constraint WHERE contype = 'f';                                                              -- 14
+SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';                                      -- 13
+SELECT count(*) FROM pg_indexes WHERE schemaname = 'public';                                                        -- 51
+SELECT count(*) FROM pg_constraint WHERE contype = 'f';                                                              -- 26
 SELECT count(*) FROM pg_constraint WHERE contype = 'c' AND conname = 'chamados_conclusao_incompleta_chk';             -- 1 (CHECK RN04)
 SELECT string_agg(enumlabel, ', ' ORDER BY enumsortorder) FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'status'; -- inclui AGUARDANDO_ACEITE e RECUSADO_PELO_PRESTADOR
 ```
