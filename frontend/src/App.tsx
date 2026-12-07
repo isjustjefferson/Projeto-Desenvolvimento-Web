@@ -11,6 +11,9 @@ import { NovoChamado } from './pages/NovoChamado';
 import { ChamadoDetalhe } from './pages/ChamadoDetalhe';
 import { Usuarios } from './pages/Usuarios';
 import { RelatoriosDespesas } from './pages/RelatoriosDespesas';
+import { EntrarPage } from './pages/EntrarPage';
+import { SolicitacoesPage } from './pages/SolicitacoesPage';
+import { CondominiosPage } from './pages/CondominiosPage';
 import { NotFound } from './pages/NotFound';
 import type { Role } from './types';
 
@@ -138,6 +141,30 @@ export default function App() {
           element={
             <RequireRoles roles={['ADMINISTRADOR']}>
               <Usuarios />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="entrar"
+          element={
+            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR']}>
+              <EntrarPage />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="solicitacoes"
+          element={
+            <RequireRoles roles={['SINDICO']}>
+              <SolicitacoesPage />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="condominios"
+          element={
+            <RequireRoles roles={['ADMINISTRADOR']}>
+              <CondominiosPage />
             </RequireRoles>
           }
         />

@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
   Building2,
+  ClipboardList,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
   Menu,
   UserCog,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -97,6 +99,28 @@ export function Layout() {
       label: 'Usuários',
       icon: Users,
       visivel: pode(usuario.role, 'gerenciar_usuarios'),
+      end: false,
+    },
+    {
+      to: '/solicitacoes',
+      label: 'Solicitações',
+      icon: ClipboardList,
+      visivel: usuario.role === 'SINDICO',
+      end: false,
+    },
+    {
+      to: '/condominios',
+      label: 'Condomínios',
+      icon: Building2,
+      visivel: usuario.role === 'ADMINISTRADOR',
+      end: false,
+    },
+    {
+      to: '/entrar',
+      label: 'Entrar em condomínio',
+      icon: UserPlus,
+      visivel:
+        usuario.role !== 'ADMINISTRADOR' && !usuario.condominioId,
       end: false,
     },
   ].filter((l) => l.visivel);
@@ -191,6 +215,20 @@ export function Layout() {
         </header>
 
         <main className="flex-1 p-4 pb-24 md:p-6 md:pb-6">
+          {usuario.role !== 'ADMINISTRADOR' && !usuario.condominioId && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <span>
+                Você ainda não está vinculado a um condomínio. Solicite entrada
+                para começar a usar os chamados.
+              </span>
+              <Link
+                to="/entrar"
+                className="font-semibold text-amber-900 underline"
+              >
+                Solicitar entrada
+              </Link>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>
