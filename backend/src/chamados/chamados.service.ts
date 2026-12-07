@@ -368,6 +368,12 @@ export class ChamadosService {
       });
       return { ok: true, chamado: novo };
     }
+    const condominioId = usuario.condominioId ?? null;
+    if (condominioId == null) {
+      throw new BadRequestException(
+        'Vincule-se a um condomínio antes de abrir chamados.',
+      );
+    }
     const agora = new Date();
     const titulo = dados.titulo.trim();
     const descricao = dados.descricao.trim();
@@ -385,8 +391,16 @@ export class ChamadosService {
       },
     });
     if (Array.isArray(localEnt)) localEnt = localEnt[0] ?? null;
+    if (
+      localEnt &&
+      (localEnt as any).condominioId != null &&
+      (localEnt as any).condominioId !== condominioId
+    ) {
+      localEnt = null;
+    }
     if (!localEnt) {
       const created = this.localRepo.create({
+        condominioId,
         predio: localDto.predio,
         andar: localDto.andar ?? null,
         sala: localDto.sala ?? null,
@@ -404,6 +418,7 @@ export class ChamadosService {
         const chamadoRepo = manager.getRepository(ChamadoEntity);
         const histRepo = manager.getRepository(HistoricoEntity);
         const chamadoEnt = chamadoRepo.create({
+          condominioId,
           titulo,
           descricao,
           categoria: dados.categoria,
@@ -436,6 +451,7 @@ export class ChamadosService {
       });
     } else {
       const chamadoEnt = this.chamadoRepo.create({
+        condominioId,
         titulo,
         descricao,
         categoria: dados.categoria,
@@ -490,6 +506,9 @@ export class ChamadosService {
       if (!prestador || prestador.role !== 'PRESTADOR') {
         throw new BadRequestException('Informe um prestador válido.');
       }
+      if (!this.mesmoCondominio(prestador, autenticado)) {
+        throw new BadRequestException('Informe um prestador válido.');
+      }
       return this.transicionar(
         chamado,
         autenticado,
@@ -510,6 +529,12 @@ export class ChamadosService {
     }
     const prestadorEnt = await this.usuarioRepo.findOne({ where: { id: dados.prestadorId } as any });
     if (!prestadorEnt || (prestadorEnt as any).papel !== 'PRESTADOR') {
+      throw new BadRequestException('Informe um prestador válido.');
+    }
+    if (
+      (prestadorEnt as any).condominioId != null &&
+      prestadorEnt.condominioId !== chamadoEnt.condominioId
+    ) {
       throw new BadRequestException('Informe um prestador válido.');
     }
     const result = await this.transicionarRepo(
@@ -641,7 +666,15 @@ export class ChamadosService {
 
   // ---- Helpers ----
 
+  private mesmoCondominio(c: any, usuario: UsuarioInterno): boolean {
+    if (usuario.role === 'ADMINISTRADOR') return true;
+    if (usuario.condominioId == null) return false;
+    if (c?.condominioId == null) return true;
+    return c.condominioId === usuario.condominioId;
+  }
+
   private noEscopo(c: Chamado, usuario: UsuarioInterno): boolean {
+    if (!this.mesmoCondominio(c, usuario)) return false;
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') return true;
     if (usuario.role === 'CONDOMINO') {
       return (
@@ -658,6 +691,7 @@ export class ChamadosService {
   }
 
   private podeVer(c: Chamado, usuario: UsuarioInterno): boolean {
+    if (!this.mesmoCondominio(c, usuario)) return false;
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') return true;
     if (usuario.role === 'CONDOMINO') return c.criadoPorId === usuario.id;
     if (usuario.role === 'PRESTADOR') {
@@ -688,6 +722,7 @@ export class ChamadosService {
   }
 
   private noEscopoResumo(c: Chamado, usuario: UsuarioInterno): boolean {
+    if (!this.mesmoCondominio(c, usuario)) return false;
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') {
       return true;
     }
@@ -778,6 +813,15 @@ export class ChamadosService {
       statusCondomino: STATUS_CONDOMINO,
       statusPrestador: STATUS_PRESTADOR,
     });
+    if (usuario.role !== 'ADMINISTRADOR') {
+      if (usuario.condominioId == null) {
+        qb.andWhere('1 = 0');
+        return;
+      }
+      qb.andWhere('c.condominioId = :condominioId', {
+        condominioId: usuario.condominioId,
+      });
+    }
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') {
       if (aba === 'meus') {
         qb.andWhere('c.criadoPorId = :uid');
@@ -820,6 +864,15 @@ export class ChamadosService {
       statusCondomino: STATUS_CONDOMINO,
       statusPrestador: STATUS_PRESTADOR,
     });
+    if (usuario.role !== 'ADMINISTRADOR') {
+      if (usuario.condominioId == null) {
+        qb.andWhere('1 = 0');
+        return;
+      }
+      qb.andWhere('c.condominioId = :condominioId', {
+        condominioId: usuario.condominioId,
+      });
+    }
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') {
       return;
     }
@@ -939,6 +992,9 @@ export class ChamadosService {
     observacao?: string,
     extras: Partial<ChamadoEntity> = {},
   ): Promise<ChamadoEntity> {
+    if (!this.mesmoCondominio(chamadoEnt, autenticado)) {
+      throw new NotFoundException('Chamado não encontrado.');
+    }
     const agora = new Date();
     const doWork = async (chamadoRepo: Repository<ChamadoEntity>, histRepo: Repository<HistoricoEntity>) => {
       const atualizado = chamadoRepo.create({
@@ -1003,7 +1059,7 @@ export class ChamadosService {
     id: number,
     usuario: UsuarioInterno,
   ): Promise<{ ok: true; orcamentos: Orcamento[] }> {
-    const chamado = await this.buscarChamadoContrato(id);
+    const chamado = await this.buscarChamadoContrato(id, usuario);
     if (!this.podeGerenciarOrcamentos(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para visualizar orçamentos.');
     }
@@ -1028,7 +1084,7 @@ export class ChamadosService {
     usuario: UsuarioInterno,
     dados: CriarOrcamentoDto,
   ): Promise<{ ok: true; orcamento: Orcamento }> {
-    const chamado = await this.buscarChamadoContrato(id);
+    const chamado = await this.buscarChamadoContrato(id, usuario);
     if (usuario.role !== 'PRESTADOR' || chamado.prestadorId !== usuario.id) {
       throw new ForbiddenException(
         'Somente o prestador atribuído pode enviar orçamentos.',
@@ -1085,7 +1141,7 @@ export class ChamadosService {
     orcamentoId: number,
     usuario: UsuarioInterno,
   ): Promise<{ ok: true; orcamento: Orcamento }> {
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     this.validarDecisorOrcamento(usuario);
     const agora = new Date();
 
@@ -1144,7 +1200,7 @@ export class ChamadosService {
     usuario: UsuarioInterno,
     dados: RejeitarOrcamentoDto,
   ): Promise<{ ok: true; orcamento: Orcamento }> {
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     this.validarDecisorOrcamento(usuario);
     const motivo = dados.motivo.trim();
     if (!motivo) throw new BadRequestException('Informe o motivo da rejeição.');
@@ -1328,7 +1384,7 @@ export class ChamadosService {
   }
 
   async validarAcessoFinanceiro(id: number, usuario: UsuarioInterno): Promise<void> {
-    const chamado = await this.buscarChamadoContrato(id);
+    const chamado = await this.buscarChamadoContrato(id, usuario);
     if (!this.podeVer(chamado, usuario)) {
       throw new NotFoundException('Chamado não encontrado.');
     }
@@ -1338,7 +1394,7 @@ export class ChamadosService {
   }
 
   async validarLancamentoDespesa(id: number, usuario: UsuarioInterno): Promise<void> {
-    const chamado = await this.buscarChamadoContrato(id);
+    const chamado = await this.buscarChamadoContrato(id, usuario);
     if (!this.podeGerenciarDespesas(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para lançar despesas.');
     }
@@ -1421,7 +1477,7 @@ export class ChamadosService {
     usuario: UsuarioInterno,
     dados: EditarDespesaDto,
   ): Promise<{ ok: true; despesa: Despesa }> {
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     if (!this.podeGerenciarDespesas(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para editar despesas.');
     }
@@ -1463,7 +1519,7 @@ export class ChamadosService {
     despesaId: number,
     usuario: UsuarioInterno,
   ): Promise<{ ok: true }> {
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     if (!this.podeGerenciarDespesas(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para remover despesas.');
     }
@@ -1487,7 +1543,7 @@ export class ChamadosService {
     usuario: UsuarioInterno,
     dto: AnexoDespesaDto,
   ): Promise<{ ok: true; despesa: Despesa }> {
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     if (!this.podeGerenciarDespesas(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para anexar arquivos.');
     }
@@ -1541,7 +1597,7 @@ export class ChamadosService {
     anexoId: number,
     usuario: UsuarioInterno,
   ): Promise<{ ok: true; despesa: Despesa }> {
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     if (!this.podeGerenciarDespesas(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para remover anexos.');
     }
@@ -1575,7 +1631,7 @@ export class ChamadosService {
     dto: CorrigirValorOcrDto,
     usuario: UsuarioInterno,
   ): Promise<{ ok: true; despesa: Despesa }> {
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     if (!this.podeGerenciarDespesas(chamado, usuario)) {
       throw new ForbiddenException('Sem permissão para corrigir o valor da nota.');
     }
@@ -1617,7 +1673,7 @@ export class ChamadosService {
     if (usuario.role !== 'SINDICO' && usuario.role !== 'ADMINISTRADOR') {
       throw new ForbiddenException('Apenas síndico ou administrador podem aprovar.');
     }
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     const despesaEnt = await this.despesaRepo.findOne({
       where: { id: despesaId },
       relations: { anexos: true },
@@ -1648,7 +1704,7 @@ export class ChamadosService {
     if (usuario.role !== 'SINDICO' && usuario.role !== 'ADMINISTRADOR') {
       throw new ForbiddenException('Apenas síndico ou administrador podem rejeitar.');
     }
-    const chamado = await this.buscarChamadoContrato(chamadoId);
+    const chamado = await this.buscarChamadoContrato(chamadoId, usuario);
     const despesaEnt = await this.despesaRepo.findOne({
       where: { id: despesaId },
       relations: { anexos: true },
@@ -1827,6 +1883,7 @@ export class ChamadosService {
   }
 
   private noEscopoContrato(c: any, usuario: UsuarioInterno): boolean {
+    if (!this.mesmoCondominio(c, usuario)) return false;
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') return true;
     if (usuario.role === 'CONDOMINO') {
       return (
@@ -1837,6 +1894,7 @@ export class ChamadosService {
   }
 
   private podeVerContrato(c: any, usuario: UsuarioInterno): boolean {
+    if (!this.mesmoCondominio(c, usuario)) return false;
     if (usuario.role === 'SINDICO' || usuario.role === 'ADMINISTRADOR') return true;
     if (usuario.role === 'CONDOMINO') return (c.criadoPor?.id ?? c.criadoPorId) === usuario.id;
     if (usuario.role === 'PRESTADOR') {
@@ -1893,7 +1951,7 @@ export class ChamadosService {
     if (usuario.role !== 'SINDICO' && usuario.role !== 'ADMINISTRADOR') {
       throw new ForbiddenException('Sem permissão para listar candidaturas.');
     }
-    const chamado = await this.buscarChamadoContrato(id);
+    const chamado = await this.buscarChamadoContrato(id, usuario);
     void chamado;
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
       return { ok: true, candidaturas: [] };
@@ -1926,6 +1984,9 @@ export class ChamadosService {
     }
     if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
       const c = mapChamadoToContrato(chamadoEnt as any);
+      if (!this.mesmoCondominio(c, usuario)) {
+        throw new NotFoundException('Chamado não encontrado.');
+      }
       if (!(c.status === 'REVISADO' && !c.prestadorId)) {
         throw new BadRequestException('Chamado não está disponível para candidatura.');
       }
@@ -1969,6 +2030,9 @@ export class ChamadosService {
     } as any);
     if (!chamadoEnt) throw new NotFoundException('Chamado não encontrado.');
     const c = mapChamadoToContrato(chamadoEnt as any);
+    if (!this.mesmoCondominio(c, usuario)) {
+      throw new NotFoundException('Chamado não encontrado.');
+    }
     if (!(c.status === 'REVISADO' && !c.prestadorId)) {
       throw new BadRequestException('Chamado não está disponível para seleção.');
     }
@@ -2010,6 +2074,9 @@ export class ChamadosService {
       relations: { local: true, criadoPor: true, tecnico: true, historicos: true },
     } as any);
     if (!chamadoEnt) throw new NotFoundException('Chamado não encontrado.');
+    if (!this.mesmoCondominio(chamadoEnt, usuario)) {
+      throw new NotFoundException('Chamado não encontrado.');
+    }
     if (chamadoEnt.status !== 'AGUARDANDO_ACEITE') {
       throw new BadRequestException('Chamado não está aguardando aceite.');
     }
@@ -2036,9 +2103,16 @@ export class ChamadosService {
     }
   }
 
-  private async buscarChamadoContrato(id: number): Promise<Chamado> {
+  private async buscarChamadoContrato(
+    id: number,
+    usuario?: UsuarioInterno,
+  ): Promise<Chamado> {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
-      return this.buscar(id);
+      const chamado = this.buscar(id);
+      if (usuario && !this.mesmoCondominio(chamado, usuario)) {
+        throw new NotFoundException('Chamado não encontrado.');
+      }
+      return chamado;
     }
     const ent = await this.chamadoRepo.findOne({
       where: { id },
@@ -2047,7 +2121,11 @@ export class ChamadosService {
     if (!ent) {
       throw new NotFoundException('Chamado não encontrado.');
     }
-    return mapChamadoToContrato(ent as any) as Chamado;
+    const chamado = mapChamadoToContrato(ent as any) as Chamado;
+    if (usuario && !this.mesmoCondominio(chamado, usuario)) {
+      throw new NotFoundException('Chamado não encontrado.');
+    }
+    return chamado;
   }
 
   private buscar(id: number): Chamado {
