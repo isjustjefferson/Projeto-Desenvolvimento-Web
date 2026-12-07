@@ -59,6 +59,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [definirSessao]);
 
   const value = useMemo<AuthState>(() => {
+    const recarregar = async () => {
+      try {
+        definirSessao(await authApi.obterMe());
+      } catch {
+        // mantém a sessão atual em caso de falha transitória
+      }
+    };
+
     const executar = async (
       operacao: () => Promise<Usuario>,
     ): Promise<AuthResult> => {
@@ -85,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login: (email, senha) => executar(() => authApi.login(email.trim(), senha)),
       registrar: (dados: NovoCadastro) =>
         executar(() => authApi.registrar(dados)),
+      recarregar,
       atualizarConta: (dados) => executar(() => authApi.atualizarConta(dados)),
       excluirConta: async () => {
         const res = await acao(() => authApi.excluirConta());

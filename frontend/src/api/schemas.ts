@@ -53,6 +53,8 @@ export const STATUS_DESPESA_VALUES = ['PENDENTE', 'APROVADA', 'REJEITADA'] as co
 
 export const STATUS_ORCAMENTO_VALUES = ['PENDENTE', 'APROVADO', 'REJEITADO'] as const;
 
+export const SOLICITACAO_STATUS_VALUES = ['PENDENTE', 'APROVADA', 'RECUSADA'] as const;
+
 export const FORMA_PAGAMENTO_VALUES = ['DINHEIRO', 'PIX', 'CARTAO', 'FATURADO'] as const;
 
 export const PAGO_POR_VALUES = ['TECNICO', 'EMPRESA'] as const;
@@ -81,6 +83,7 @@ export const categoriaSchema = z.enum(CATEGORIA_VALUES);
 export const categoriaDespesaSchema = z.enum(CATEGORIA_DESPESA_VALUES);
 export const statusDespesaSchema = z.enum(STATUS_DESPESA_VALUES);
 export const statusOrcamentoSchema = z.enum(STATUS_ORCAMENTO_VALUES);
+export const solicitacaoStatusSchema = z.enum(SOLICITACAO_STATUS_VALUES);
 export const formaPagamentoSchema = z.enum(FORMA_PAGAMENTO_VALUES);
 export const pagoPorSchema = z.enum(PAGO_POR_VALUES);
 export const tipoAnexoSchema = z.enum(TIPO_ANEXO_VALUES);
@@ -190,6 +193,7 @@ export const resumoFinanceiroSchema = z.object({
 
 export const chamadoSchema = z.object({
   id: z.number(),
+  condominioId: z.number().nullish(),
   titulo: z.string(),
   descricao: z.string(),
   categoria: categoriaSchema,
@@ -213,6 +217,7 @@ export const usuarioSchema = z.object({
   nome: z.string(),
   email: z.string(),
   role: roleSchema,
+  condominioId: z.number().nullish(),
   unidade: z.string().nullish(),
   especialidade: z.string().nullish(),
   setor: z.string().nullish(),
@@ -310,4 +315,75 @@ export const respostaOrcamentoSchema = z.object({
 export const respostaOrcamentosSchema = z.object({
   ok: okLiteral,
   orcamentos: z.array(orcamentoSchema),
+});
+
+export const condominioPublicoSchema = z.object({
+  id: z.number(),
+  nome: z.string(),
+});
+
+export const condominioSchema = z.object({
+  id: z.number(),
+  nome: z.string(),
+  codigoConvite: z.string(),
+  ativo: z.boolean(),
+  criadoEm: z.string(),
+});
+
+export const solicitacaoEntradaSchema = z.object({
+  id: z.number(),
+  usuarioId: z.number(),
+  condominioId: z.number(),
+  status: solicitacaoStatusSchema,
+  papelSolicitado: roleSchema.nullish(),
+  papelAtribuido: roleSchema.nullish(),
+  respondidoPorId: z.number().nullish(),
+  criadoEm: z.string(),
+  respondidoEm: z.string().nullish(),
+  usuario: z
+    .object({ id: z.number(), nome: z.string(), email: z.string() })
+    .nullish(),
+  condominio: condominioPublicoSchema.nullish(),
+});
+
+export const respostaCondominiosPublicosSchema = z.object({
+  ok: okLiteral,
+  condominios: z.array(condominioPublicoSchema),
+});
+
+export const respostaCondominiosSchema = z.object({
+  ok: okLiteral,
+  condominios: z.array(condominioSchema),
+});
+
+export const respostaCondominioSchema = z.object({
+  ok: okLiteral,
+  condominio: condominioSchema,
+});
+
+export const respostaSolicitacaoSchema = z.object({
+  ok: okLiteral,
+  solicitacao: solicitacaoEntradaSchema,
+});
+
+export const respostaSolicitacaoOpcionalSchema = z.object({
+  ok: okLiteral,
+  solicitacao: solicitacaoEntradaSchema.nullable(),
+});
+
+export const respostaSolicitacoesSchema = z.object({
+  ok: okLiteral,
+  solicitacoes: z.array(solicitacaoEntradaSchema),
+});
+
+export const respostaAprovarSolicitacaoSchema = z.object({
+  ok: okLiteral,
+  solicitacao: solicitacaoEntradaSchema,
+  usuario: usuarioSchema,
+});
+
+export const respostaTokenResetSchema = z.object({
+  ok: okLiteral,
+  token: z.string(),
+  expiraEm: z.string(),
 });
