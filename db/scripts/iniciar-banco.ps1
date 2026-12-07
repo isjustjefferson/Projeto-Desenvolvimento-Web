@@ -9,9 +9,10 @@
     A ordem de aplicação é obrigatória e respeitada por este script:
         01 tipos -> 01b tipos despesas -> 02 tabelas -> 02b tabelas despesas
         -> 03 FKs -> 03b FKs despesas -> 04 CHECK -> 05 índices
-        -> 05b índices despesas -> 06 migração papel -> 08 orçamentos
-        -> 09 OCR -> 10 status RECUSADO -> 11 fila de OCR
-        -> 12 sessões -> 13 rascunho OCR -> 14 status de aceite
+         -> 05b índices despesas -> 06 migração papel -> 08 orçamentos
+         -> 09 OCR -> 10 status RECUSADO -> 11 fila de OCR
+         -> 12 sessões -> 13 rascunho OCR -> 14 status de aceite
+         -> 15 condomínios
 
 .EXAMPLE
     .\iniciar-banco.ps1
@@ -203,6 +204,7 @@ Invoke-ArquivoSql -Caminho (Join-Path $dirSql '11_trabalhos_ocr.sql')       -Ban
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '12_sessoes_autenticacao.sql') -Banco $NomeBanco
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '13_ocr_rascunho.sql')        -Banco $NomeBanco
 Invoke-ArquivoSql -Caminho (Join-Path $dirSql '14_migracao_status_aceite.sql') -Banco $NomeBanco
+Invoke-ArquivoSql -Caminho (Join-Path $dirSql '15_condominios.sql')          -Banco $NomeBanco
 
 # ---------------------------------------------------------------------------
 if (-not $PularVerificacao) {
@@ -219,7 +221,7 @@ if (-not $PularVerificacao) {
     $ocrColunas = Invoke-Sql -Sql "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'anexos_despesa' AND column_name IN ('valor_total_centavos', 'texto_ocr', 'ocr_extraido_em');" -Banco $NomeBanco
 
     $esperado = @{
-        tabelas = 10; indices = 34; fks = 16; checks = 1; tipos = 11;
+        tabelas = 13; indices = 51; fks = 26; checks = 1; tipos = 12;
         recusado = 1; statusPrestador = 2; orcamentos = 1; ocrColunas = 3
     }
 

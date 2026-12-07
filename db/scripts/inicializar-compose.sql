@@ -9,6 +9,7 @@
 \i /provisionamento/05_indices.sql
 \i /provisionamento/05b_indices_despesas.sql
 \i /provisionamento/06_migracao_papel.sql
+\i /provisionamento/15_condominios.sql
 SET predial.seed_local = 'on';
 \i /provisionamento/07_seed_demo.sql
 RESET predial.seed_local;
