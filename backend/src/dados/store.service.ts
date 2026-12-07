@@ -1,8 +1,24 @@
 import { Injectable } from '@nestjs/common';
-import type { Chamado, Despesa, Orcamento, UsuarioPublico } from '../contrato.js';
+import type {
+  Chamado,
+  Condominio,
+  Despesa,
+  Orcamento,
+  SolicitacaoEntrada,
+  UsuarioPublico,
+} from '../contrato.js';
 import { classificarChamado } from '../chamados/criticidade.js';
-import { chamadosSeed, usuariosSeed } from './seed.js';
+import { chamadosSeed, condominiosSeed, usuariosSeed } from './seed.js';
 import type { UsuarioInterno } from './seed.js';
+
+export interface TokenResetInterno {
+  id: number;
+  usuarioId: number;
+  token: string;
+  expiraEm: Date;
+  usadoEm: Date | null;
+  criadoEm: Date;
+}
 
 // Persistência em memória (sem banco). Carrega o seed do mock do front
 // e mantém os contadores de ID para os novos registros criados via API.
@@ -19,6 +35,11 @@ export class StoreService {
   );
   private readonly despesas = new Map<number, Despesa>();
   private readonly orcamentos = new Map<number, Orcamento>();
+  private readonly condominios = new Map<number, Condominio>(
+    condominiosSeed.map((c) => [c.id, c]),
+  );
+  private readonly solicitacoes = new Map<number, SolicitacaoEntrada>();
+  private readonly tokensReset = new Map<number, TokenResetInterno>();
 
   private proximoIdUsuario = Math.max(...this.usuarios.keys()) + 1;
   private proximoIdChamado = Math.max(...this.chamados.keys()) + 1;
@@ -27,6 +48,9 @@ export class StoreService {
   private proximoIdDespesa = 1;
   private proximoIdOrcamento = 1;
   private proximoIdAnexoDespesa = 1;
+  private proximoIdCondominio = Math.max(...this.condominios.keys()) + 1;
+  private proximoIdSolicitacao = 1;
+  private proximoIdTokenReset = 1;
 
   // ---- Usuários ----
   getUsuariosInternos(): UsuarioInterno[] {
@@ -165,5 +189,83 @@ export class StoreService {
 
   incProximoIdAnexoDespesa(): number {
     return this.proximoIdAnexoDespesa++;
+  }
+
+  // ---- Condomínios ----
+  getCondominios(): Condominio[] {
+    return [...this.condominios.values()];
+  }
+
+  getCondominioPorId(id: number): Condominio | undefined {
+    return this.condominios.get(id);
+  }
+
+  getCondominioPorCodigo(codigo: string): Condominio | undefined {
+    const chave = codigo.trim().toUpperCase();
+    return [...this.condominios.values()].find(
+      (c) => c.codigoConvite.toUpperCase() === chave,
+    );
+  }
+
+  salvarCondominio(condominio: Condominio): void {
+    this.condominios.set(condominio.id, condominio);
+  }
+
+  getProximoIdCondominio(): number {
+    return this.proximoIdCondominio;
+  }
+
+  incProximoIdCondominio(): number {
+    return this.proximoIdCondominio++;
+  }
+
+  // ---- Solicitações de entrada ----
+  getSolicitacoes(): SolicitacaoEntrada[] {
+    return [...this.solicitacoes.values()];
+  }
+
+  getSolicitacaoPorId(id: number): SolicitacaoEntrada | undefined {
+    return this.solicitacoes.get(id);
+  }
+
+  getSolicitacoesPorCondominio(condominioId: number): SolicitacaoEntrada[] {
+    return [...this.solicitacoes.values()]
+      .filter((s) => s.condominioId === condominioId)
+      .sort((a, b) => b.id - a.id);
+  }
+
+  getSolicitacaoPendenteDoUsuario(usuarioId: number): SolicitacaoEntrada | undefined {
+    return [...this.solicitacoes.values()]
+      .filter((s) => s.usuarioId === usuarioId && s.status === 'PENDENTE')
+      .sort((a, b) => b.id - a.id)[0];
+  }
+
+  salvarSolicitacao(solicitacao: SolicitacaoEntrada): void {
+    this.solicitacoes.set(solicitacao.id, solicitacao);
+  }
+
+  getProximoIdSolicitacao(): number {
+    return this.proximoIdSolicitacao;
+  }
+
+  incProximoIdSolicitacao(): number {
+    return this.proximoIdSolicitacao++;
+  }
+
+  // ---- Tokens de recuperação de senha ----
+  salvarTokenReset(token: TokenResetInterno): void {
+    this.tokensReset.set(token.id, token);
+  }
+
+  getTokenResetPorToken(token: string): TokenResetInterno | undefined {
+    return [...this.tokensReset.values()].find((t) => t.token === token);
+  }
+
+  getProximoIdTokenReset(): number {
+    return this.proximoIdTokenReset;
+  }
+
+  incProximoIdTokenReset(): number {
+    return this.proximoIdTokenReset++;
   }
 }

@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import type {
   Chamado,
+  Condominio,
   Historico,
   Status,
   UsuarioPublico,
@@ -30,6 +31,7 @@ function usuario(
     nome,
     email,
     role,
+    condominioId: role === 'ADMINISTRADOR' ? null : 1,
     ativo: true,
     ...extras,
     senhaHash: hash(senhaPadrao),
@@ -88,6 +90,16 @@ export const usuariosSeed: UsuarioInterno[] = [
 const agora = Date.now();
 const hora = 3_600_000;
 const dia = 24 * hora;
+
+export const condominiosSeed: Condominio[] = [
+  {
+    id: 1,
+    nome: 'Condomínio Jardim',
+    codigoConvite: 'JARDIM2026',
+    ativo: true,
+    criadoEm: new Date(agora).toISOString(),
+  },
+];
 
 function baseHistorico(
   id: number,
