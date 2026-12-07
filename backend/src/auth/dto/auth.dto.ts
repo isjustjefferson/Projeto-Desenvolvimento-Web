@@ -25,9 +25,9 @@ export class RegistrarDto {
   @IsNotEmpty({ message: 'Informe o e-mail.' })
   email!: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: 'Informe sua unidade/bloco.' })
-  unidade!: string;
+  unidade?: string;
 
   @IsString()
   @MinLength(6, { message: 'A senha deve ter pelo menos 6 caracteres.' })
@@ -43,4 +43,14 @@ export class AtualizarContaDto {
   @IsOptional()
   @IsString()
   foto?: string;
+}
+
+export class RedefinirSenhaDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Informe o token de recuperação.' })
+  token!: string;
+
+  @IsString()
+  @MinLength(6, { message: 'A nova senha deve ter pelo menos 6 caracteres.' })
+  novaSenha!: string;
 }

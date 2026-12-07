@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -9,6 +10,7 @@ import bcrypt from 'bcrypt';
 import type { Repository } from 'typeorm';
 import type { UsuarioPublico } from '../contrato.js';
 import { StoreService } from '../dados/store.service.js';
+import { TokenResetEntity } from '../database/entities/token-reset.entity.js';
 import { UsuarioEntity } from '../database/entities/usuario.entity.js';
 import { base64ToBuffer } from '../database/mappers/bytes.mapper.js';
 import { mapUsuarioToContrato } from '../database/mappers/usuario.mapper.js';
@@ -16,6 +18,7 @@ import type { UsuarioInterno } from '../dados/seed.js';
 import type {
   AtualizarContaDto,
   LoginDto,
+  RedefinirSenhaDto,
   RegistrarDto,
 } from './dto/auth.dto.js';
 
@@ -26,6 +29,7 @@ export class AuthService {
   constructor(
     private readonly store: StoreService,
     @Inject('USUARIO_REPO') private readonly usuarioRepo: Repository<UsuarioEntity>,
+    @Inject('TOKEN_RESET_REPO') private readonly tokenResetRepo: Repository<TokenResetEntity>,
   ) {}
 
   async login(dados: LoginDto): Promise<{ ok: true; usuario: UsuarioPublico }> {
@@ -57,8 +61,9 @@ export class AuthService {
         nome: dados.nome.trim(),
         email,
         role: 'CONDOMINO',
-        unidade: dados.unidade.trim(),
-        setor: dados.unidade.trim(),
+        condominioId: null,
+        unidade: dados.unidade?.trim(),
+        setor: dados.unidade?.trim(),
         ativo: true,
         criadoEm: new Date().toISOString(),
         senhaHash: bcrypt.hashSync(dados.senha, SALT_ROUNDS),
@@ -73,9 +78,10 @@ export class AuthService {
       nome: dados.nome.trim(),
       email,
       papel: 'CONDOMINO',
-      localizacao: dados.unidade.trim(),
-      unidade: dados.unidade.trim(),
-      setor: dados.unidade.trim(),
+      condominioId: null,
+      localizacao: dados.unidade?.trim() ?? null,
+      unidade: dados.unidade?.trim() ?? null,
+      setor: dados.unidade?.trim() ?? null,
       ativo: true,
       senhaHash: bcrypt.hashSync(dados.senha, SALT_ROUNDS),
     });
@@ -120,6 +126,42 @@ export class AuthService {
       return { ok: true };
     }
     await this.usuarioRepo.delete(id);
+    return { ok: true };
+  }
+
+  async redefinirSenha(dto: RedefinirSenhaDto): Promise<{ ok: true }> {
+    const token = dto.token.trim();
+    if (!token) throw new BadRequestException('Informe o token de recuperação.');
+
+    if (this.usaStore()) {
+      const registro = this.store.getTokenResetPorToken(token);
+      if (!registro || registro.usadoEm || registro.expiraEm.getTime() <= Date.now()) {
+        throw new BadRequestException('Token inválido ou expirado.');
+      }
+      const usuario = this.store.getUsuarioInternoPorId(registro.usuarioId);
+      if (!usuario) throw new NotFoundException('Usuário não encontrado.');
+      this.store.atualizarUsuario({
+        ...usuario,
+        senhaHash: bcrypt.hashSync(dto.novaSenha, SALT_ROUNDS),
+      });
+      this.store.salvarTokenReset({ ...registro, usadoEm: new Date() });
+      return { ok: true };
+    }
+
+    await this.usuarioRepo.manager.transaction(async (manager) => {
+      const repoToken = manager.getRepository(TokenResetEntity);
+      const repoUsuario = manager.getRepository(UsuarioEntity);
+      const registro = await repoToken.findOne({ where: { token } });
+      if (!registro || registro.usadoEm || registro.expiraEm.getTime() <= Date.now()) {
+        throw new BadRequestException('Token inválido ou expirado.');
+      }
+      const usuario = await repoUsuario.findOne({ where: { id: registro.usuarioId } });
+      if (!usuario) throw new NotFoundException('Usuário não encontrado.');
+      usuario.senhaHash = await bcrypt.hash(dto.novaSenha, SALT_ROUNDS);
+      await repoUsuario.save(usuario);
+      registro.usadoEm = new Date();
+      await repoToken.save(registro);
+    });
     return { ok: true };
   }
 

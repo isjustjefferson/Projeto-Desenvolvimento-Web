@@ -49,6 +49,15 @@ export class UsuariosController {
     return this.usuarios.alterarRole(id, dto, autenticado.id);
   }
 
+  @Post(':id/token-reset')
+  @Roles('ADMINISTRADOR', 'SINDICO')
+  gerarTokenReset(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioAtual() autenticado: UsuarioInterno,
+  ) {
+    return this.usuarios.gerarTokenReset(id, autenticado);
+  }
+
   @Delete(':id')
   excluir(
     @Param('id', ParseIntPipe) id: number,

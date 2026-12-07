@@ -1,14 +1,18 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import bcrypt from 'bcrypt';
+import { randomBytes } from 'node:crypto';
 import type { Repository } from 'typeorm';
 import type { UsuarioPublico, UsuarioResumo } from '../contrato.js';
 import { StoreService } from '../dados/store.service.js';
+import { TokenResetEntity } from '../database/entities/token-reset.entity.js';
 import { UsuarioEntity } from '../database/entities/usuario.entity.js';
 import { mapUsuarioToContrato } from '../database/mappers/usuario.mapper.js';
 import type { UsuarioInterno } from '../dados/seed.js';
@@ -21,6 +25,9 @@ export class UsuariosService {
   constructor(
     private readonly store: StoreService,
     @Inject('USUARIO_REPO') private readonly usuarioRepo: Repository<UsuarioEntity>,
+    @Optional()
+    @Inject('TOKEN_RESET_REPO')
+    private readonly tokenResetRepo?: Repository<TokenResetEntity>,
   ) {}
 
   async listar(): Promise<{ ok: true; usuarios: UsuarioPublico[] }> {
@@ -134,6 +141,54 @@ export class UsuariosService {
     }
     await this.usuarioRepo.delete(id);
     return { ok: true };
+  }
+
+  async gerarTokenReset(
+    id: number,
+    autenticado: UsuarioInterno,
+  ): Promise<{ ok: true; token: string; expiraEm: string }> {
+    const token = randomBytes(32).toString('base64url');
+    const expiraEm = new Date(Date.now() + 60 * 60 * 1000);
+
+    if (this.usaStore()) {
+      const alvo = this.buscarStore(id);
+      this.validarPodeGerarToken(autenticado, alvo);
+      this.store.salvarTokenReset({
+        id: this.store.incProximoIdTokenReset(),
+        usuarioId: alvo.id,
+        token,
+        expiraEm,
+        usadoEm: null,
+        criadoEm: new Date(),
+      });
+      return { ok: true, token, expiraEm: expiraEm.toISOString() };
+    }
+
+    const alvo = await this.usuarioRepo.findOne({ where: { id } });
+    if (!alvo) throw new NotFoundException('Usuário não encontrado.');
+    this.validarPodeGerarToken(autenticado, {
+      role: alvo.papel,
+      condominioId: alvo.condominioId,
+    });
+    if (!this.tokenResetRepo) {
+      throw new BadRequestException('Persistência de tokens indisponível.');
+    }
+    const entidade = this.tokenResetRepo.create({ usuarioId: alvo.id, token, expiraEm });
+    await this.tokenResetRepo.save(entidade);
+    return { ok: true, token, expiraEm: expiraEm.toISOString() };
+  }
+
+  private validarPodeGerarToken(
+    autenticado: UsuarioInterno,
+    alvo: { role: string; condominioId?: number | null },
+  ): void {
+    if (autenticado.role === 'ADMINISTRADOR') return;
+    if (autenticado.role !== 'SINDICO') {
+      throw new ForbiddenException('Acesso restrito ao gestor ou administrador.');
+    }
+    if (autenticado.condominioId == null || alvo.condominioId !== autenticado.condominioId) {
+      throw new ForbiddenException('Você só pode gerar tokens para usuários do seu condomínio.');
+    }
   }
 
   private usaStore(): boolean {

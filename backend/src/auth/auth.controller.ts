@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res, ServiceUnavailableException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
-import { LoginDto, RegistrarDto } from './dto/auth.dto.js';
+import { LoginDto, RedefinirSenhaDto, RegistrarDto } from './dto/auth.dto.js';
 import { COOKIE_SESSAO, lerCookieSessao, opcoesCookieSessao } from './sessao-cookie.js';
 import { DURACAO_SESSAO_MS, SessoesService } from './sessoes.service.js';
 
@@ -34,6 +34,13 @@ export class AuthController {
   @Post(['forgot-password', 'reset-password'])
   recuperarSenha() {
     throw new ServiceUnavailableException('Recuperação de senha indisponível. Procure a administração.');
+  }
+
+  // Fluxo sem e-mail: o gestor/administrador gera um token e o usuário o usa aqui.
+  @Post('redefinir-senha')
+  @HttpCode(HttpStatus.OK)
+  redefinirSenha(@Body() dto: RedefinirSenhaDto) {
+    return this.auth.redefinirSenha(dto);
   }
 
   private async iniciarSessao(usuarioId: number, req: Request, res: Response) {
