@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   BadgeCheck,
+  Copy,
+  KeyRound,
   Lock,
   Shield,
   ShieldCheck,
@@ -18,6 +20,7 @@ import {
   useUsuarios,
 } from '../hooks/useUsuarios';
 import { mensagemDeErro } from '../api/client';
+import { gerarTokenReset } from '../api/usuarios';
 import { roleColor, roleLabel } from '../helpers';
 import { pode } from '../rbac';
 import { Modal } from '../components/Modal';
@@ -70,10 +73,12 @@ function LinhaMorador({
   m,
   pedirConfirmacao,
   podePromover,
+  aoGerarToken,
 }: {
   m: Usuario;
   pedirConfirmacao: (pedido: PedidoConfirmacao) => void;
   podePromover: boolean;
+  aoGerarToken: (usuario: Usuario) => void;
 }) {
   const [novoCargo, setNovoCargo] = useState<Role>(
     m.role === 'CONDOMINO' ? 'PRESTADOR' : m.role,
@@ -170,6 +175,13 @@ function LinhaMorador({
             </button>
           )}
           <button
+            onClick={() => aoGerarToken(m)}
+            className="flex items-center gap-1.5 rounded-lg border border-brand-300 px-2.5 py-1.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
+            title="Gerar token de redefinição de senha"
+          >
+            <KeyRound className="h-3.5 w-3.5" /> Redefinir senha
+          </button>
+          <button
             onClick={apagar}
             className="flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-500 hover:text-white hover:border-red-500"
             title="Excluir conta"
@@ -199,6 +211,9 @@ export function Usuarios() {
     null,
   );
   const [confirmando, setConfirmando] = useState(false);
+  const [tokenInfo, setTokenInfo] = useState<{ nome: string; token: string } | null>(
+    null,
+  );
 
   // Só o Administrador gerencia usuários: cadastra, promove e rebaixa.
   const podeGerenciarUsuarios = usuario
@@ -250,6 +265,16 @@ export function Usuarios() {
         </Link>
       </div>
     );
+  }
+
+  async function gerarToken(u: Usuario) {
+    try {
+      const res = await gerarTokenReset(u.id);
+      setTokenInfo({ nome: u.nome, token: res.token });
+      toast.success('Token de redefinição gerado.');
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível gerar o token.'));
+    }
   }
 
   async function adicionar(e: React.FormEvent) {
@@ -335,6 +360,7 @@ export function Usuarios() {
                     key={u.id}
                     m={u}
                     podePromover={podePromover}
+                    aoGerarToken={(alvo) => void gerarToken(alvo)}
                     pedirConfirmacao={(pedido) => setConfirmacao(pedido)}
                   />
                 ))
@@ -476,6 +502,37 @@ export function Usuarios() {
             {criarUsuario.isPending ? 'Criando…' : 'Criar usuário'}
           </button>
         </form>
+      </Modal>
+
+      <Modal
+        open={tokenInfo !== null}
+        onClose={() => setTokenInfo(null)}
+        title="Token de redefinição"
+      >
+        {tokenInfo && (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Entregue este token a <strong>{tokenInfo.nome}</strong>. Ele
+              redefine a senha em “Esqueci minha senha” e expira em 1 hora.
+            </p>
+            <code className="block break-all rounded-lg bg-gray-50 p-3 text-xs text-gray-700">
+              {tokenInfo.token}
+            </code>
+            <button
+              className="btn-primary w-full"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(tokenInfo.token);
+                  toast.success('Token copiado.');
+                } catch {
+                  toast.error('Não foi possível copiar automaticamente.');
+                }
+              }}
+            >
+              <Copy className="h-4 w-4" /> Copiar token
+            </button>
+          </div>
+        )}
       </Modal>
     </div>
   );

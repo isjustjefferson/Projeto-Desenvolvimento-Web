@@ -3,6 +3,7 @@ import { del, get, patch, post } from './client';
 import {
   respostaOkSchema,
   respostaResumoSchema,
+  respostaTokenResetSchema,
   respostaUsuarioSchema,
   respostaUsuariosSchema,
 } from './schemas';
@@ -40,4 +41,15 @@ export async function alterarRole(id: number, role: Role): Promise<Usuario> {
 
 export async function excluir(id: number): Promise<void> {
   await del(`/usuarios/${id}`, respostaOkSchema);
+}
+
+export async function gerarTokenReset(
+  id: number,
+): Promise<{ token: string; expiraEm: string }> {
+  const res = await post(
+    `/usuarios/${id}/token-reset`,
+    undefined,
+    respostaTokenResetSchema,
+  );
+  return { token: res.token, expiraEm: res.expiraEm };
 }

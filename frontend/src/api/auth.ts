@@ -35,3 +35,10 @@ export async function excluirConta(): Promise<void> {
 export async function sair(): Promise<void> {
   await post('/auth/logout');
 }
+
+export async function redefinirSenha(
+  token: string,
+  novaSenha: string,
+): Promise<void> {
+  await post('/auth/redefinir-senha', { token, novaSenha }, respostaOkSchema);
+}

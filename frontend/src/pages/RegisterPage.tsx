@@ -25,14 +25,19 @@ export function RegisterPage() {
       return;
     }
     setEnviando(true);
-    const res = await registrar({ nome, email, unidade, senha });
+    const res = await registrar({
+      nome,
+      email,
+      unidade: unidade.trim() || undefined,
+      senha,
+    });
     setEnviando(false);
     if (!res.ok) {
       setErro(res.erro || 'Não foi possível criar a conta.');
       return;
     }
-    toast.success('Conta criada com sucesso! Bem-vindo.');
-    navigate('/', { replace: true });
+    toast.success('Conta criada! Agora solicite entrada em um condomínio.');
+    navigate('/entrar', { replace: true });
   };
 
   const inputProps = (value: string, set: (v: string) => void) => ({
@@ -43,7 +48,7 @@ export function RegisterPage() {
   return (
     <AuthShell
       titulo="Criar conta"
-      subtitulo="Cadastre-se como Condômino"
+      subtitulo="Cadastre-se e depois solicite entrada no seu condomínio"
     >
       <form onSubmit={enviar} className="space-y-4">
         {erro && (
@@ -88,7 +93,7 @@ export function RegisterPage() {
 
         <div>
           <label className="label" htmlFor="reg-unidade">
-            Unidade / Bloco
+            Unidade / Bloco (opcional)
           </label>
           <div className="relative">
             <Home className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -96,7 +101,6 @@ export function RegisterPage() {
               id="reg-unidade"
               className="input pl-9"
               placeholder="Ex.: Bloco A, Ap 204"
-              required
               {...inputProps(unidade, setUnidade)}
             />
           </div>
