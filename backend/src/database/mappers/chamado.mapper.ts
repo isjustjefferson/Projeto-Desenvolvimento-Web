@@ -17,6 +17,7 @@ export function mapChamadoToContrato(c: ChamadoEntity) {
 
   return {
     id: c.id,
+    condominioId: c.condominioId ?? null,
     titulo: c.titulo,
     descricao: c.descricao,
     categoria: c.categoria,

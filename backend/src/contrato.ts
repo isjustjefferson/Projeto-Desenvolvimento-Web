@@ -33,6 +33,7 @@ export interface UsuarioPublico {
   nome: string;
   email: string;
   role: Role;
+  condominioId?: number | null;
   localizacao?: string;
   unidade?: string;
   especialidade?: string;
@@ -40,6 +41,43 @@ export interface UsuarioPublico {
   ativo: boolean;
   foto?: string;
   criadoEm?: string;
+}
+
+export type StatusSolicitacao = 'PENDENTE' | 'APROVADA' | 'RECUSADA';
+
+export interface Condominio {
+  id: number;
+  nome: string;
+  codigoConvite: string;
+  ativo: boolean;
+  criadoEm: string;
+}
+
+export interface SolicitacaoEntrada {
+  id: number;
+  usuarioId: number;
+  condominioId: number;
+  status: StatusSolicitacao;
+  papelSolicitado?: Role | null;
+  papelAtribuido?: Role | null;
+  respondidoPorId?: number | null;
+  criadoEm: string;
+  respondidoEm?: string | null;
+  usuario?: { id: number; nome: string; email: string };
+  condominio?: { id: number; nome: string };
+}
+
+export type TipoEntrada = 'CONDOMINO' | 'PRESTADOR';
+
+export interface EntrarCondominioInput {
+  tipo: TipoEntrada;
+  codigoConvite?: string;
+  condominioId?: number;
+}
+
+export interface NovoCondominioInput {
+  nome: string;
+  codigoConvite?: string;
 }
 
 // Resumo exposto a qualquer usuário autenticado: suficiente para exibir nomes
@@ -178,6 +216,7 @@ export interface ResumoFinanceiro {
 
 export interface Chamado {
   id: number;
+  condominioId?: number | null;
   titulo: string;
   descricao: string;
   categoria: Categoria;

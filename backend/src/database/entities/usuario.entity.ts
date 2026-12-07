@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { CondominioEntity } from './condominio.entity.js';
 
 @Entity('usuarios')
 export class UsuarioEntity {
@@ -13,6 +14,13 @@ export class UsuarioEntity {
 
   @Column({ type: 'enum', enum: ['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR'], name: 'papel', nullable: false })
   papel!: 'CONDOMINO' | 'PRESTADOR' | 'SINDICO' | 'ADMINISTRADOR';
+
+  @Column({ type: 'integer', name: 'condominio_id', nullable: true })
+  condominioId!: number | null;
+
+  @ManyToOne(() => CondominioEntity, { nullable: true })
+  @JoinColumn({ name: 'condominio_id' })
+  condominio!: CondominioEntity | null;
 
   @Column({ type: 'varchar', length: 120, name: 'localizacao', nullable: true })
   localizacao!: string | null;

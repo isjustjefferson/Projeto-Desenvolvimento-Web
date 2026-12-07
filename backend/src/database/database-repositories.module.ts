@@ -10,6 +10,8 @@ import { DespesaEntity } from './entities/despesa.entity.js';
 import { AnexoDespesaEntity } from './entities/anexo-despesa.entity.js';
 import { OrcamentoEntity } from './entities/orcamento.entity.js';
 import { ChamadoCandidaturaEntity } from './entities/chamado-candidatura.entity.js';
+import { CondominioEntity } from './entities/condominio.entity.js';
+import { SolicitacaoEntradaEntity } from './entities/solicitacao-entrada.entity.js';
 
 const isTest = process.env.NODE_ENV === 'test' || !!process.env.VITEST;
 
@@ -62,11 +64,21 @@ const isTest = process.env.NODE_ENV === 'test' || !!process.env.VITEST;
       inject: isTest ? [] : [DataSource],
     },
     {
+      provide: 'CONDOMINIO_REPO',
+      useFactory: (ds?: DataSource) => (ds ? ds.getRepository(CondominioEntity) : ({} as any)),
+      inject: isTest ? [] : [DataSource],
+    },
+    {
+      provide: 'SOLICITACAO_ENTRADA_REPO',
+      useFactory: (ds?: DataSource) => (ds ? ds.getRepository(SolicitacaoEntradaEntity) : ({} as any)),
+      inject: isTest ? [] : [DataSource],
+    },
+    {
       provide: 'DATA_SOURCE',
       useFactory: (ds?: DataSource) => ds ?? ({} as any),
       inject: isTest ? [] : [DataSource],
     },
   ],
-  exports: ['USUARIO_REPO', 'LOCAL_REPO', 'CHAMADO_REPO', 'HISTORICO_REPO', 'TOKEN_RESET_REPO', 'DESPESA_REPO', 'ANEXO_DESPESA_REPO', 'ORCAMENTO_REPO', 'CHAMADO_CANDIDATURA_REPO', 'DATA_SOURCE'],
+  exports: ['USUARIO_REPO', 'LOCAL_REPO', 'CHAMADO_REPO', 'HISTORICO_REPO', 'TOKEN_RESET_REPO', 'DESPESA_REPO', 'ANEXO_DESPESA_REPO', 'ORCAMENTO_REPO', 'CHAMADO_CANDIDATURA_REPO', 'CONDOMINIO_REPO', 'SOLICITACAO_ENTRADA_REPO', 'DATA_SOURCE'],
 })
 export class DatabaseRepositoriesModule {}

@@ -1,4 +1,5 @@
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, type Relation } from 'typeorm';
+import { CondominioEntity } from './condominio.entity.js';
 import { LocalEntity } from './local.entity.js';
 import { UsuarioEntity } from './usuario.entity.js';
 import type { HistoricoEntity } from './historico.entity.js';
@@ -29,6 +30,13 @@ export class ChamadoEntity {
   @ManyToOne(() => LocalEntity)
   @JoinColumn({ name: 'local_id' })
   local!: LocalEntity;
+
+  @Column({ type: 'integer', name: 'condominio_id', nullable: false })
+  condominioId!: number;
+
+  @ManyToOne(() => CondominioEntity)
+  @JoinColumn({ name: 'condominio_id' })
+  condominio!: CondominioEntity;
 
   @Column({ type: 'integer', name: 'criado_por_id', nullable: false })
   criadoPorId!: number;

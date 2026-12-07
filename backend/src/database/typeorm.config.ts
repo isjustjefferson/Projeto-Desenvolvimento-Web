@@ -4,10 +4,12 @@ import { resolve } from 'node:path';
 import { AnexoDespesaEntity } from './entities/anexo-despesa.entity.js';
 import { ChamadoCandidaturaEntity } from './entities/chamado-candidatura.entity.js';
 import { ChamadoEntity } from './entities/chamado.entity.js';
+import { CondominioEntity } from './entities/condominio.entity.js';
 import { OrcamentoEntity } from './entities/orcamento.entity.js';
 import { DespesaEntity } from './entities/despesa.entity.js';
 import { HistoricoEntity } from './entities/historico.entity.js';
 import { LocalEntity } from './entities/local.entity.js';
+import { SolicitacaoEntradaEntity } from './entities/solicitacao-entrada.entity.js';
 import { TokenResetEntity } from './entities/token-reset.entity.js';
 import { UsuarioEntity } from './entities/usuario.entity.js';
 
@@ -69,6 +71,8 @@ function buildConnectionOptions(): TypeOrmModuleOptions {
     DespesaEntity,
     AnexoDespesaEntity,
     OrcamentoEntity,
+    CondominioEntity,
+    SolicitacaoEntradaEntity,
   ];
   const base: TypeOrmModuleOptions = {
     type: 'postgres',
