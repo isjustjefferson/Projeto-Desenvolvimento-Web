@@ -13,26 +13,30 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useDiretorio } from '../hooks/useUsuarios';
 import {
   useAlterarCargo,
   useCriarUsuario,
   useExcluirUsuario,
+  useImpactoDesvinculacao,
+  useDesvincularUsuario,
   useUsuarios,
 } from '../hooks/useUsuarios';
+import { useAtribuirChamado } from '../hooks/useChamados';
 import { mensagemDeErro } from '../api/client';
 import { gerarTokenReset } from '../api/usuarios';
-import { roleColor, roleLabel } from '../helpers';
+import { roleColor, roleLabel, statusColor, statusLabel } from '../helpers';
 import { pode } from '../rbac';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import type { Role, Usuario } from '../types';
+import type { Prioridade, Role, Usuario } from '../types';
 
 const roles: Role[] = ['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
 
-// Cargos que o admin pode atribuir a um condômino (o base "Condômino" é o padrão)
+// Cargos que o admin pode atribuir a um cond├┤mino (o base "Cond├┤mino" ├® o padr├úo)
 const cargosPromoviveis: Role[] = ['PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
 
-type TipoAcao = 'atribuir' | 'remover' | 'excluir';
+type TipoAcao = 'atribuir' | 'remover' | 'excluir' | 'desvincular';
 
 interface PedidoConfirmacao {
   tipo: TipoAcao;
@@ -57,13 +61,13 @@ function textoConfirmacao(p: PedidoConfirmacao): {
     case 'remover':
       return {
         titulo: 'Remover cargo',
-        mensagem: `Remover o cargo de ${p.alvo.nome}? O perfil voltará a ser "Condômino".`,
+        mensagem: `Remover o cargo de ${p.alvo.nome}? O perfil voltar├í a ser "Cond├┤mino".`,
         rotulo: 'Remover',
       };
     default:
       return {
         titulo: 'Excluir conta',
-        mensagem: `Excluir a conta de ${p.alvo.nome}? Esta ação não pode ser desfeita.`,
+        mensagem: `Excluir a conta de ${p.alvo.nome}? Esta a├º├úo n├úo pode ser desfeita.`,
         rotulo: 'Excluir',
       };
   }
@@ -73,11 +77,13 @@ function LinhaMorador({
   m,
   pedirConfirmacao,
   podePromover,
+  podeDesvincular,
   aoGerarToken,
 }: {
   m: Usuario;
   pedirConfirmacao: (pedido: PedidoConfirmacao) => void;
   podePromover: boolean;
+  podeDesvincular: boolean;
   aoGerarToken: (usuario: Usuario) => void;
 }) {
   const [novoCargo, setNovoCargo] = useState<Role>(
@@ -131,7 +137,7 @@ function LinhaMorador({
         )}
       </td>
       <td data-label="Detalhe" className="px-4 py-3 text-gray-500">
-        {m.unidade || m.setor || '—'}
+        {m.unidade || m.setor || 'ÔÇö'}
       </td>
       <td data-label="Status" className="px-4 py-3">
         <span
@@ -169,7 +175,7 @@ function LinhaMorador({
             <button
               onClick={remover}
               className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-semibold text-amber-600 transition hover:bg-amber-500 hover:text-white hover:border-amber-500"
-              title="Remover cargo (volta a Condômino)"
+              title="Remover cargo (volta a Cond├┤mino)"
             >
               <UserRoundPlus className="h-3.5 w-3.5 rotate-180" /> Remover cargo
             </button>
@@ -177,17 +183,28 @@ function LinhaMorador({
           <button
             onClick={() => aoGerarToken(m)}
             className="flex items-center gap-1.5 rounded-lg border border-brand-300 px-2.5 py-1.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
-            title="Gerar token de redefinição de senha"
+            title="Gerar token de redefini├º├úo de senha"
           >
             <KeyRound className="h-3.5 w-3.5" /> Redefinir senha
           </button>
-          <button
-            onClick={apagar}
-            className="flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-500 hover:text-white hover:border-red-500"
-            title="Excluir conta"
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Excluir
-          </button>
+          {podeDesvincular && m.condominioId && (
+            <button
+              onClick={() => pedirConfirmacao({ tipo: 'desvincular', alvo: m })}
+              className="flex items-center gap-1.5 rounded-lg border border-orange-300 px-2.5 py-1.5 text-xs font-semibold text-orange-600 transition hover:bg-orange-500 hover:text-white hover:border-orange-500"
+              title="Remover do condom?nio"
+            >
+              Remover do condom?nio
+            </button>
+          )}
+          {podePromover && (
+            <button
+              onClick={apagar}
+              className="flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-500 hover:text-white hover:border-red-500"
+              title="Excluir conta"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Excluir
+            </button>
+          )}
         </div>
       </td>
     </tr>
@@ -200,6 +217,10 @@ export function Usuarios() {
   const criarUsuario = useCriarUsuario();
   const alterarCargo = useAlterarCargo();
   const excluirUsuario = useExcluirUsuario();
+  const desvincularUsuario = useDesvincularUsuario();
+  const impactoDesvinculacao = useImpactoDesvinculacao();
+  const atribuirChamado = useAtribuirChamado();
+  const { prestadores } = useDiretorio();
   const [modal, setModal] = useState(false);
   const [nome, setNome] = useState('');
   const [senhaInicial, setSenhaInicial] = useState('');
@@ -214,16 +235,20 @@ export function Usuarios() {
   const [tokenInfo, setTokenInfo] = useState<{ nome: string; token: string } | null>(
     null,
   );
+  const [desvinculoPendente, setDesvinculoPendente] = useState<{ alvo: Usuario; chamados: { id: number; titulo: string; status: string }[] } | null>(null);
+  const [realocacao, setRealocacao] = useState<{ usuario: Usuario; chamados: { id: number; titulo: string; status: string }[] } | null>(null);
+  const [selecoesRealocacao, setSelecoesRealocacao] = useState<Record<number, { prestadorId?: number; prioridade: Prioridade }>>({});
 
-  // Só o Administrador gerencia usuários: cadastra, promove e rebaixa.
+  // S├│ o Administrador gerencia usu├írios: cadastra, promove e rebaixa.
   const podeGerenciarUsuarios = usuario
     ? pode(usuario.role, 'gerenciar_usuarios')
     : false;
   const podePromover = usuario ? pode(usuario.role, 'promover_usuarios') : false;
+  const podeDesvincular = usuario ? (pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')) : false;
   const lista = usuariosQuery.data ?? [];
 
-  // As mutations já invalidam a lista da página e o diretório: nenhum
-  // recarregar() manual depois da ação.
+  // As mutations j├í invalidam a lista da p├ígina e o diret├│rio: nenhum
+  // recarregar() manual depois da a├º├úo.
   async function executarConfirmacao() {
     if (!confirmacao) return;
     setConfirmando(true);
@@ -233,11 +258,28 @@ export function Usuarios() {
         await alterarCargo.mutateAsync({ id: alvo.id, role });
       } else if (tipo === 'remover') {
         await alterarCargo.mutateAsync({ id: alvo.id, role: 'CONDOMINO' });
+      } else if (tipo === 'desvincular') {
+        const impacto = await impactoDesvinculacao.mutateAsync(alvo.id);
+        if (impacto.chamadosAtivos > 0) {
+          setConfirmando(false);
+          setConfirmacao(null);
+          setDesvinculoPendente({ alvo, chamados: impacto.chamados });
+          return;
+        }
+        const res = await desvincularUsuario.mutateAsync({ id: alvo.id, forcar: false });
+        setConfirmando(false);
+        setConfirmacao(null);
+        toast.success(`${alvo.nome} foi removido do condom?nio.`);
+        if (res.chamadosReabertos > 0) {
+          setSelecoesRealocacao(Object.fromEntries(res.chamados.map((c) => [c.id, { prioridade: 'MEDIA' as Prioridade }])));
+          setRealocacao({ usuario: alvo, chamados: res.chamados });
+        }
+        return;
       } else {
         await excluirUsuario.mutateAsync(alvo.id);
       }
     } catch (err) {
-      toast.error(mensagemDeErro(err, 'Operação não concluída.'));
+      toast.error(mensagemDeErro(err, 'Opera├º├úo n├úo conclu├¡da.'));
       setConfirmando(false);
       return;
     }
@@ -245,14 +287,50 @@ export function Usuarios() {
     setConfirmando(false);
     setConfirmacao(null);
     if (tipo === 'atribuir' && role) {
-      toast.success(`${alvo.nome} agora é ${roleLabel[role]}.`);
+      toast.success(`${alvo.nome} agora ├® ${roleLabel[role]}.`);
     } else if (tipo === 'remover') {
       toast.success(`Cargo removido de ${alvo.nome}.`);
     } else {
-      toast.success(`Conta de ${alvo.nome} excluída.`);
+      toast.success(`Conta de ${alvo.nome} exclu├¡da.`);
     }
   }
 
+
+  async function confirmarDesvinculoForcado() {
+    if (!desvinculoPendente) return;
+    setConfirmando(true);
+    try {
+      const res = await desvincularUsuario.mutateAsync({ id: desvinculoPendente.alvo.id, forcar: true });
+      toast.success(`${desvinculoPendente.alvo.nome} foi removido do condom?nio.`);
+      const alvo = desvinculoPendente.alvo;
+      const chamados = res.chamados.length ? res.chamados : desvinculoPendente.chamados;
+      setDesvinculoPendente(null);
+      if (chamados.length > 0) {
+        setSelecoesRealocacao(Object.fromEntries(chamados.map((c) => [c.id, { prioridade: 'MEDIA' as Prioridade }])));
+        setRealocacao({ usuario: alvo, chamados });
+      }
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'N?o foi poss?vel desvincular o usu?rio.'));
+    } finally {
+      setConfirmando(false);
+    }
+  }
+
+  async function realocarChamado(chamadoId: number) {
+    const sel = selecoesRealocacao[chamadoId];
+    if (!sel?.prestadorId) { toast.error('Selecione um prestador.'); return; }
+    try {
+      await atribuirChamado.mutateAsync({ chamadoId, prestadorId: sel.prestadorId, prioridade: sel.prioridade });
+      toast.success(`Chamado #${chamadoId} atribu?do.`);
+      setRealocacao((atual) => {
+        if (!atual) return atual;
+        const restantes = atual.chamados.filter((c) => c.id !== chamadoId);
+        return restantes.length ? { ...atual, chamados: restantes } : null;
+      });
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'N?o foi poss?vel atribuir o chamado.'));
+    }
+  }
   if (!podeGerenciarUsuarios) {
     return (
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
@@ -261,7 +339,7 @@ export function Usuarios() {
           Acesso restrito ao perfil Administrador.
         </p>
         <Link to="/" className="btn-secondary">
-          Voltar ao início
+          Voltar ao in├¡cio
         </Link>
       </div>
     );
@@ -271,9 +349,9 @@ export function Usuarios() {
     try {
       const res = await gerarTokenReset(u.id);
       setTokenInfo({ nome: u.nome, token: res.token });
-      toast.success('Token de redefinição gerado.');
+      toast.success('Token de redefini├º├úo gerado.');
     } catch (err) {
-      toast.error(mensagemDeErro(err, 'Não foi possível gerar o token.'));
+      toast.error(mensagemDeErro(err, 'N├úo foi poss├¡vel gerar o token.'));
     }
   }
 
@@ -281,7 +359,7 @@ export function Usuarios() {
     e.preventDefault();
     if (!nome.trim()) return;
     if (new TextEncoder().encode(senhaInicial).length > 72) {
-      setErroCriar('A senha inicial deve ter no máximo 72 bytes.');
+      setErroCriar('A senha inicial deve ter no m├íximo 72 bytes.');
       return;
     }
     setErroCriar('');
@@ -297,7 +375,7 @@ export function Usuarios() {
         setor,
       });
     } catch (err) {
-      setErroCriar(mensagemDeErro(err, 'Não foi possível criar o usuário.'));
+      setErroCriar(mensagemDeErro(err, 'N├úo foi poss├¡vel criar o usu├írio.'));
       return;
     }
 
@@ -315,14 +393,14 @@ export function Usuarios() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
-            <Shield className="h-6 w-6 text-brand-600" /> Usuários e Perfis
+            <Shield className="h-6 w-6 text-brand-600" /> Usu├írios e Perfis
           </h1>
           <p className="text-sm text-gray-500">
-            Gestão de perfis e permissões de acesso (RBAC).
+            Gest├úo de perfis e permiss├Áes de acesso (RBAC).
           </p>
         </div>
         <button onClick={() => setModal(true)} className="btn-primary">
-          <UserRoundPlus className="h-4 w-4" /> Novo usuário
+          <UserRoundPlus className="h-4 w-4" /> Novo usu├írio
         </button>
       </div>
 
@@ -330,7 +408,7 @@ export function Usuarios() {
         <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
           {mensagemDeErro(
             usuariosQuery.error,
-            'Não foi possível carregar os usuários.',
+            'N├úo foi poss├¡vel carregar os usu├írios.',
           )}
         </div>
       )}
@@ -340,18 +418,18 @@ export function Usuarios() {
           <table className="tabela-responsiva w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
-                <th className="px-4 py-3 font-semibold">Usuário</th>
+                <th className="px-4 py-3 font-semibold">Usu├írio</th>
                 <th className="px-4 py-3 font-semibold">Perfil</th>
                 <th className="px-4 py-3 font-semibold">Detalhe</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Ações</th>
+                <th className="px-4 py-3 font-semibold">A├º├Áes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {usuariosQuery.isPending ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                    Carregando usuários…
+                    Carregando usu├íriosÔÇª
                   </td>
                 </tr>
               ) : (
@@ -360,6 +438,7 @@ export function Usuarios() {
                     key={u.id}
                     m={u}
                     podePromover={podePromover}
+                    podeDesvincular={podeDesvincular && u.id !== usuario?.id && (usuario?.role === 'ADMINISTRADOR' || (u.role !== 'SINDICO' && u.role !== 'ADMINISTRADOR'))}
                     aoGerarToken={(alvo) => void gerarToken(alvo)}
                     pedirConfirmacao={(pedido) => setConfirmacao(pedido)}
                   />
@@ -368,7 +447,7 @@ export function Usuarios() {
               {!usuariosQuery.isPending && lista.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                    Nenhum usuário cadastrado.
+                    Nenhum usu├írio cadastrado.
                   </td>
                 </tr>
               )}
@@ -379,31 +458,31 @@ export function Usuarios() {
 
       <div className="card">
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-gray-800">
-          <Users className="h-4 w-4" /> Resumo de permissões
+          <Users className="h-4 w-4" /> Resumo de permiss├Áes
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Condômino</strong>
+            <strong className="text-gray-700">Cond├┤mino</strong>
             <p className="text-xs text-gray-500">
-              Cria chamados (sem prioridade) e acompanha os próprios chamados.
+              Cria chamados (sem prioridade) e acompanha os pr├│prios chamados.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Prestador de Serviços</strong>
+            <strong className="text-gray-700">Prestador de Servi├ºos</strong>
             <p className="text-xs text-gray-500">
-              Vê todos os chamados em aberto (com filtro opcional pela especialidade), candidata-se e executa os serviços atribuídos.
+              V├¬ todos os chamados em aberto (com filtro opcional pela especialidade), candidata-se e executa os servi├ºos atribu├¡dos.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Síndico</strong>
+            <strong className="text-gray-700">S├¡ndico</strong>
             <p className="text-xs text-gray-500">
-              Faz triagem, aprova chamados, seleciona prestadores, acompanha despesas e vê o dashboard e os relatórios.
+              Faz triagem, aprova chamados, seleciona prestadores, acompanha despesas e v├¬ o dashboard e os relat├│rios.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Administrador</strong>
             <p className="text-xs text-gray-500">
-              Tudo o que o síndico faz e, só ele, cadastra, promove e rebaixa usuários.
+              Tudo o que o s├¡ndico faz e, s├│ ele, cadastra, promove e rebaixa usu├írios.
             </p>
           </div>
         </div>
@@ -423,13 +502,62 @@ export function Usuarios() {
         />
       )}
 
-      <Modal
+            <Modal open={desvinculoPendente !== null} onClose={() => { if (!confirmando) setDesvinculoPendente(null); }} title="Chamados ativos do prestador">
+        {desvinculoPendente && (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600"><strong>{desvinculoPendente.alvo.nome}</strong> possui {desvinculoPendente.chamados.length} chamado(s) ativo(s). Ao confirmar, os chamados ser?o reabertos para triagem (sem prestador) e voc? poder? realoc?-los.</p>
+            <ul className="space-y-2">
+              {desvinculoPendente.chamados.map((c) => (
+                <li key={c.id} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                  <span className="text-gray-700">#{c.id} ? {c.titulo}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[c.status as keyof typeof statusColor] ?? 'bg-gray-500 text-white'}`}>{statusLabel[c.status as keyof typeof statusLabel] ?? c.status}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex justify-end gap-2">
+              <button className="btn-secondary" disabled={confirmando} onClick={() => setDesvinculoPendente(null)}>Cancelar</button>
+              <button className="btn-primary" disabled={confirmando} onClick={() => void confirmarDesvinculoForcado()}>{confirmando ? 'Desvinculando...' : 'Desvincular e reabrir chamados'}</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={realocacao !== null} onClose={() => setRealocacao(null)} title="Realocar chamados reabertos">
+        {realocacao && (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">Os chamados abaixo ficaram <strong>revisados sem prestador</strong>. Voc? pode atribuir um novo prestador agora ou deixar para depois.</p>
+            <div className="space-y-3">
+              {realocacao.chamados.map((c) => (
+                <div key={c.id} className="rounded-lg border border-gray-200 p-3">
+                  <div className="mb-2 text-sm font-medium text-gray-800">#{c.id} ? {c.titulo}</div>
+                  <div className="flex flex-wrap gap-2">
+                    <select className="input min-w-[180px] flex-1" value={selecoesRealocacao[c.id]?.prestadorId ?? ''} onChange={(e) => setSelecoesRealocacao((st) => ({ ...st, [c.id]: { prioridade: st[c.id]?.prioridade ?? 'MEDIA', prestadorId: e.target.value ? Number(e.target.value) : undefined } }))}>
+                      <option value="">Selecione o prestador...</option>
+                      {prestadores.filter((p) => p.id !== realocacao.usuario.id).map((p) => (<option key={p.id} value={p.id}>{p.nome}{p.especialidade ? ` (${p.especialidade})` : ''}</option>))}
+                    </select>
+                    <select className="input w-36" value={selecoesRealocacao[c.id]?.prioridade ?? 'MEDIA'} onChange={(e) => setSelecoesRealocacao((st) => ({ ...st, [c.id]: { ...st[c.id], prioridade: e.target.value as Prioridade } }))}>
+                      <option value="BAIXA">Baixa</option>
+                      <option value="MEDIA">M?dia</option>
+                      <option value="ALTA">Alta</option>
+                      <option value="CRITICA">Cr?tica</option>
+                    </select>
+                    <button className="btn-primary" disabled={atribuirChamado.isPending} onClick={() => void realocarChamado(c.id)}>Atribuir</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end"><button className="btn-secondary" onClick={() => setRealocacao(null)}>Concluir depois</button></div>
+          </div>
+        )}
+      </Modal>
+
+<Modal
         open={modal}
         onClose={() => {
           setSenhaInicial('');
           setModal(false);
         }}
-        title="Novo usuário"
+        title="Novo usu├írio"
       >
         <form onSubmit={adicionar} className="space-y-4">
           <div>
@@ -461,7 +589,7 @@ export function Usuarios() {
                 className="input"
                 value={especialidade}
                 onChange={(e) => setEspecialidade(e.target.value)}
-                placeholder="Ex: Elétrica"
+                placeholder="Ex: El├®trica"
               />
             </div>
           ) : (
@@ -471,7 +599,7 @@ export function Usuarios() {
                 className="input"
                 value={setor}
                 onChange={(e) => setSetor(e.target.value)}
-                placeholder="Ex: Administração"
+                placeholder="Ex: Administra├º├úo"
               />
             </div>
           )}
@@ -499,7 +627,7 @@ export function Usuarios() {
             className="btn-primary w-full"
             disabled={criarUsuario.isPending}
           >
-            {criarUsuario.isPending ? 'Criando…' : 'Criar usuário'}
+            {criarUsuario.isPending ? 'CriandoÔÇª' : 'Criar usu├írio'}
           </button>
         </form>
       </Modal>
@@ -507,13 +635,13 @@ export function Usuarios() {
       <Modal
         open={tokenInfo !== null}
         onClose={() => setTokenInfo(null)}
-        title="Token de redefinição"
+        title="Token de redefini├º├úo"
       >
         {tokenInfo && (
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
               Entregue este token a <strong>{tokenInfo.nome}</strong>. Ele
-              redefine a senha em “Esqueci minha senha” e expira em 1 hora.
+              redefine a senha em ÔÇ£Esqueci minha senhaÔÇØ e expira em 1 hora.
             </p>
             <code className="block break-all rounded-lg bg-gray-50 p-3 text-xs text-gray-700">
               {tokenInfo.token}
@@ -525,7 +653,7 @@ export function Usuarios() {
                   await navigator.clipboard.writeText(tokenInfo.token);
                   toast.success('Token copiado.');
                 } catch {
-                  toast.error('Não foi possível copiar automaticamente.');
+                  toast.error('N├úo foi poss├¡vel copiar automaticamente.');
                 }
               }}
             >

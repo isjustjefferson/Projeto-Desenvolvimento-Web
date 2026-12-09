@@ -6,14 +6,17 @@ import {
   useCriarCondominio,
   useDefinirGestor,
 } from '../hooks/useCondominios';
-import { useDiretorio } from '../hooks/useUsuarios';
+import { useDiretorio, useDesvincularUsuario, useUsuarios } from '../hooks/useUsuarios';
 import { mensagemDeErro } from '../api/client';
 
 export function CondominiosPage() {
   const condominios = useCondominios();
   const criar = useCriarCondominio();
   const definirGestor = useDefinirGestor();
-  const { usuarios } = useDiretorio();
+  const { usuarios: usuariosResumo } = useDiretorio();
+  const usuariosQuery = useUsuarios();
+  const usuarios = usuariosQuery.data ?? usuariosResumo;
+  const desvincular = useDesvincularUsuario();
 
   const [nome, setNome] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -185,15 +188,39 @@ export function CondominiosPage() {
                   </button>
                 </div>
               ) : (
-                <button
-                  className="btn-secondary"
-                  onClick={() => {
-                    setGestorDe(c.id);
-                    setGestorId(undefined);
-                  }}
-                >
-                  <UserCog className="h-4 w-4" /> Definir/trocar gestor
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="text-sm text-gray-600">
+                    Gestor atual: <strong>{usuarios.find((u) => u.role === 'SINDICO' && (u as any).condominioId === c.id)?.nome ?? 'Nenhum'}</strong>
+                  </div>
+                  <button
+                    className="btn-secondary"
+                    onClick={() => {
+                      setGestorDe(c.id);
+                      setGestorId(undefined);
+                    }}
+                  >
+                    <UserCog className="h-4 w-4" /> Definir/trocar gestor
+                  </button>
+                  {usuarios.find((u) => u.role === 'SINDICO' && (u as any).condominioId === c.id) && (
+                    <button
+                      className="btn-secondary"
+                      disabled={desvincular.isPending}
+                      onClick={async () => {
+                        const gestor = usuarios.find((u) => u.role === 'SINDICO' && (u as any).condominioId === c.id);
+                        if (!gestor) return;
+                        if (!window.confirm(`Remover ${gestor.nome} como gestor deste condom?nio?`)) return;
+                        try {
+                          await desvincular.mutateAsync({ id: gestor.id, forcar: false });
+                          toast.success('Gestor removido do condom?nio.');
+                        } catch (err) {
+                          toast.error(mensagemDeErro(err, 'N?o foi poss?vel remover o gestor.'));
+                        }
+                      }}
+                    >
+                      Remover gestor
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           ))
