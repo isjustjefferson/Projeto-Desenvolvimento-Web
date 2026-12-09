@@ -506,7 +506,7 @@ export function Usuarios() {
             <Modal open={desvinculoPendente !== null} onClose={() => { if (!confirmando) setDesvinculoPendente(null); }} title="Chamados ativos do prestador">
         {desvinculoPendente && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600"><strong>{desvinculoPendente.alvo.nome}</strong> possui {desvinculoPendente.chamados.length} chamado(s) ativo(s). Ao confirmar, os chamados ser?o reabertos para triagem (sem prestador) e voc? poder? realoc?-los.</p>
+            <p className="text-sm text-gray-600"><strong>{desvinculoPendente.alvo.nome}</strong> possui {desvinculoPendente.chamados.length} chamado(s) ativo(s). Ao confirmar, os chamados serão reabertos para triagem (sem prestador) e você poderá realocá-los.</p>
             <ul className="space-y-2">
               {desvinculoPendente.chamados.map((c) => (
                 <li key={c.id} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm">
@@ -526,7 +526,7 @@ export function Usuarios() {
       <Modal open={realocacao !== null} onClose={() => setRealocacao(null)} title="Realocar chamados reabertos">
         {realocacao && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">Os chamados abaixo ficaram <strong>revisados sem prestador</strong>. Voc? pode atribuir um novo prestador agora ou deixar para depois.</p>
+            <p className="text-sm text-gray-600">Os chamados abaixo ficaram <strong>revisados sem prestador</strong>. Você pode atribuir um novo prestador agora ou deixar para depois.</p>
             <div className="space-y-3">
               {realocacao.chamados.map((c) => (
                 <div key={c.id} className="rounded-lg border border-gray-200 p-3">
