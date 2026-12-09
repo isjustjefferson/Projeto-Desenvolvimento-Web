@@ -98,7 +98,7 @@ export function Layout() {
       to: '/usuarios',
       label: 'Usuários',
       icon: Users,
-      visivel: pode(usuario.role, 'gerenciar_usuarios'),
+      visivel: pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio'),
       end: false,
     },
     {

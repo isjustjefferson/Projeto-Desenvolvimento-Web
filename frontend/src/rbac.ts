@@ -14,7 +14,7 @@ export const statusVisiveisPorRole: Record<Role, Status[]> = {
 export const acoesPorRole: Record<Role, string[]> = {
   CONDOMINO: ['criar', 'visualizar_proprios'],
   PRESTADOR: ['iniciar', 'concluir', 'candidatar', 'responder_atribuicao', 'visualizar_atribuidos_disponiveis'],
-  SINDICO: ['criar', 'triar', 'aprovar', 'iniciar', 'dashboard', 'relatorios'],
+  SINDICO: ['criar', 'triar', 'aprovar', 'iniciar', 'dashboard', 'relatorios', 'gerenciar_vinculos_condominio'],
   ADMINISTRADOR: ['tudo'],
 };
 
