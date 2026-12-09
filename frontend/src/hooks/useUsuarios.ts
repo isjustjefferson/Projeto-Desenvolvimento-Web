@@ -85,3 +85,18 @@ export function useExcluirUsuario() {
     onSuccess: () => invalidarUsuarios(queryClient),
   });
 }
+
+
+export function useDesvincularUsuario() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; forcar?: boolean }) => usuariosApi.desvincular(v.id, !!v.forcar),
+    onSuccess: () => invalidarUsuarios(queryClient),
+  });
+}
+
+export function useImpactoDesvinculacao() {
+  return useMutation({
+    mutationFn: (id: number) => usuariosApi.impactoDesvinculacao(id),
+  });
+}

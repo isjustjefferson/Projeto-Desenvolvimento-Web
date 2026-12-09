@@ -1,6 +1,8 @@
 import type { Role, Usuario, UsuarioResumo } from '../types';
 import { del, get, patch, post } from './client';
 import {
+  respostaDesvinculacaoSchema,
+  respostaImpactoDesvinculacaoSchema,
   respostaOkSchema,
   respostaResumoSchema,
   respostaTokenResetSchema,
@@ -52,4 +54,15 @@ export async function gerarTokenReset(
     respostaTokenResetSchema,
   );
   return { token: res.token, expiraEm: res.expiraEm };
+}
+
+
+export async function impactoDesvinculacao(id: number) {
+  const res = await get(`/usuarios/${id}/desvinculacao-impacto`, respostaImpactoDesvinculacaoSchema);
+  return res;
+}
+
+export async function desvincular(id: number, forcar = false): Promise<{ usuario: Usuario; chamadosReabertos: number; chamados: { id: number; titulo: string; status: string }[] }> {
+  const res = await post(`/usuarios/${id}/desvincular`, { forcar }, respostaDesvinculacaoSchema);
+  return { usuario: res.usuario, chamadosReabertos: res.chamadosReabertos, chamados: res.chamados };
 }

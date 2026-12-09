@@ -387,3 +387,24 @@ export const respostaTokenResetSchema = z.object({
   token: z.string(),
   expiraEm: z.string(),
 });
+
+
+export const impactoChamadoSchema = z.object({
+  id: z.number(),
+  titulo: z.string(),
+  status: z.string(),
+});
+
+export const respostaImpactoDesvinculacaoSchema = z.object({
+  ok: okLiteral,
+  usuario: usuarioSchema,
+  chamadosAtivos: z.number(),
+  chamados: z.array(impactoChamadoSchema),
+});
+
+export const respostaDesvinculacaoSchema = z.object({
+  ok: okLiteral,
+  usuario: usuarioSchema,
+  chamadosReabertos: z.number(),
+  chamados: z.array(impactoChamadoSchema),
+});

@@ -332,3 +332,13 @@ export function useRejeitarDespesa() {
     },
   });
 }
+
+
+export function useAtribuirChamado() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { chamadoId: number; prestadorId: number; prioridade?: Prioridade }) =>
+      chamadosApi.atribuir(v.chamadoId, v.prestadorId, v.prioridade),
+    onSuccess: (chamado) => aplicarRetorno(queryClient, chamado),
+  });
+}
