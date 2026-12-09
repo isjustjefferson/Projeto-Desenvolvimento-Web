@@ -104,10 +104,21 @@ export function EntrarPage() {
             Sua solicitação para <strong>{solicitacao.condominio?.nome ?? 'o condomínio'}</strong>{' '}
             está pendente de aprovação.
             <button
-              className="ml-1 font-semibold underline"
-              onClick={() => void minha.refetch()}
+              className="ml-1 font-semibold underline disabled:opacity-50"
+              disabled={minha.isRefetching}
+              onClick={async () => {
+                const res = await minha.refetch();
+                if (res.data?.status === 'APROVADA') {
+                  await recarregar();
+                  toast.success('Solicitação aprovada!');
+                } else if (res.data?.status === 'RECUSADA') {
+                  toast.info('Sua solicitação foi recusada.');
+                } else {
+                  toast.info('Solicitação ainda pendente de aprovação.');
+                }
+              }}
             >
-              Verificar status
+              {minha.isRefetching ? 'Verificando…' : 'Verificar status'}
             </button>
           </div>
         </div>
