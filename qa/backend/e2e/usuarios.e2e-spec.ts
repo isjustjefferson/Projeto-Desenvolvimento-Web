@@ -18,15 +18,19 @@ describe("Usuários (admin) (e2e)", () => {
     await request(app.getHttpServer()).get("/api/usuarios").expect(401);
   });
 
-  it("GET /usuarios para não-admin retorna 403", async () => {
+  it("GET /usuarios para condômino retorna 403 e síndico lista o próprio condomínio", async () => {
     await request(app.getHttpServer())
       .get("/api/usuarios")
       .set('Cookie', await cookieDeUsuario(app, 1))
       .expect(403);
-    await request(app.getHttpServer())
+    const res = await request(app.getHttpServer())
       .get("/api/usuarios")
       .set('Cookie', await cookieDeUsuario(app, 5))
-      .expect(403);
+      .expect(200);
+    expect(res.body.usuarios.length).toBeGreaterThan(0);
+    expect(
+      res.body.usuarios.every((u: { condominioId: number | null }) => u.condominioId === 1),
+    ).toBe(true);
   });
 
   it("GET /usuarios para admin lista usuários sem senha", async () => {
@@ -48,7 +52,7 @@ describe("Usuários (admin) (e2e)", () => {
       .get("/api/usuarios/resumo")
       .set('Cookie', await cookieDeUsuario(app, 1))
       .expect(200);
-    expect(res.body.usuarios).toHaveLength(10);
+    expect(res.body.usuarios).toHaveLength(9);
     expect(res.body.usuarios[0]).not.toHaveProperty("email");
     expect(res.body.usuarios[0]).not.toHaveProperty("senha");
     expect(res.body.usuarios[0]).not.toHaveProperty("setor");
@@ -57,6 +61,10 @@ describe("Usuários (admin) (e2e)", () => {
       nome: "Ana Souza",
       role: "CONDOMINO",
     });
+    // Não-admin só enxerga membros do próprio condomínio (administrador global excluído).
+    expect(
+      res.body.usuarios.every((u: { condominioId: number | null }) => u.condominioId === 1),
+    ).toBe(true);
   });
 
   it("POST cria PRESTADOR com especialidade e a senha inicial informada", async () => {

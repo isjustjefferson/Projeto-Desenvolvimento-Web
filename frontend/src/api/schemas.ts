@@ -231,6 +231,7 @@ export const usuarioResumoSchema = z.object({
   nome: z.string(),
   role: roleSchema,
   especialidade: z.string().nullish(),
+  condominioId: z.number().nullish(),
 });
 
 const okLiteral = z.literal(true);

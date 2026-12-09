@@ -87,6 +87,7 @@ export interface UsuarioResumo {
   nome: string;
   role: Role;
   especialidade?: string;
+  condominioId?: number | null;
 }
 
 export interface Solucao {

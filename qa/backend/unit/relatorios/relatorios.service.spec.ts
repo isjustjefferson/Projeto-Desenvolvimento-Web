@@ -118,6 +118,7 @@ describe('RelatoriosService', () => {
       leftJoinAndSelect: vi.fn().mockReturnThis(),
       leftJoin: vi.fn().mockReturnThis(),
       addSelect: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
       getMany: vi.fn().mockResolvedValue([{
         id: 99,
         chamadoId: 100,

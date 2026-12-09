@@ -29,11 +29,12 @@ export class UsuariosController {
     return this.usuarios.listar(autenticado);
   }
 
-  // Qualquer usuário autenticado pode ver o resumo (nomes/prestadores).
+  // Qualquer usuário autenticado pode ver o resumo (nomes/prestadores),
+  // restrito aos membros do próprio condomínio (exceto administrador).
   @Get('resumo')
   @Roles('CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR')
-  listarResumo() {
-    return this.usuarios.listarResumo();
+  listarResumo(@UsuarioAtual() autenticado: UsuarioInterno) {
+    return this.usuarios.listarResumo(autenticado);
   }
 
   @Post()

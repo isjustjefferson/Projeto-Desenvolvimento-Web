@@ -42,14 +42,19 @@ export function useDiretorio(): Diretorio {
   });
 
   return useMemo(() => {
-    const usuarios = data ?? [];
+    const todos = data ?? [];
+    const visiveis = !usuario
+      ? todos
+      : usuario.role === 'ADMINISTRADOR'
+        ? todos
+        : todos.filter((u) => u.condominioId === usuario.condominioId);
     return {
-      usuarios,
-      prestadores: usuarios.filter((u) => u.role === 'PRESTADOR'),
+      usuarios: visiveis,
+      prestadores: visiveis.filter((u) => u.role === 'PRESTADOR'),
       nomeUsuario: (id: number | null | undefined) =>
-        id ? usuarios.find((u) => u.id === id)?.nome || '—' : '—',
+        id ? visiveis.find((u) => u.id === id)?.nome || '—' : '—',
     };
-  }, [data]);
+  }, [data, usuario]);
 }
 
 // O prefixo 'usuarios' cobre a lista da página E o resumo do diretório: uma

@@ -48,19 +48,35 @@ export class UsuariosService {
     return { ok: true, usuarios: usuarios.map(mapUsuarioToContrato) };
   }
 
-  async listarResumo(): Promise<{ ok: true; usuarios: UsuarioResumo[] }> {
+  async listarResumo(
+    autenticado: UsuarioInterno,
+  ): Promise<{ ok: true; usuarios: UsuarioResumo[] }> {
+    const escopar = autenticado.role !== 'ADMINISTRADOR';
     if (this.usaStore()) {
+      let usuarios = this.store.getUsuariosPublicos();
+      if (escopar) {
+        usuarios = usuarios.filter(
+          (u) => u.condominioId === autenticado.condominioId,
+        );
+      }
       return {
         ok: true,
-        usuarios: this.store.getUsuariosPublicos().map((usuario) => ({
+        usuarios: usuarios.map((usuario) => ({
           id: usuario.id,
           nome: usuario.nome,
           role: usuario.role,
           especialidade: usuario.especialidade,
+          condominioId: usuario.condominioId ?? null,
         })),
       };
     }
-    const usuarios = await this.usuarioRepo.find({ order: { id: 'ASC' } });
+    const where = escopar
+      ? ({ condominioId: autenticado.condominioId ?? -1 } as any)
+      : {};
+    const usuarios = await this.usuarioRepo.find({
+      where,
+      order: { id: 'ASC' },
+    });
     return {
       ok: true,
       usuarios: usuarios.map((u) => ({
@@ -68,6 +84,7 @@ export class UsuariosService {
         nome: u.nome,
         role: u.papel,
         especialidade: u.especialidade ?? undefined,
+        condominioId: u.condominioId ?? null,
       })),
     };
   }

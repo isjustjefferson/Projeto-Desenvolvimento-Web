@@ -121,6 +121,7 @@ function baseHistorico(
 export const chamadosSeed: Chamado[] = [
   {
     id: 1,
+    condominioId: 1,
     titulo: 'Tomada sem energia',
     descricao:
       'A tomada da sala de estar do ap 204 não funciona. Já testei outros aparelhos e nenhum funciona.',
@@ -145,6 +146,7 @@ export const chamadosSeed: Chamado[] = [
   },
   {
     id: 2,
+    condominioId: 1,
     titulo: 'Vazamento no banheiro',
     descricao:
       'Há um vazamento constante embaixo da pia do banheiro do ap 102.',
@@ -164,6 +166,7 @@ export const chamadosSeed: Chamado[] = [
   },
   {
     id: 3,
+    condominioId: 1,
     titulo: 'Ar-condicionado sem gelar',
     descricao:
       'O ar-condicionado do corredor do 2º andar liga mas não está gelando.',
@@ -179,6 +182,7 @@ export const chamadosSeed: Chamado[] = [
   },
   {
     id: 4,
+    condominioId: 1,
     titulo: 'Cadeira quebrada',
     descricao:
       'Uma cadeira da recepção quebrou o encosto e precisa de conserto ou substituição.',
@@ -197,6 +201,7 @@ export const chamadosSeed: Chamado[] = [
   },
   {
     id: 5,
+    condominioId: 1,
     titulo: 'Infiltração no teto',
     descricao:
       'Mancha de infiltração crescendo no teto do corredor do 1º andar.',
