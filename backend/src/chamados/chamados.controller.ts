@@ -16,6 +16,7 @@ import type { UsuarioInterno } from '../dados/seed.js';
 import { ChamadosService } from './chamados.service.js';
 import {
   AprovarChamadoDto,
+  AtribuirChamadoDto,
   ConcluirChamadoDto,
   CriarChamadoDto,
   FiltrosChamadosDto,
@@ -123,6 +124,16 @@ export class ChamadosController {
     @UsuarioAtual() usuario: UsuarioInterno,
   ) {
     return this.chamados.aprovarCandidatura(id, prestadorId, usuario);
+  }
+
+  @Post(':id/atribuir')
+  @Roles('SINDICO', 'ADMINISTRADOR')
+  atribuir(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AtribuirChamadoDto,
+    @UsuarioAtual() usuario: UsuarioInterno,
+  ) {
+    return this.chamados.atribuir(id, usuario, dto);
   }
 
   @Post(':id/resposta-atribuicao')
