@@ -139,7 +139,7 @@ export default function App() {
         <Route
           path="usuarios"
           element={
-            <RequireRoles roles={['ADMINISTRADOR']}>
+            <RequireRoles roles={['SINDICO', 'ADMINISTRADOR']}>
               <Usuarios />
             </RequireRoles>
           }
