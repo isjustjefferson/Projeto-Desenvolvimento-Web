@@ -24,8 +24,9 @@ export class UsuariosController {
   constructor(private readonly usuarios: UsuariosService) {}
 
   @Get()
-  listar() {
-    return this.usuarios.listar();
+  @Roles('ADMINISTRADOR', 'SINDICO')
+  listar(@UsuarioAtual() autenticado: UsuarioInterno) {
+    return this.usuarios.listar(autenticado);
   }
 
   // Qualquer usuário autenticado pode ver o resumo (nomes/prestadores).

@@ -33,7 +33,7 @@ import type { Prioridade, Role, Usuario } from '../types';
 
 const roles: Role[] = ['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
 
-// Cargos que o admin pode atribuir a um cond├┤mino (o base "Cond├┤mino" ├® o padr├úo)
+// Cargos que o admin pode atribuir a um condÔö£Ôöñmino (o base "CondÔö£Ôöñmino" Ôö£┬« o padrÔö£├║o)
 const cargosPromoviveis: Role[] = ['PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
 
 type TipoAcao = 'atribuir' | 'remover' | 'excluir' | 'desvincular';
@@ -61,13 +61,13 @@ function textoConfirmacao(p: PedidoConfirmacao): {
     case 'remover':
       return {
         titulo: 'Remover cargo',
-        mensagem: `Remover o cargo de ${p.alvo.nome}? O perfil voltar├í a ser "Cond├┤mino".`,
+        mensagem: `Remover o cargo de ${p.alvo.nome}? O perfil voltarÔö£├¡ a ser "CondÔö£Ôöñmino".`,
         rotulo: 'Remover',
       };
     default:
       return {
         titulo: 'Excluir conta',
-        mensagem: `Excluir a conta de ${p.alvo.nome}? Esta a├º├úo n├úo pode ser desfeita.`,
+        mensagem: `Excluir a conta de ${p.alvo.nome}? Esta aÔö£┬║Ôö£├║o nÔö£├║o pode ser desfeita.`,
         rotulo: 'Excluir',
       };
   }
@@ -137,7 +137,7 @@ function LinhaMorador({
         )}
       </td>
       <td data-label="Detalhe" className="px-4 py-3 text-gray-500">
-        {m.unidade || m.setor || 'ÔÇö'}
+        {m.unidade || m.setor || '├ö├ç├Â'}
       </td>
       <td data-label="Status" className="px-4 py-3">
         <span
@@ -175,7 +175,7 @@ function LinhaMorador({
             <button
               onClick={remover}
               className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-semibold text-amber-600 transition hover:bg-amber-500 hover:text-white hover:border-amber-500"
-              title="Remover cargo (volta a Cond├┤mino)"
+              title="Remover cargo (volta a CondÔö£Ôöñmino)"
             >
               <UserRoundPlus className="h-3.5 w-3.5 rotate-180" /> Remover cargo
             </button>
@@ -183,7 +183,7 @@ function LinhaMorador({
           <button
             onClick={() => aoGerarToken(m)}
             className="flex items-center gap-1.5 rounded-lg border border-brand-300 px-2.5 py-1.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
-            title="Gerar token de redefini├º├úo de senha"
+            title="Gerar token de redefiniÔö£┬║Ôö£├║o de senha"
           >
             <KeyRound className="h-3.5 w-3.5" /> Redefinir senha
           </button>
@@ -239,7 +239,8 @@ export function Usuarios() {
   const [realocacao, setRealocacao] = useState<{ usuario: Usuario; chamados: { id: number; titulo: string; status: string }[] } | null>(null);
   const [selecoesRealocacao, setSelecoesRealocacao] = useState<Record<number, { prestadorId?: number; prioridade: Prioridade }>>({});
 
-  // S├│ o Administrador gerencia usu├írios: cadastra, promove e rebaixa.
+  // Administrador gerencia usu?rios; s?ndico gerencia v?nculos do pr?prio condom?nio.
+  // Administrador gerencia usu?rios; s?ndico gerencia v?nculos do pr?prio condom?nio.
   const podeGerenciarUsuarios = usuario
     ? pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')
     : false;
@@ -247,8 +248,8 @@ export function Usuarios() {
   const podeDesvincular = usuario ? (pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')) : false;
   const lista = usuariosQuery.data ?? [];
 
-  // As mutations j├í invalidam a lista da p├ígina e o diret├│rio: nenhum
-  // recarregar() manual depois da a├º├úo.
+  // As mutations jÔö£├¡ invalidam a lista da pÔö£├¡gina e o diretÔö£Ôöério: nenhum
+  // recarregar() manual depois da aÔö£┬║Ôö£├║o.
   async function executarConfirmacao() {
     if (!confirmacao) return;
     setConfirmando(true);
@@ -279,7 +280,7 @@ export function Usuarios() {
         await excluirUsuario.mutateAsync(alvo.id);
       }
     } catch (err) {
-      toast.error(mensagemDeErro(err, 'Opera├º├úo n├úo conclu├¡da.'));
+      toast.error(mensagemDeErro(err, 'OperaÔö£┬║Ôö£├║o nÔö£├║o concluÔö£┬ída.'));
       setConfirmando(false);
       return;
     }
@@ -287,11 +288,11 @@ export function Usuarios() {
     setConfirmando(false);
     setConfirmacao(null);
     if (tipo === 'atribuir' && role) {
-      toast.success(`${alvo.nome} agora ├® ${roleLabel[role]}.`);
+      toast.success(`${alvo.nome} agora Ôö£┬« ${roleLabel[role]}.`);
     } else if (tipo === 'remover') {
       toast.success(`Cargo removido de ${alvo.nome}.`);
     } else {
-      toast.success(`Conta de ${alvo.nome} exclu├¡da.`);
+      toast.success(`Conta de ${alvo.nome} excluÔö£┬ída.`);
     }
   }
 
@@ -336,10 +337,10 @@ export function Usuarios() {
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
         <Lock className="h-8 w-8 text-gray-400" />
         <p className="text-gray-500">
-          Acesso restrito ao perfil Administrador.
+          Acesso restrito ao perfil Administrador ou S?ndico.
         </p>
         <Link to="/" className="btn-secondary">
-          Voltar ao in├¡cio
+          Voltar ao in?cio
         </Link>
       </div>
     );
@@ -349,9 +350,9 @@ export function Usuarios() {
     try {
       const res = await gerarTokenReset(u.id);
       setTokenInfo({ nome: u.nome, token: res.token });
-      toast.success('Token de redefini├º├úo gerado.');
+      toast.success('Token de redefiniÔö£┬║Ôö£├║o gerado.');
     } catch (err) {
-      toast.error(mensagemDeErro(err, 'N├úo foi poss├¡vel gerar o token.'));
+      toast.error(mensagemDeErro(err, 'NÔö£├║o foi possÔö£┬ível gerar o token.'));
     }
   }
 
@@ -359,7 +360,7 @@ export function Usuarios() {
     e.preventDefault();
     if (!nome.trim()) return;
     if (new TextEncoder().encode(senhaInicial).length > 72) {
-      setErroCriar('A senha inicial deve ter no m├íximo 72 bytes.');
+      setErroCriar('A senha inicial deve ter no m?ximo 72 bytes.');
       return;
     }
     setErroCriar('');
@@ -375,7 +376,7 @@ export function Usuarios() {
         setor,
       });
     } catch (err) {
-      setErroCriar(mensagemDeErro(err, 'N├úo foi poss├¡vel criar o usu├írio.'));
+      setErroCriar(mensagemDeErro(err, 'N?o foi poss?vel criar o usu?rio.'));
       return;
     }
 
@@ -393,14 +394,14 @@ export function Usuarios() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
-            <Shield className="h-6 w-6 text-brand-600" /> Usu├írios e Perfis
+            <Shield className="h-6 w-6 text-brand-600" /> Usu?rios e Perfis
           </h1>
           <p className="text-sm text-gray-500">
-            Gest├úo de perfis e permiss├Áes de acesso (RBAC).
+            GestÔö£├║o de perfis e permissÔö£├ües de acesso (RBAC).
           </p>
         </div>
         <button onClick={() => setModal(true)} className="btn-primary">
-          <UserRoundPlus className="h-4 w-4" /> Novo usu├írio
+          <UserRoundPlus className="h-4 w-4" /> Novo usu?rio
         </button>
       </div>
 
@@ -408,7 +409,7 @@ export function Usuarios() {
         <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
           {mensagemDeErro(
             usuariosQuery.error,
-            'N├úo foi poss├¡vel carregar os usu├írios.',
+            'NÔö£├║o foi possÔö£┬ível carregar os usuÔö£├¡rios.',
           )}
         </div>
       )}
@@ -418,18 +419,18 @@ export function Usuarios() {
           <table className="tabela-responsiva w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
-                <th className="px-4 py-3 font-semibold">Usu├írio</th>
+                <th className="px-4 py-3 font-semibold">Usu?rio</th>
                 <th className="px-4 py-3 font-semibold">Perfil</th>
                 <th className="px-4 py-3 font-semibold">Detalhe</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">A├º├Áes</th>
+                <th className="px-4 py-3 font-semibold">A??es</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {usuariosQuery.isPending ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                    Carregando usu├íriosÔÇª
+                    Carregando usu?rios?
                   </td>
                 </tr>
               ) : (
@@ -447,7 +448,7 @@ export function Usuarios() {
               {!usuariosQuery.isPending && lista.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
-                    Nenhum usu├írio cadastrado.
+                    Nenhum usuÔö£├¡rio cadastrado.
                   </td>
                 </tr>
               )}
@@ -458,31 +459,31 @@ export function Usuarios() {
 
       <div className="card">
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-gray-800">
-          <Users className="h-4 w-4" /> Resumo de permiss├Áes
+          <Users className="h-4 w-4" /> Resumo de permissÔö£├ües
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Cond├┤mino</strong>
+            <strong className="text-gray-700">CondÔö£Ôöñmino</strong>
             <p className="text-xs text-gray-500">
-              Cria chamados (sem prioridade) e acompanha os pr├│prios chamados.
+              Cria chamados (sem prioridade) e acompanha os prÔö£Ôöéprios chamados.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Prestador de Servi├ºos</strong>
+            <strong className="text-gray-700">Prestador de ServiÔö£┬║os</strong>
             <p className="text-xs text-gray-500">
-              V├¬ todos os chamados em aberto (com filtro opcional pela especialidade), candidata-se e executa os servi├ºos atribu├¡dos.
+              VÔö£┬¼ todos os chamados em aberto (com filtro opcional pela especialidade), candidata-se e executa os serviÔö£┬║os atribuÔö£┬ídos.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">S├¡ndico</strong>
+            <strong className="text-gray-700">SÔö£┬índico</strong>
             <p className="text-xs text-gray-500">
-              Faz triagem, aprova chamados, seleciona prestadores, acompanha despesas e v├¬ o dashboard e os relat├│rios.
+              Faz triagem, aprova chamados, seleciona prestadores, acompanha despesas e vÔö£┬¼ o dashboard e os relatÔö£Ôöérios.
             </p>
           </div>
           <div className="rounded-lg bg-gray-50 p-3 text-sm">
             <strong className="text-gray-700">Administrador</strong>
             <p className="text-xs text-gray-500">
-              Tudo o que o s├¡ndico faz e, s├│ ele, cadastra, promove e rebaixa usu├írios.
+              Tudo o que o sÔö£┬índico faz e, sÔö£Ôöé ele, cadastra, promove e rebaixa usuÔö£├¡rios.
             </p>
           </div>
         </div>
@@ -557,7 +558,7 @@ export function Usuarios() {
           setSenhaInicial('');
           setModal(false);
         }}
-        title="Novo usu├írio"
+        title="Novo usuÔö£├¡rio"
       >
         <form onSubmit={adicionar} className="space-y-4">
           <div>
@@ -589,7 +590,7 @@ export function Usuarios() {
                 className="input"
                 value={especialidade}
                 onChange={(e) => setEspecialidade(e.target.value)}
-                placeholder="Ex: El├®trica"
+                placeholder="Ex: ElÔö£┬«trica"
               />
             </div>
           ) : (
@@ -599,7 +600,7 @@ export function Usuarios() {
                 className="input"
                 value={setor}
                 onChange={(e) => setSetor(e.target.value)}
-                placeholder="Ex: Administra├º├úo"
+                placeholder="Ex: AdministraÔö£┬║Ôö£├║o"
               />
             </div>
           )}
@@ -627,7 +628,7 @@ export function Usuarios() {
             className="btn-primary w-full"
             disabled={criarUsuario.isPending}
           >
-            {criarUsuario.isPending ? 'CriandoÔÇª' : 'Criar usu├írio'}
+            {criarUsuario.isPending ? 'Criando├ö├ç┬¬' : 'Criar usuÔö£├¡rio'}
           </button>
         </form>
       </Modal>
@@ -635,13 +636,13 @@ export function Usuarios() {
       <Modal
         open={tokenInfo !== null}
         onClose={() => setTokenInfo(null)}
-        title="Token de redefini├º├úo"
+        title="Token de redefiniÔö£┬║Ôö£├║o"
       >
         {tokenInfo && (
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
               Entregue este token a <strong>{tokenInfo.nome}</strong>. Ele
-              redefine a senha em ÔÇ£Esqueci minha senhaÔÇØ e expira em 1 hora.
+              redefine a senha em ├ö├ç┬úEsqueci minha senha├ö├ç├ÿ e expira em 1 hora.
             </p>
             <code className="block break-all rounded-lg bg-gray-50 p-3 text-xs text-gray-700">
               {tokenInfo.token}
@@ -653,7 +654,7 @@ export function Usuarios() {
                   await navigator.clipboard.writeText(tokenInfo.token);
                   toast.success('Token copiado.');
                 } catch {
-                  toast.error('N├úo foi poss├¡vel copiar automaticamente.');
+                  toast.error('NÔö£├║o foi possÔö£┬ível copiar automaticamente.');
                 }
               }}
             >

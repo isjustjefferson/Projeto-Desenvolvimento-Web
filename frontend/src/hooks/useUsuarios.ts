@@ -20,7 +20,7 @@ export function useUsuarios() {
   return useQuery({
     queryKey: chaves.usuarios,
     queryFn: usuariosApi.listar,
-    enabled: usuario ? pode(usuario.role, 'gerenciar_usuarios') : false,
+    enabled: usuario ? (pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')) : false,
   });
 }
 
