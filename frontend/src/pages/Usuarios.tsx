@@ -241,7 +241,7 @@ export function Usuarios() {
 
   // S├│ o Administrador gerencia usu├írios: cadastra, promove e rebaixa.
   const podeGerenciarUsuarios = usuario
-    ? pode(usuario.role, 'gerenciar_usuarios')
+    ? pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')
     : false;
   const podePromover = usuario ? pode(usuario.role, 'promover_usuarios') : false;
   const podeDesvincular = usuario ? (pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')) : false;
