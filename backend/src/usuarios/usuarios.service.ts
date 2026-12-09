@@ -245,7 +245,7 @@ export class UsuariosService {
         { tecnicoId: alvo.id, status: 'EM_ANDAMENTO' as any },
       ],
       order: { id: 'ASC' },
-      select: ['id', 'titulo', 'status'] as any,
+      select: { id: true, titulo: true, status: true } as any,
     });
     return { ok: true, usuario: mapUsuarioToContrato(alvo), chamadosAtivos: ativos.length, chamados: ativos.map((c: any) => ({ id: c.id, titulo: c.titulo, status: c.status })) };
   }
