@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { statusSchema } from "../../frontend/src/api/schemas";
 import {
   apenasDigitos,
   avatarCor,
@@ -17,6 +18,7 @@ import {
   tempoRelativo,
   validarCpfCnpj,
 } from "../../frontend/src/helpers";
+import type { Status } from "../../frontend/src/types";
 
 describe("formatarData", () => {
   it('retorna "-" quando não há data', () => {
@@ -67,11 +69,21 @@ describe("avatarCor", () => {
 
 describe("rótulos", () => {
   it("cobre todos os valores dos enums usados na interface", () => {
-    expect(Object.keys(statusLabel)).toHaveLength(5);
+    const rotulosEsperados = {
+      AGUARDANDO_APROVACAO: "Aguardando Aprovação",
+      REVISADO: "Revisado",
+      AGUARDANDO_ACEITE: "Aguardando aceite do prestador",
+      RECUSADO_PELO_PRESTADOR: "Recusado pelo prestador",
+      EM_ANDAMENTO: "Em Andamento",
+      CONCLUIDO: "Concluído",
+      RECUSADO: "Recusado",
+    } satisfies Record<Status, string>;
+
+    expect(statusLabel).toStrictEqual(rotulosEsperados);
+    expect([...statusSchema.options].sort()).toEqual(Object.keys(rotulosEsperados).sort());
     expect(Object.keys(prioridadeLabel)).toHaveLength(4);
     expect(Object.keys(roleLabel)).toHaveLength(4);
     expect(Object.keys(categoriaLabel)).toHaveLength(6);
-    expect(statusLabel.AGUARDANDO_APROVACAO).toBe("Aguardando Aprovação");
     expect(categoriaLabel.HIDRAULICA).toBe("Hidráulica");
     expect(roleLabel.PRESTADOR).toBe("Prestador de Serviços");
   });
