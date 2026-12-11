@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IsNull } from 'typeorm';
+import { IsNull, type Repository } from 'typeorm';
 import {
   BadRequestException,
   ForbiddenException,
@@ -8,6 +8,12 @@ import {
 import { StoreService } from '../../../../backend/src/dados/store.service.js';
 import type { UsuarioInterno } from '../../../../backend/src/dados/seed.js';
 import { ChamadosService } from '../../../../backend/src/chamados/chamados.service.js';
+import { ChamadoEntity } from '../../../../backend/src/database/entities/chamado.entity.js';
+import { HistoricoEntity } from '../../../../backend/src/database/entities/historico.entity.js';
+import {
+  repositoriosParaRespostaDaIndicacao,
+  responderComRepositorios,
+} from '../../fixtures/resposta-atribuicao.js';
 
 function despesaEntidade(overrides: Record<string, unknown> = {}) {
   return {
@@ -57,8 +63,23 @@ describe('ChamadosService', () => {
   beforeEach(() => {
     store = new StoreService();
     const repo = { find: async () => [], findOne: async () => null, save: async (x: any) => x, create: (x: any) => x } as any;
-    const dataSource = { transaction: async (fn: any) => fn({ getRepository: () => repo }) } as any;
-    service = new ChamadosService(store, repo, repo, repo, repo, repo, repo, repo, dataSource);
+    const { chamados, historicos } = repositoriosParaRespostaDaIndicacao(store);
+    const dataSource = {
+      transaction: async (fn: any) => fn({
+        getRepository: (entidade: typeof ChamadoEntity | typeof HistoricoEntity) => {
+          if (entidade === ChamadoEntity) return chamados;
+          if (entidade === HistoricoEntity) return historicos;
+          return repo;
+        },
+      }),
+    } as any;
+    service = new ChamadosService(
+      store,
+      chamados as unknown as Repository<ChamadoEntity>,
+      historicos as unknown as Repository<HistoricoEntity>,
+      repo, repo, repo, repo, repo, repo,
+      dataSource,
+    );
     ana = store.getUsuarioInternoPorId(1)!;
     joao = store.getUsuarioInternoPorId(3)!;
     marta = store.getUsuarioInternoPorId(4)!;
@@ -67,6 +88,12 @@ describe('ChamadosService', () => {
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  function aceitarIndicacao(chamadoId: number, usuario = joao) {
+    return responderComRepositorios(() =>
+      service.responderAtribuicao(chamadoId, usuario, { aceitar: true }),
+    );
+  }
 
   it('cria chamado em AGUARDANDO_APROVACAO sem prioridade/prestador', async () => {
     const res = await service.criar(ana, {
@@ -225,22 +252,47 @@ describe('ChamadosService', () => {
     expect((await service.obterPorId(1, ana)).chamado.id).toBe(1);
   });
 
-  it('fluxo completo aprovar → iniciar → concluir', async () => {
+  it('só permite iniciar e concluir depois do aceite do prestador indicado', async () => {
     const aprovado = await service.aprovar(3, ricardo, {
       prioridade: 'ALTA',
       prestadorId: 3,
     });
     expect(aprovado.chamado).toMatchObject({
-      status: 'REVISADO',
+      status: 'AGUARDANDO_ACEITE',
       prioridade: 'ALTA',
       prestadorId: 3,
     });
     expect(aprovado.chamado.historico[0]).toMatchObject({
+      usuarioId: ricardo.id,
       de: 'AGUARDANDO_APROVACAO',
-      para: 'REVISADO',
+      para: 'AGUARDANDO_ACEITE',
       observacao:
-        'Aprovado com prioridade ALTA e atribuído ao prestador',
+        'Indicação enviada ao prestador (pendente de aceite). Prioridade: ALTA.',
     });
+
+    await expect(service.iniciar(3, joao)).rejects.toThrow(
+      'Apenas chamados revisados podem ser iniciados.',
+    );
+    await expect(aceitarIndicacao(3, ricardo)).rejects.toThrow(ForbiddenException);
+    await expect(aceitarIndicacao(3, marta)).rejects.toThrow(ForbiddenException);
+    expect(store.getChamadoPorId(3)).toEqual(aprovado.chamado);
+
+    const aceito = await aceitarIndicacao(3);
+    expect(aceito.chamado).toMatchObject({
+      status: 'REVISADO',
+      prioridade: 'ALTA',
+      prestadorId: 3,
+    });
+    expect(aceito.chamado.historico[0]).toMatchObject({
+      usuarioId: joao.id,
+      de: 'AGUARDANDO_ACEITE',
+      para: 'REVISADO',
+      observacao: 'Prestador aceitou a indicação.',
+    });
+    expect(aceito.chamado.historico.slice(1).map(({ id }) => id)).toEqual(
+      aprovado.chamado.historico.map(({ id }) => id),
+    );
+    expect(store.getChamadoPorId(3)?.historico.slice(1)).toEqual(aprovado.chamado.historico);
 
     const iniciado = await service.iniciar(3, joao);
     expect(iniciado.chamado.status).toBe('EM_ANDAMENTO');
@@ -254,7 +306,10 @@ describe('ChamadosService', () => {
       descricao: 'Peça trocada',
       materiais: '1 válvula',
     });
-    expect(concluido.chamado.historico).toHaveLength(4);
+    expect(concluido.chamado.historico).toHaveLength(5);
+    expect(concluido.chamado.historico.map(({ para }) => para)).toEqual([
+      'CONCLUIDO', 'EM_ANDAMENTO', 'REVISADO', 'AGUARDANDO_ACEITE', 'AGUARDANDO_APROVACAO',
+    ]);
   });
 
   it('aprovar com prestador inexistente ou não-prestador retorna 400', async () => {
@@ -280,14 +335,18 @@ describe('ChamadosService', () => {
     await expect(service.iniciar(4, marta)).rejects.toThrow(ForbiddenException);
   });
 
-  it('síndico/admin pode iniciar REVISADO sem dono', async () => {
+  it('síndico inicia revisado sem dono e administrador inicia indicação após aceite', async () => {
     expect((await service.iniciar(4, ricardo)).chamado.status).toBe('EM_ANDAMENTO');
     expect((await service.listar(tiago, {})).chamados).toHaveLength(5);
-    const revisado = await service.aprovar(5, ricardo, {
+    const indicado = await service.aprovar(5, ricardo, {
       prioridade: 'BAIXA',
       prestadorId: 3,
     });
-    expect(revisado.chamado.status).toBe('REVISADO');
+    expect(indicado.chamado.status).toBe('AGUARDANDO_ACEITE');
+    await expect(service.iniciar(5, tiago)).rejects.toThrow(
+      'Apenas chamados revisados podem ser iniciados.',
+    );
+    expect((await aceitarIndicacao(5)).chamado.status).toBe('REVISADO');
     expect((await service.iniciar(5, tiago)).chamado.status).toBe('EM_ANDAMENTO');
   });
 
@@ -454,16 +513,20 @@ describe('ChamadosService', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
-  it('fluxo de orçamentos: envio pelo prestador, bloqueio de início (RN05) e aprovação/rejeição', async () => {
+  it('após o aceite, orçamento pendente bloqueia início até a aprovação (RN05)', async () => {
     await service.aprovar(3, ricardo, {
       prioridade: 'MEDIA',
       prestadorId: joao.id,
     });
-
-    const criado = await service.criarOrcamento(3, joao, {
+    const proposta = {
       descricao: 'Troca de compressor',
       valorCentavos: 45000,
-    });
+    };
+    await expect(service.criarOrcamento(3, joao, proposta)).rejects.toThrow(
+      'Orçamentos só podem ser enviados em chamados revisados.',
+    );
+    await aceitarIndicacao(3);
+    const criado = await service.criarOrcamento(3, joao, proposta);
     expect(criado.orcamento).toMatchObject({
       chamadoId: 3,
       prestadorId: joao.id,
@@ -472,12 +535,22 @@ describe('ChamadosService', () => {
     });
 
     // RN05: não permite iniciar enquanto existir orçamento pendente
-    await expect(service.iniciar(3, joao)).rejects.toThrow(BadRequestException);
+    const inicioBloqueado = service.iniciar(3, joao);
+    await expect(inicioBloqueado).rejects.toThrow(BadRequestException);
+    await expect(inicioBloqueado).rejects.toThrow(
+      'Aprove ou rejeite os orçamentos pendentes antes de iniciar o chamado.',
+    );
 
     const aprovado = await service.aprovarOrcamento(3, criado.orcamento.id, ricardo);
     expect(aprovado.orcamento).toMatchObject({
       status: 'APROVADO',
       aprovadoPorId: ricardo.id,
+    });
+    expect(store.getChamadoPorId(3)?.historico[0]).toMatchObject({
+      usuarioId: ricardo.id,
+      de: 'REVISADO',
+      para: 'REVISADO',
+      observacao: 'Orçamento aprovado: Troca de compressor.',
     });
 
     const iniciado = await service.iniciar(3, joao);
@@ -489,6 +562,7 @@ describe('ChamadosService', () => {
       prioridade: 'MEDIA',
       prestadorId: joao.id,
     });
+    await aceitarIndicacao(3);
 
     await expect(
       service.criarOrcamento(3, marta, {
@@ -510,6 +584,7 @@ describe('ChamadosService', () => {
       prioridade: 'ALTA',
       prestadorId: joao.id,
     });
+    await aceitarIndicacao(3);
     const criado = await service.criarOrcamento(3, joao, {
       descricao: 'Orçamento caro',
       valorCentavos: 99000,
@@ -527,5 +602,12 @@ describe('ChamadosService', () => {
       motivoRejeicao: 'Valor acima do mercado',
       aprovadoPorId: ricardo.id,
     });
+    expect(store.getChamadoPorId(3)?.historico[0]).toMatchObject({
+      usuarioId: ricardo.id,
+      de: 'REVISADO',
+      para: 'REVISADO',
+      observacao: 'Orçamento rejeitado: Valor acima do mercado.',
+    });
+    expect((await service.iniciar(3, joao)).chamado.status).toBe('EM_ANDAMENTO');
   });
 });

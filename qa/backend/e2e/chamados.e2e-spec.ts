@@ -1,6 +1,11 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
+import { StoreService } from "../../../backend/src/dados/store.service.js";
+import {
+  repositoriosParaRespostaDaIndicacao,
+  responderComRepositorios,
+} from "../fixtures/resposta-atribuicao.js";
 import { cookieDeUsuario, criarApp, type App } from "./helpers.js";
 
 describe("Chamados (e2e)", () => {
@@ -8,11 +13,27 @@ describe("Chamados (e2e)", () => {
 
   beforeEach(async () => {
     app = await criarApp();
+    const { chamados, historicos } = repositoriosParaRespostaDaIndicacao(app.get(StoreService));
+    Object.assign(app.get<object>("CHAMADO_REPO"), chamados);
+    Object.assign(app.get<object>("HISTORICO_REPO"), historicos);
   });
 
   afterEach(async () => {
     await app.close();
   });
+
+  async function responderIndicacao(
+    chamadoId: number, usuarioId: number, statusEsperado: number, aceitar = true,
+  ) {
+    const cookie = await cookieDeUsuario(app, usuarioId);
+    return responderComRepositorios(() =>
+      request(app.getHttpServer())
+        .post(`/api/chamados/${chamadoId}/resposta-atribuicao`)
+        .set("Cookie", cookie)
+        .send({ aceitar })
+        .expect(statusEsperado),
+    );
+  }
 
   it("GET /chamados sem header retorna 401", async () => {
     await request(app.getHttpServer()).get("/api/chamados").expect(401);
@@ -139,7 +160,7 @@ describe("Chamados (e2e)", () => {
       .expect(400);
   });
 
-  it("aprovar define prioridade, prestador e histórico; bloqueia condômino", async () => {
+  it("aprovar indica prestador, registra a espera pelo aceite e bloqueia condômino", async () => {
     await request(app.getHttpServer())
       .post("/api/chamados/3/aprovar")
       .set('Cookie', await cookieDeUsuario(app, 1))
@@ -152,14 +173,15 @@ describe("Chamados (e2e)", () => {
       .send({ prioridade: "CRITICA", prestadorId: 3 })
       .expect(201);
     expect(res.body.chamado).toMatchObject({
-      status: "REVISADO",
+      status: "AGUARDANDO_ACEITE",
       prioridade: "CRITICA",
       prestadorId: 3,
     });
     expect(res.body.chamado.historico[0]).toMatchObject({
+      usuarioId: 5,
       de: "AGUARDANDO_APROVACAO",
-      para: "REVISADO",
-      observacao: "Aprovado com prioridade CRITICA e atribuído ao prestador",
+      para: "AGUARDANDO_ACEITE",
+      observacao: "Indicação enviada ao prestador (pendente de aceite). Prioridade: CRITICA.",
     });
   });
 
@@ -217,17 +239,45 @@ describe("Chamados (e2e)", () => {
     });
   });
 
-  it("fluxo completo end-to-end do prestador", async () => {
-    await request(app.getHttpServer())
+  it("prestador indicado aceita, inicia e conclui; outros perfis não podem aceitar", async () => {
+    const indicado = await request(app.getHttpServer())
       .post("/api/chamados/3/aprovar")
       .set('Cookie', await cookieDeUsuario(app, 6))
       .send({ prioridade: "MEDIA", prestadorId: 3 })
       .expect(201);
+    expect(indicado.body.chamado.status).toBe("AGUARDANDO_ACEITE");
 
-    await request(app.getHttpServer())
+    const bloqueado = await request(app.getHttpServer())
+      .post("/api/chamados/3/iniciar")
+      .set('Cookie', await cookieDeUsuario(app, 3))
+      .expect(400);
+    expect(bloqueado.body.message).toBe("Apenas chamados revisados podem ser iniciados.");
+
+    for (const usuarioId of [1, 4, 5, 6]) {
+      await responderIndicacao(3, usuarioId, 403);
+    }
+
+    const aceito = await responderIndicacao(3, 3, 201);
+    expect(aceito.body.chamado).toMatchObject({
+      status: "REVISADO",
+      prioridade: "MEDIA",
+      prestadorId: 3,
+    });
+    expect(aceito.body.chamado.historico[0]).toMatchObject({
+      usuarioId: 3,
+      de: "AGUARDANDO_ACEITE",
+      para: "REVISADO",
+      observacao: "Prestador aceitou a indicação.",
+    });
+    expect(aceito.body.chamado.historico[1]).toEqual(indicado.body.chamado.historico[0]);
+    const repetido = await responderIndicacao(3, 3, 400);
+    expect(repetido.body.message).toBe("Chamado não está aguardando aceite.");
+
+    const iniciado = await request(app.getHttpServer())
       .post("/api/chamados/3/iniciar")
       .set('Cookie', await cookieDeUsuario(app, 3))
       .expect(201);
+    expect(iniciado.body.chamado.status).toBe("EM_ANDAMENTO");
 
     const res = await request(app.getHttpServer())
       .post("/api/chamados/3/concluir")
@@ -235,6 +285,38 @@ describe("Chamados (e2e)", () => {
       .send({ descricao: "Válvula trocada", materiais: "1 válvula nova" })
       .expect(201);
     expect(res.body.chamado.status).toBe("CONCLUIDO");
+    expect(res.body.chamado.solucao).toEqual({
+      descricao: "Válvula trocada",
+      materiais: "1 válvula nova",
+    });
+    expect(res.body.chamado.historico.map((evento: { para: string }) => evento.para)).toEqual([
+      "CONCLUIDO", "EM_ANDAMENTO", "REVISADO", "AGUARDANDO_ACEITE", "AGUARDANDO_APROVACAO",
+    ]);
+  });
+
+  it("recusa da indicação pelo prestador remove a atribuição e registra histórico", async () => {
+    await request(app.getHttpServer())
+      .post("/api/chamados/3/aprovar")
+      .set("Cookie", await cookieDeUsuario(app, 5))
+      .send({ prioridade: "MEDIA", prestadorId: 3 })
+      .expect(201);
+
+    const recusado = await responderIndicacao(3, 3, 201, false);
+    expect(recusado.body.chamado).toMatchObject({
+      status: "RECUSADO_PELO_PRESTADOR",
+      prestadorId: null,
+    });
+    expect(recusado.body.chamado.historico[0]).toMatchObject({
+      usuarioId: 3,
+      de: "AGUARDANDO_ACEITE",
+      para: "RECUSADO_PELO_PRESTADOR",
+      observacao: "Prestador recusou a indicação.",
+    });
+
+    await request(app.getHttpServer())
+      .post("/api/chamados/3/iniciar")
+      .set("Cookie", await cookieDeUsuario(app, 5))
+      .expect(400);
   });
 
   it("filtros de listagem (status, categoria, prestador, prédio, busca, período)", async () => {
@@ -287,36 +369,87 @@ describe("Chamados (e2e)", () => {
     );
   });
 
-  it("orçamentos: prestador envia, bloqueia início enquanto pendente (RN05) e síndico aprova/rejeita", async () => {
+  it("orçamentos exigem aceite e bloqueiam o início até o síndico decidir todos (RN05)", async () => {
     await request(app.getHttpServer())
       .post("/api/chamados/3/aprovar")
       .set('Cookie', await cookieDeUsuario(app, 5))
       .send({ prioridade: "ALTA", prestadorId: 3 })
       .expect(201);
 
+    const proposta = { descricao: "Troca de peça", valorCentavos: 25000 };
+    const antesDoAceite = await request(app.getHttpServer())
+      .post("/api/chamados/3/orcamentos")
+      .set("Cookie", await cookieDeUsuario(app, 3))
+      .send(proposta)
+      .expect(400);
+    expect(antesDoAceite.body.message).toBe("Orçamentos só podem ser enviados em chamados revisados.");
+    await responderIndicacao(3, 3, 201);
+
     const orc = await request(app.getHttpServer())
       .post("/api/chamados/3/orcamentos")
       .set('Cookie', await cookieDeUsuario(app, 3))
-      .send({ descricao: "Troca de peça", valorCentavos: 25000 })
+      .send(proposta)
       .expect(201);
     expect(orc.body.orcamento.status).toBe("PENDENTE");
 
-    await request(app.getHttpServer())
+    const alternativa = await request(app.getHttpServer())
+      .post("/api/chamados/3/orcamentos")
+      .set("Cookie", await cookieDeUsuario(app, 3))
+      .send({ descricao: "Substituição completa", valorCentavos: 60000 })
+      .expect(201);
+    expect(alternativa.body.orcamento.status).toBe("PENDENTE");
+
+    const bloqueado = await request(app.getHttpServer())
       .post("/api/chamados/3/iniciar")
       .set('Cookie', await cookieDeUsuario(app, 3))
       .expect(400);
+    expect(bloqueado.body.message).toBe(
+      "Aprove ou rejeite os orçamentos pendentes antes de iniciar o chamado.",
+    );
+
+    const urlAprovar = `/api/chamados/3/orcamentos/${orc.body.orcamento.id}/aprovar`;
+    const urlRejeitar = `/api/chamados/3/orcamentos/${alternativa.body.orcamento.id}/rejeitar`;
+    await request(app.getHttpServer())
+      .post(urlAprovar)
+      .set("Cookie", await cookieDeUsuario(app, 3))
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(urlRejeitar)
+      .set("Cookie", await cookieDeUsuario(app, 1))
+      .send({ motivo: "Custo elevado" })
+      .expect(403);
 
     const aprovado = await request(app.getHttpServer())
-      .post(`/api/chamados/3/orcamentos/${orc.body.orcamento.id}/aprovar`)
+      .post(urlAprovar)
       .set('Cookie', await cookieDeUsuario(app, 5))
       .expect(201);
-    expect(aprovado.body.orcamento.status).toBe("APROVADO");
+    expect(aprovado.body.orcamento).toMatchObject({ status: "APROVADO", aprovadoPorId: 5 });
+
+    await request(app.getHttpServer())
+      .post("/api/chamados/3/iniciar")
+      .set("Cookie", await cookieDeUsuario(app, 3))
+      .expect(400);
+
+    const rejeitado = await request(app.getHttpServer())
+      .post(urlRejeitar)
+      .set("Cookie", await cookieDeUsuario(app, 5))
+      .send({ motivo: "Custo elevado" })
+      .expect(201);
+    expect(rejeitado.body.orcamento).toMatchObject({
+      status: "REJEITADO",
+      motivoRejeicao: "Custo elevado",
+      aprovadoPorId: 5,
+    });
 
     const iniciado = await request(app.getHttpServer())
       .post("/api/chamados/3/iniciar")
       .set('Cookie', await cookieDeUsuario(app, 3))
       .expect(201);
     expect(iniciado.body.chamado.status).toBe("EM_ANDAMENTO");
+    expect(iniciado.body.chamado.historico.slice(1, 3)).toMatchObject([
+      { usuarioId: 5, de: "REVISADO", para: "REVISADO", observacao: "Orçamento rejeitado: Custo elevado." },
+      { usuarioId: 5, de: "REVISADO", para: "REVISADO", observacao: "Orçamento aprovado: Troca de peça." },
+    ]);
   });
 
   it("despesas: rejeita CPF/CNPJ com dígito verificador inválido ou repetido com 400", async () => {
