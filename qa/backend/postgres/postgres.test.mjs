@@ -42,11 +42,14 @@ function sessao(getUrl) {
   async function requisitar(metodo, rota, esperado, dados) {
     const cabecalhos = new Headers();
     if (cookie) cabecalhos.set('cookie', cookie);
-    if (dados !== undefined) cabecalhos.set('content-type', 'application/json');
-    const resposta = await fetch(getUrl() + '/api' + rota, {
-      method: metodo, headers: cabecalhos, body: JSON.stringify(dados),
-      signal: AbortSignal.timeout(10_000),
-    });
+    const opcoes = {
+      method: metodo, headers: cabecalhos, signal: AbortSignal.timeout(10_000),
+    };
+    if (metodo !== 'GET' && dados !== undefined) {
+      cabecalhos.set('content-type', 'application/json');
+      opcoes.body = JSON.stringify(dados);
+    }
+    const resposta = await fetch(getUrl() + '/api' + rota, opcoes);
     assert.equal(resposta.status, esperado, metodo + ' ' + rota);
     const novoCookie = resposta.headers.getSetCookie().find((valor) => valor.startsWith('predial_sessao='));
     if (novoCookie) cookie = novoCookie.split(';', 1)[0];
@@ -93,7 +96,7 @@ async function abrirChamado(cliente, titulo) {
   return '/chamados/' + chamado.id;
 }
 
-test('bootstrap cria schema e o seed mantém os mesmos registros na reaplicação', async () => {
+void test('bootstrap cria schema e o seed mantém os mesmos registros na reaplicação', async () => {
   const banco = 'qa_bootstrap';
   await baseComSeed(banco);
   const contagens = "SELECT count(*) FROM usuarios; SELECT count(*) FROM condominios;";
@@ -103,7 +106,7 @@ test('bootstrap cria schema e o seed mantém os mesmos registros na reaplicaçã
   assert.equal((await postgres.psql(banco, ['-Atc', contagens])).stdout.trim(), antes);
 });
 
-test('ciclo financeiro e sessão sobrevivem ao reinício da API de Chamados', async (t) => {
+void test('ciclo financeiro e sessão sobrevivem ao reinício da API de Chamados', async (t) => {
   const banco = 'qa_financeiro';
   await baseComSeed(banco);
   const token = randomUUID();
@@ -170,7 +173,7 @@ test('ciclo financeiro e sessão sobrevivem ao reinício da API de Chamados', as
   assert.ok(despesas.despesas.some((item) => item.id === despesa.id && item.status === 'APROVADA'));
 });
 
-test('gestores consultam somente seu condomínio e desvínculo atualiza a sessão', async (t) => {
+void test('gestores consultam somente seu condomínio e desvínculo atualiza a sessão', async (t) => {
   const banco = 'qa_condominios';
   await baseComSeed(banco);
   const api = await apiDeTeste(t, banco);
@@ -207,7 +210,7 @@ test('gestores consultam somente seu condomínio e desvínculo atualiza a sessã
   assert.equal(perfil.usuario.condominioId, null);
 });
 
-test('a ordem documentada no guia do Supabase provisiona uma base nova', async () => {
+void test('a ordem documentada no guia do Supabase provisiona uma base nova', async () => {
   const banco = 'qa_guia';
   await postgres.criarBanco(banco);
   const guia = await readFile(join(sql, 'DEPLOY_NUVEM_SUPABASE.md'), 'utf-8');
@@ -218,7 +221,7 @@ test('a ordem documentada no guia do Supabase provisiona uma base nova', async (
   assert.equal(stdout.trim(), '1');
 });
 
-test('health sinaliza schema incompleto quando a migração de condomínios falta', async (t) => {
+void test('health sinaliza schema incompleto quando a migração de condomínios falta', async (t) => {
   const banco = 'qa_schema_incompleto';
   await postgres.criarBanco(banco);
   const bootstrap = await readFile(join(sql, 'scripts', 'inicializar-compose.sql'), 'utf-8');
@@ -233,7 +236,7 @@ test('health sinaliza schema incompleto quando a migração de condomínios falt
   assert.equal((await resposta.json()).schema, 'incomplete');
 });
 
-test('atualização documentada preserva contas cadastradas ou desvinculadas sem condomínio', async (t) => {
+void test('atualização documentada preserva contas cadastradas ou desvinculadas sem condomínio', async (t) => {
   const banco = 'qa_reaplicacao';
   await baseComSeed(banco);
   const api = await apiDeTeste(t, banco);
