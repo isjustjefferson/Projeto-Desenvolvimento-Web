@@ -7,20 +7,10 @@ export const USUARIOS = {
     senha: '123456',
     nome: 'Ana Souza',
   },
-  condomino2: {
-    email: 'carlos@predial.com',
-    senha: '123456',
-    nome: 'Carlos Lima',
-  },
   prestador: {
     email: 'joao@predial.com',
     senha: '123456',
     nome: 'João Eletricista',
-  },
-  prestador2: {
-    email: 'marta@predial.com',
-    senha: '123456',
-    nome: 'Marta Encanadora',
   },
   sindico: {
     email: 'ricardo@predial.com',
@@ -33,8 +23,6 @@ export const USUARIOS = {
     nome: 'Tiago TI',
   },
 } as const;
-
-export type UsuarioKey = keyof typeof USUARIOS;
 
 // ---------------------------------------------------------------------------
 // Helper: faz login via UI e falha imediatamente com mensagem clara se o
@@ -76,8 +64,6 @@ export async function sairUI(page: Page): Promise<void> {
 type AuthFixtures = {
   asCondomino: Page;
   asSindico: Page;
-  asPrestador: Page;
-  asAdmin: Page;
 };
 
 export const test = base.extend<AuthFixtures>({
@@ -87,14 +73,6 @@ export const test = base.extend<AuthFixtures>({
   },
   asSindico: async ({ page }, use) => {
     await loginUI(page, USUARIOS.sindico);
-    await use(page);
-  },
-  asPrestador: async ({ page }, use) => {
-    await loginUI(page, USUARIOS.prestador);
-    await use(page);
-  },
-  asAdmin: async ({ page }, use) => {
-    await loginUI(page, USUARIOS.admin);
     await use(page);
   },
 });

@@ -3,7 +3,7 @@
 **Responsável:** Arthur José (QA)  
 **Projeto:** Sistema de Gestão de Chamados de Manutenção Predial  
 
-Esta pasta contém a suíte de regressão da API que cobre autenticação, controle de acesso, chamados, orçamentos e despesas (RN01 a RN05).
+Esta pasta contém a suíte de regressão da API que cobre a jornada de um chamado com autenticação, orçamentos e despesas (RN01 a RN05).
 
 ---
 
@@ -39,24 +39,16 @@ Execute a coleção na ordem definida com **Run collection**. Os cenários de or
 
 ---
 
-## 🧪 Cenários Automatizados na Coleção
+## Jornada HTTP
 
-* **01 - Autenticação & Perfil:**
-  * Login com sucesso (confere o cookie de sessão e o perfil retornado)
-  * Login com senha incorreta (validação de `401 Unauthorized`)
-  * Autocadastro de novo condômino
-  * Recuperação de senha indisponível sem entrega pública de token
-  * Consulta do perfil logado (`GET /api/me`)
+A coleção contém **16 requisições principais e 16 verificações**. Cada `pm.test` confere o código HTTP e as condições relevantes para a etapa. Os logins auxiliares das requisições protegidas fornecem cookies de sessão e ficam fora da contagem dos casos.
 
-As requisições protegidas fazem login com a conta de teste indicada para o cenário e usam o cookie retornado.
-* **02 - Chamados (Ciclo de Vida):**
-  * Abertura pelo condômino e validação de que a listagem contém apenas chamados autorizados (RN01)
-  * Indicação pelo síndico (RN02), bloqueio de orçamento antes do aceite e aceite do prestador
-  * Bloqueio de início com orçamento pendente (RN05), aprovação e início pelo prestador atribuído (RN03)
-  * Lançamento e aprovação da despesa, bloqueio de conclusão com despesa pendente e validação de solução e materiais (RN04)
-  * Conclusão com resposta `201 Created` e solução persistida no contrato HTTP
-* **03 - Gestão de Usuários:**
-  * Listagem autorizada para o administrador e restrita ao próprio condomínio para o síndico
-  * Bloqueio `403 Forbidden` para perfis comuns
-* **04 - Health & Infra:**
-  * Health `200`, PostgreSQL disponível e tempo de resposta inferior a 1.000 ms
+| Etapa | Verificações | Resultado esperado |
+| --- | ---: | --- |
+| Autenticação | 1 | Cookie de sessão e perfil de condômino sem senha ou hash |
+| Abertura e listagem | 2 | Chamado em `AGUARDANDO_APROVACAO` e apenas registros do próprio condômino (RN01) |
+| Indicação e aceite | 4 | Identificar o prestador, indicar como síndico (RN02), bloquear orçamento prematuro e conferir `REVISADO` após aceite |
+| Orçamento e início | 4 | Enviar, bloquear o início com pendência (RN05), aprovar e iniciar como prestador atribuído (RN03) |
+| Despesa e conclusão | 5 | Lançar, bloquear a conclusão com pendência, aprovar, recusar conclusão sem solução e concluir com solução e materiais (RN04) |
+
+O cadastro, a recuperação pública de senha e as permissões de usuários são verificados em [Supertest](../backend/e2e/). A prontidão do banco é verificada na [integração PostgreSQL](../backend/postgres/postgres.test.mjs).

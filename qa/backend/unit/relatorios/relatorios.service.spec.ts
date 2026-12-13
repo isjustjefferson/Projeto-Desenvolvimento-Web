@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Repository } from 'typeorm';
 import { StoreService } from '../../../../backend/src/dados/store.service.js';
 import type { UsuarioInterno } from '../../../../backend/src/dados/seed.js';
@@ -9,8 +9,6 @@ describe('RelatoriosService', () => {
   let store: StoreService;
   let service: RelatoriosService;
   let ricardo: UsuarioInterno;
-
-  afterEach(() => vi.unstubAllEnvs());
 
   beforeEach(() => {
     store = new StoreService();
@@ -72,7 +70,7 @@ describe('RelatoriosService', () => {
     });
   });
 
-  it('calcula resumo financeiro e agregações por categoria e registrante', async () => {
+  it('calcula resumo financeiro e agregações por categoria e fornecedor', async () => {
     const res = await service.despesas(ricardo, {});
 
     expect(res.ok).toBe(true);
@@ -95,49 +93,5 @@ describe('RelatoriosService', () => {
     const comprovante = res.despesas.find((despesa) => despesa.id === 1)?.anexos[0];
     expect(comprovante).toBeDefined();
     expect(comprovante).not.toHaveProperty('conteudo');
-  });
-
-  it('filtra por status, categoria, registrante e documento fiscal', async () => {
-    const apenasAprovadas = await service.despesas(ricardo, { status: 'APROVADA' });
-    expect(apenasAprovadas.despesas).toHaveLength(1);
-    expect(apenasAprovadas.despesas[0].id).toBe(1);
-
-    const semDoc = await service.despesas(ricardo, { temDocumento: 'nao' });
-    expect(semDoc.despesas).toHaveLength(2);
-
-    const doJoao = await service.despesas(ricardo, { registradoPorId: 3 });
-    expect(doJoao.despesas).toHaveLength(2);
-    expect(doJoao.resumo.totalCentavos).toBe(7000);
-  });
-
-  it('consulta o repositório e usa o título do chamado fora do modo em memória', async () => {
-    vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('VITEST', undefined);
-    const momento = new Date('2026-10-10T12:00:00.000Z');
-    const consulta = {
-      leftJoinAndSelect: vi.fn().mockReturnThis(),
-      leftJoin: vi.fn().mockReturnThis(),
-      addSelect: vi.fn().mockReturnThis(),
-      andWhere: vi.fn().mockReturnThis(),
-      getMany: vi.fn().mockResolvedValue([{
-        id: 99,
-        chamadoId: 100,
-        chamado: { id: 100, titulo: 'Chamado persistido' },
-        registradoPorId: 3,
-        categoria: 'MATERIAL',
-        descricao: 'Nota fictícia',
-        status: 'APROVADA',
-        valorCentavos: 3750,
-        criadoEm: momento,
-        atualizadoEm: momento,
-        anexos: [],
-      }]),
-    };
-    const repo = { createQueryBuilder: vi.fn().mockReturnValue(consulta) };
-    const relatorio = new RelatoriosService(store, repo as unknown as Repository<DespesaEntity>);
-    const resultado = await relatorio.despesas(ricardo, {});
-    expect(repo.createQueryBuilder).toHaveBeenCalledWith('despesa');
-    expect(resultado.resumo.aprovadoCentavos).toBe(3750);
-    expect(resultado.despesas).toMatchObject([{ id: 99, chamadoTitulo: 'Chamado persistido' }]);
   });
 });

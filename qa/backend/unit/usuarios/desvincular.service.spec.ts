@@ -16,24 +16,15 @@ describe("UsuariosService.desvincular", () => {
     service = new UsuariosService(store, repo);
   });
 
-  it("sindico lista apenas usuarios do proprio condominio", async () => {
-    const res = await service.listar(auth({ id: 5, role: "SINDICO", condominioId: 1 }));
-    expect(res.usuarios.length).toBeGreaterThan(0);
-    expect(res.usuarios.every((u) => u.condominioId === 1)).toBe(true);
-  });
-
-  it("retorna impacto de chamados ativos do prestador", async () => {
+  it("informa o impacto e impede o desvínculo com chamados ativos sem confirmação", async () => {
     const res = await service.impactoDesvinculacao(4, auth()); // prestador do chamado 2 (EM_ANDAMENTO)
     expect(res.chamadosAtivos).toBe(1);
     expect(res.chamados[0].id).toBe(2);
-  });
-
-  it("bloqueia desvinculo com chamados ativos sem forcar", async () => {
     await expect(service.desvincular(4, auth(), false)).rejects.toThrow("chamados ativos");
     expect(store.getUsuarioInternoPorId(4)?.condominioId).toBe(1);
   });
 
-  it("desvincula prestador e reabre chamados ativos quando forcar", async () => {
+  it("desvincula o prestador e reabre os chamados ativos após confirmação", async () => {
     const res = await service.desvincular(4, auth(), true);
     expect(res.usuario.condominioId).toBeNull();
     expect(res.usuario.role).toBe("PRESTADOR");
@@ -47,13 +38,13 @@ describe("UsuariosService.desvincular", () => {
     expect(ultimo.observacao).toContain("desvinculado");
   });
 
-  it("desvincula sindico, rebaixa para condominio e remove gestor", async () => {
+  it("desvincula o síndico e altera seu perfil para condômino", async () => {
     const res = await service.desvincular(5, auth(), false);
     expect(res.usuario.condominioId).toBeNull();
     expect(res.usuario.role).toBe("CONDOMINO");
   });
 
-  it("sindico nao pode desvincular outro sindico nem a si mesmo", async () => {
+  it("síndico não pode desvincular outro síndico nem a si mesmo", async () => {
     // cria outro sindico no mesmo condominio para o caso "outro sindico"
     store.salvarUsuario({ id: 99, nome: "Outro Sindico", email: "outro@x.com", role: "SINDICO" as any, condominioId: 1, ativo: true, senhaHash: "x" } as any);
     await expect(service.desvincular(99, auth({ id: 5, role: "SINDICO", condominioId: 1 }))).rejects.toThrow();

@@ -1,9 +1,6 @@
 import type { Request, Response } from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  autenticarChamados,
-  encaminharFinanceiro,
-} from '../../../../backend/src/financeiro/financeiro-http.js';
+import { encaminharFinanceiro } from '../../../../backend/src/financeiro/financeiro-http.js';
 
 function requisicao(path: string, method = 'GET', headers: Record<string, string> = {}, body?: unknown) {
   return {
@@ -74,39 +71,5 @@ describe('encaminhamento para o Financeiro', () => {
     await encaminhar(requisicao('/api/chamados/25/concluir', 'POST', { cookie }), res, next);
     expect(mock.status).toHaveBeenCalledWith(503);
     expect(next).toHaveBeenCalledOnce();
-  });
-
-  it('recusa id avulso ou sessão inválida antes de acessar a rede', async () => {
-    const upstream = vi.fn();
-    vi.stubGlobal('fetch', upstream);
-    const { mock, res } = resposta();
-    const next = vi.fn();
-    await encaminhar(requisicao('/api/chamados/25/despesas', 'GET', { 'x-usuario-id': '6' }), res, next);
-    await encaminhar(requisicao('/api/chamados/25/despesas', 'GET', { cookie: 'predial_sessao=' + 'b'.repeat(43) }), res, next);
-    expect(mock.status).toHaveBeenCalledWith(401);
-    expect(upstream).not.toHaveBeenCalled();
-  });
-
-  it('encaminha apenas a credencial do worker para a fila fiscal', async () => {
-    const upstream = vi.fn().mockResolvedValue(new globalThis.Response('{}'));
-    vi.stubGlobal('fetch', upstream);
-    const { res } = resposta();
-    await encaminhar(requisicao('/api/fiscal/trabalhos/reservar', 'POST', { cookie, 'x-ocr-worker-token': 'worker' }), res, vi.fn());
-    const config = upstream.mock.calls[0][1];
-    expect(config.headers.get('x-ocr-worker-token')).toBe('worker');
-    expect(config.headers.has('cookie')).toBe(false);
-  });
-
-  it('exige a credencial interna para as rotas financeiras', () => {
-    const autenticar = autenticarChamados('credencial-de-teste');
-    const { mock, res } = resposta();
-    const next = vi.fn();
-    autenticar(requisicao('/api/chamados/25/despesas'), res, next);
-    autenticar(requisicao('/api/health'), res, next);
-    autenticar(requisicao('/api/chamados/25/despesas', 'GET', {
-      'x-financeiro-token': 'credencial-de-teste',
-    }), res, next);
-    expect(mock.status).toHaveBeenCalledWith(401);
-    expect(next).toHaveBeenCalledTimes(2);
   });
 });

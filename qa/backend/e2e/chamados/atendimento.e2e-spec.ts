@@ -15,24 +15,6 @@ describe("Chamados (e2e) — Atendimento", () => {
     await app.close();
   });
 
-  it("iniciar: síndico inicia REVISADO; prestador não atribuído é bloqueado; fora de REVISADO 400", async () => {
-    await request(app.getHttpServer())
-      .post("/api/chamados/4/iniciar")
-      .set('Cookie', await cookieDeUsuario(app, 3))
-      .expect(403);
-
-    const res = await request(app.getHttpServer())
-      .post("/api/chamados/4/iniciar")
-      .set('Cookie', await cookieDeUsuario(app, 5))
-      .expect(201);
-    expect(res.body.chamado.status).toBe("EM_ANDAMENTO");
-
-    await request(app.getHttpServer())
-      .post("/api/chamados/3/iniciar")
-      .set('Cookie', await cookieDeUsuario(app, 5))
-      .expect(400);
-  });
-
   it("concluir: prestador atribuído conclui com solução; outrem bloqueado; sem solução 400", async () => {
     await request(app.getHttpServer())
       .post("/api/chamados/2/concluir")

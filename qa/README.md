@@ -6,6 +6,10 @@
 
 ---
 
+## Escopo acadêmico
+
+São **80 casos e verificações**. A seleção reúne 17 unitários de backend, 15 casos Supertest, 16 de interface, 10 jornadas Playwright, 16 verificações Newman e 6 integrações com PostgreSQL. Ao repetir as jornadas em três navegadores e o caso de tela pequena no perfil mobile, a rodada soma **101 execuções**.
+
 ## 📌 Estrutura do Diretório de QA
 
 Este diretório centraliza todas as estratégias, artefatos, documentações e automações de testes do sistema:
@@ -23,11 +27,9 @@ qa/
 │   ├── vitest.config.mjs          # Configuração dos testes unitários
 │   └── vitest.config.e2e.mjs      # Configuração dos testes da API
 ├── frontend/
-│   ├── api/                       # Testes de schemas e fixtures em __fixtures__/
 │   ├── components/                # Testes de componentes
-│   ├── hooks/                     # Testes de hooks
 │   ├── pages/                     # Testes de páginas
-│   ├── *.test.ts(x)               # Testes de guards, helpers e permissões
+│   ├── *.test.ts(x)               # Testes de rotas protegidas e permissões
 │   ├── setupTests.ts              # Setup e limpeza do DOM
 │   ├── tsconfig.json              # Configuração TypeScript dos testes do frontend
 │   └── vitest.config.mjs          # Configuração Vitest + Testing Library
@@ -45,7 +47,7 @@ qa/
 
 | Entrega | Ferramenta / Arquivo | Status | Descrição |
 | :--- | :--- | :---: | :--- |
-| **Plano de Testes** | [plano-de-testes.md](./plano-de-testes.md) | ✅ Atualizado (v2.0) | Mapeamento de RF01 a RF08, RN01 a RN05 e casos de teste detalhados |
+| **Plano de Testes** | [plano-de-testes.md](./plano-de-testes.md) | ✅ Atualizado (v2.2) | Mapeamento de RF01 a RF08, RN01 a RN05 e casos de teste detalhados |
 | **Testes de API** | [postman/](./postman/) | ✅ Automatizado | Newman com sessões por perfil, aceite do prestador, orçamentos, despesas e RN01–RN05 |
 | **Testes E2E (Web)** | [e2e/](./e2e/) | ✅ Automatizado | Suíte Playwright cobrindo autenticação, chamados, ciclo de vida, orçamentos/despesas, RBAC, dashboard e UI |
 | **Integração com banco** | [backend/postgres/](./backend/postgres/) | ⚠️ Com defeitos reproduzidos | Fluxo persistente, isolamento entre condomínios, health e migrações |

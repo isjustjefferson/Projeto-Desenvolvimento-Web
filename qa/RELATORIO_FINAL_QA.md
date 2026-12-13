@@ -1,61 +1,53 @@
 # Relatório final de QA
 
-**Projeto** Sistema de Gestão de Chamados de Manutenção Predial\
-**Data** 13 de dezembro de 2026\
-**Referência** `6bec5318229b6bcd5a255c03a9e2c4e03a1ba429` em `feat/desvincular-usuario-condominio` com as alterações de QA desta entrega
+**Projeto** Sistema de Gestão de Chamados de Manutenção Predial
+
+**Referência** Revisão de 13 de dezembro de 2026 sobre `dce0620`, com as alterações locais de QA.
 
 ## Resumo executivo
 
-Os testes de navegador foram atualizados para o aceite explícito do prestador, a redefinição de senha por token e a gestão de membros pelo síndico. Newman, os testes Vitest e as três checagens TypeScript passaram. O Playwright aprovou 130 de 130 execuções, com 42 casos em cada navegador desktop e quatro no perfil mobile.
+A suíte passou de 368 para **80 casos e verificações**. Na validação, **77 passaram e 3 falharam**. Com as repetições do Playwright, foram 98 aprovações em 101 execuções. As falhas continuam restritas ao provisionamento, à prontidão e à reaplicação de migrações no PostgreSQL.
 
-A integração automatizada com PostgreSQL real passou no provisionamento pelo bootstrap local, no ciclo financeiro com reinício da API e no isolamento entre condomínios com desvínculo. Três testes continuam falhando por defeitos reproduzíveis no guia de nuvem, na verificação de prontidão e na reaplicação da migração 15. Os casos cobram o comportamento esperado e permanecem ativos. Todas as alterações desta entrega ficam em `qa/`, inclusive as dependências de cobertura dos testes de interface.
+A contagem considera cada teste Vitest, Playwright e Node.js uma vez e cada bloco `pm.test` da coleção Newman uma vez. Uma jornada pode validar várias regras. Logins auxiliares, comandos de análise estática e repetições por navegador ficam fora do inventário de 80.
 
-## Estado inicial e correções
+## O que mudou
 
-O [relatório de auditoria](../AUDITORIA_FINAL.md#6-verificações-práticas-e-resultados) registrava quatro cenários Playwright divergentes em cada navegador desktop, nove asserções Postman reprovadas e sete erros de argumentos no construtor de testes do backend. A suíte de API rodava em memória, e a validação anterior com PostgreSQL era pontual. A cobertura do frontend ainda não estava configurada.
+- **Backend e API**. A seleção em `qa/backend/unit` e `qa/backend/e2e` prioriza sessão, permissões, vínculo com condomínio, histórico, atribuição e decisões financeiras. O teste de saída verifica a rejeição de uma origem externa e a revogação do cookie após a saída legítima.
+- **Interface**. Em `qa/frontend`, ficaram as rotas protegidas, permissões, recuperação de senha, fila de triagem, paginação e filtros, dados fiscais, OCR e QR Code. Saíram testes isolados de formatação, contratos de schema, hooks, componentes auxiliares e suas massas sem uso.
+- **Navegadores**. Em `qa/e2e`, foram removidas variações repetidas de login, navegação e layout, além de seletores e fixtures sem uso. A fila de triagem aguarda um link de chamado ou o estado vazio. Os quatro projetos continuam ativos.
+- **Postman**. `qa/postman` concentra o ciclo HTTP completo de um chamado. O código de resposta e os dados de cada etapa são conferidos juntos. Cadastro e recuperação pública permanecem em Supertest, e a prontidão é avaliada com PostgreSQL.
+- **Banco de dados**. Os seis casos originais foram preservados, com as mesmas expectativas. A carga inicial, a persistência de sessão e do ciclo financeiro após reinício e o isolamento entre condomínios passaram.
 
-| Área | Problema observado | Correção |
-| :--- | :--- | :--- |
-| Playwright | A aprovação esperava `REVISADO` antes do aceite, o seletor omitia o novo status e o fluxo financeiro começava cedo. | Os testes verificam `AGUARDANDO_ACEITE`, a ausência das ações antes do aceite, a transição para `REVISADO` pelo prestador indicado e o histórico. O Page Object confirma a ação sem orçamento somente nos casos que preparam esse estado. |
-| Autenticação e papéis | A tela de recuperação e o acesso do síndico divergiam das expectativas anteriores. | Uma conta inédita é redefinida pela interface com token emitido por administrador. O teste verifica a senha nova, a rejeição da senha anterior e o uso único do token. A proteção do endpoint automático ficou em teste próprio. O síndico vê os membros do condomínio, e os testes de redirecionamento dos perfis comuns continuam ativos. |
-| Sessões e sincronização | Havia espera concorrente entre detecção de banner e mudança de URL. A execução podia reaproveitar processos de outra sessão de desenvolvimento. | Login aguarda a resposta HTTP antes de conferir a navegação. O executor inicia API e Vite próprios em loopback, com um banco novo e massa fictícia. |
-| Postman e Newman | A coleção assumia triagem direta para `REVISADO` e dependia de um identificador fixo de prestador. | A coleção obtém IDs no fluxo, verifica indicação e aceite, cobre orçamento e despesa pendentes e executa a conclusão com `201`. A listagem do síndico é validada pelos vínculos dos usuários retornados. O ambiente recebe a URL local do executor. |
-| Tipagem de QA | Sete chamadas de `ChamadosService` tinham argumentos em falta. Um helper expunha um tipo de retorno inferido não portátil em TypeScript. | Os construtores respeitam a assinatura e o retorno Supertest foi anotado. A configuração Playwright usa `noEmit` e descobre specs TypeScript. A primeira validação havia emitido cópias JavaScript na pasta temporária e a rodada duplicada foi descartada. |
-| Cobertura | O frontend não gerava relatório e os formatos de cada suíte precisavam ficar explícitos. | A cobertura V8 do frontend usa Vitest e jsdom instalados em `qa/`. A configuração estende o `expect` utilizado pelos testes com os matchers da Testing Library. Os relatórios HTML, LCOV e JSON são separados por suíte. Backend e API também publicam Clover. |
-
-## Testes acrescentados
-
-- **Playwright** separa a redefinição da senha com token administrativo da verificação de que a recuperação automática não entrega token publicamente. Mantém as jornadas nos três navegadores desktop e a emulação mobile.
-- **API e Supertest** verificam o diretório público de condomínios sem código de convite e a recusa de uma solicitação de entrada. Após a recusa, o pedido desaparece da fila de pendentes e a conta permanece sem condomínio.
-- **Frontend e Testing Library** verificam a validação local da confirmação de senha e a apresentação do erro de token expirado com possibilidade de nova tentativa.
-- **Newman** acrescenta a identificação do prestador, bloqueio de orçamento antes do aceite, aceite, bloqueio por orçamento pendente, lançamento e aprovação de despesa, bloqueio de conclusão e listagem do síndico.
-- **PostgreSQL** automatiza seis casos. O bootstrap e a reaplicação da massa local, o ciclo financeiro persistente e o isolamento entre dois condomínios passam. Os três casos de regressão de schema e migração registram as falhas descritas adiante.
+O [plano de testes](plano-de-testes.md) relaciona os requisitos aos casos mantidos. A seleção reduz a proteção contra regressões em cenários de borda, operações administrativas, componentes de interface e utilitários. O código das aplicações, as migrações e a configuração da CI permaneceram intactos.
 
 ## Resultados da validação
 
-As execuções ocorreram em cópia de validação com instalações baseadas nos lockfiles, em Windows, com Node.js 24.19.0, npm 12.2.0 e PostgreSQL nativo 18.3 em clusters temporários. Os dados de QA vieram do bootstrap SQL do Compose ou foram criados pelas próprias jornadas. O executor encerrou os processos dos bancos temporários ao fim das rodadas.
+| Verificação | Antes da redução | Após a redução | Resultado |
+| --- | ---: | ---: | --- |
+| Unitários do backend | 96/96 | 17/17 em 6 arquivos | Aprovado |
+| API com Supertest | 53/53 | 15/15 em 8 arquivos | Aprovado |
+| Interface com Vitest | 139/139 | 16/16 em 7 arquivos | Aprovado |
+| Playwright por caso distinto | 42/42 | 10/10 | Aprovado |
+| Newman por verificação | 32/32 | 16/16 | Aprovado |
+| PostgreSQL real | 3/6 | 3/6 | Três falhas |
+| **Total de casos e verificações** | **365/368** | **77/80** | **Três falhas** |
+| Execuções Playwright com todos os projetos | 130/130 | 31/31 | Aprovado |
+| **Total com repetições por navegador** | **453/456** | **98/101** | **Três falhas** |
+| Erros TypeScript em QA de backend, interface e Playwright | 0 | 0 | Aprovado |
 
-| Verificação | Resultado anterior | Resultado atual | Status |
-| :--- | :--- | :--- | :--- |
-| Unitários backend | 96/96 | 96/96 em 12 arquivos | Aprovado |
-| API/Supertest | 51/51 | 53/53 em 9 arquivos | Aprovado |
-| Frontend | 137/137 | 139/139 em 18 arquivos | Aprovado |
-| Playwright | 115/127 | 130/130, com Chromium 42/42, Firefox 42/42, WebKit 42/42 e mobile 4/4 | Aprovado |
-| Postman/Newman | 19/28 asserções | 32/32 asserções, 24 itens e 43 requisições HTTP incluindo logins auxiliares | Aprovado |
-| Erros TypeScript no QA backend | 7 | 0 | Aprovado |
-| TypeScript dos testes de frontend | 0 | 0 | Aprovado |
-| TypeScript dos testes Playwright | 0 | 0 e somente specs TypeScript na descoberta | Aprovado |
-| Integração PostgreSQL | Validação externa pontual | 3/6 aprovados e 3 defeitos reproduzidos | Pendente em banco/documentação |
+O Playwright executou 10 casos em cada navegador desktop (Chromium, Firefox e WebKit) e repetiu um deles no perfil mobile. Não houve casos ignorados, tentativas adicionais ou instabilidade registrada. O Newman fez 31 requisições HTTP, das quais 16 são etapas da coleção e 15 são logins auxiliares.
 
-### Cobertura
+A validação ocorreu em uma cópia local do projeto no Windows, com Node.js 24.19.0, PostgreSQL 18.3 nativo e dependências das versões registradas nos lockfiles. Na primeira tentativa do Newman faltou o arquivo pré-compilado do pacote `postman-sandbox` na cópia. A restauração desse arquivo permitiu executar a coleção completa. As evidências abaixo contêm o resultado da execução concluída. O Oxlint passou nos arquivos de QA verificados.
 
-| Suíte | Linhas | Statements | Branches | Funções |
-| :--- | ---: | ---: | ---: | ---: |
-| Unitários backend | 45,13% | 43,95% | 32,63% | 43,09% |
-| API/Supertest | 41,98% | 39,87% | 23,41% | 48,85% |
-| Frontend | 38,65% | 38,06% | 36,07% | 32,81% |
+### Cobertura por suíte
 
-Na rodada anterior, o backend unitário tinha 44,95% de linhas e a API tinha 38,26%. As porcentagens são independentes. Os resultados da suíte de PostgreSQL e de Playwright não entram no cálculo de Vitest. Em Supertest, `ChamadosService` tem 28,41% de linhas, `CondominiosService` tem 29,41% e `SolicitacoesService` tem 35,15%. Os fluxos persistentes complementam o caminho em memória. A cobertura de ramos de API e de interface indica espaço para ampliar casos de erro que tenham consequência de negócio.
+| Suíte | Linhas anteriores | Linhas atuais | Instruções atuais | Ramos atuais | Funções atuais |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Unitários do backend | 45,13% | 33,73% | 32,52% | 19,36% | 40,54% |
+| API com Supertest | 41,98% | 36,05% | 34,07% | 17,89% | 41,58% |
+| Interface | 38,65% | 27,25% | 26,21% | 22,80% | 20,31% |
+
+As três suítes usam cobertura V8 com configurações independentes. A seleção também altera os arquivos carregados no backend. As porcentagens não devem ser somadas. Playwright, Newman e PostgreSQL ficam fora dessas medições.
 
 ## Defeitos reais e impedimentos
 
@@ -64,8 +56,6 @@ Na rodada anterior, o backend unitário tinha 44,95% de linhas e a API tinha 38,
 | Instalação a partir do guia do Supabase | `psql` interrompe em `07_seed_demo.sql` porque a relação `condominios` ainda não existe. | O procedimento cria o schema antes de carregar o seed. A auditoria anterior validou a ordem com `15_condominios.sql` antes do seed. |
 | Health com schema anterior à migração de condomínio | `/api/health` devolve `200` quando as tabelas de sessão e OCR existem e a migração de condomínios ainda falta. | O serviço informa schema incompleto com `503` até as estruturas de domínio estarem disponíveis. |
 | Preservação de vínculos na reaplicação | Um cadastro novo e uma conta desvinculada tinham `condominioId = null`. Após o roteiro de atualização, ambos tinham o ID `1`. | Os nulos intencionais seguem preservados. O backfill só alcança os dados legados que precisam de migração. |
-
-O daemon Docker estava indisponível no ambiente. O PostgreSQL nativo permitiu validar o SQL e as chamadas à API. O `initdb` e o Firefox precisaram de execução fora do sandbox do Windows. A conferência de container e a execução em Actions ficam para a etapa de integração. O lint da aplicação e os demais pontos de infraestrutura registrados na auditoria permanecem sob responsabilidade das áreas correspondentes.
 
 ### Reprodução dos defeitos de banco
 
@@ -79,27 +69,20 @@ npm --prefix qa run test:postgres -- --test-name-pattern "atualização document
 
 O teste de provisionamento usa os arquivos listados no guia. O teste de prontidão prepara um schema anterior à migração de condomínios e consulta o health. O teste de vínculos prepara contas fictícias por fluxos normais de cadastro e desvínculo, executa o roteiro de atualização e confere a associação antes e depois. [Casos de integração PostgreSQL](backend/postgres/postgres.test.mjs)
 
-## Arquivos modificados
-
-| Grupo | Arquivos |
-| :--- | :--- |
-| Integração PostgreSQL e execução | `qa/backend/postgres/postgres.test.mjs`, `qa/support/ambiente.mjs`, `qa/support/executar.mjs`, `qa/support/frontend.mjs` e `qa/support/loopback.mjs` |
-| Backend | `qa/backend/unit/chamados/chamados.service.spec.ts`, `qa/backend/e2e/chamados/helpers.ts`, `qa/backend/e2e/condominios.e2e-spec.ts` e configurações `qa/backend/vitest.config*.mjs` |
-| Testes de interface | `qa/frontend/pages/ForgotPasswordPage.test.tsx`, `qa/frontend/vitest.config.mjs`, `qa/frontend/setupTests.ts` e `qa/frontend/tsconfig.json` |
-| Navegador | `qa/e2e/fixtures/auth.ts`, `qa/e2e/pages/ChamadoDetalhePage.ts`, specs `auth`, `ciclo-vida`, `orcamentos-despesas` e `rbac`, `qa/e2e/playwright.config.ts`, `qa/e2e/tsconfig.json` e remoção do exemplo de ambiente E2E substituído pela massa isolada |
-| Newman | `qa/postman/Gestao_Chamados.postman_collection.json` e `qa/postman/Local.postman_environment.json` |
-| Dependências e documentação | Manifests e lockfiles em `qa/` e `qa/e2e/`, os três guias, `qa/plano-de-testes.md` e este relatório |
-
 ## Evidências e comandos
 
-Os resultados ficam em [test-results/validacao-qa-6bec531](test-results/validacao-qa-6bec531/), no diretório local ignorado pelo Git. A pasta inclui HTML, LCOV e resumos de cobertura, JUnit e JSON do Playwright, JUnit e resumo Newman, JUnit e logs de PostgreSQL. O Playwright está configurado para reter screenshots e traces de falha. A rodada final passou sem retries nem casos instáveis registrados.
+Os [resultados da seleção acadêmica](test-results/validacao-academica-dce0620/resultados.json) ficam em uma pasta local ignorada pelo Git. Os comandos de reprodução geram novos relatórios nos caminhos do [guia de execução](README.md). A rodada anterior continua disponível no [resumo histórico](test-results/validacao-qa-6bec531/resultados.json).
 
-- [Playwright HTML](test-results/validacao-qa-6bec531/playwright-html/index.html), [Playwright JUnit](test-results/validacao-qa-6bec531/playwright/playwright.xml) e [Playwright JSON](test-results/validacao-qa-6bec531/playwright/playwright.json)
-- [Resumo Newman](test-results/validacao-qa-6bec531/postman/newman.json) e [JUnit Newman](test-results/validacao-qa-6bec531/postman/newman.xml)
-- [JUnit PostgreSQL](test-results/validacao-qa-6bec531/postgres/postgres.xml) e [log dos cenários de banco](test-results/validacao-qa-6bec531/comandos/postgres.log)
-- Cobertura HTML de [unitários backend](test-results/validacao-qa-6bec531/coverage/backend/unit/index.html), [API](test-results/validacao-qa-6bec531/coverage/backend/e2e/index.html) e [frontend](test-results/validacao-qa-6bec531/coverage/frontend/index.html)
+| Suíte | Evidências locais da validação |
+| --- | --- |
+| Unitários | [JUnit](test-results/validacao-academica-dce0620/backend-unit.xml) e [cobertura HTML](test-results/validacao-academica-dce0620/coverage/backend/unit/index.html) |
+| Supertest | [JUnit](test-results/validacao-academica-dce0620/backend-api.xml) e [cobertura HTML](test-results/validacao-academica-dce0620/coverage/backend/e2e/index.html) |
+| Interface | [JUnit](test-results/validacao-academica-dce0620/frontend.xml) e [cobertura HTML](test-results/validacao-academica-dce0620/coverage/frontend/index.html) |
+| Playwright | [HTML](test-results/validacao-academica-dce0620/playwright-html/index.html), [JSON](test-results/validacao-academica-dce0620/playwright/playwright.json) e [JUnit](test-results/validacao-academica-dce0620/playwright/playwright.xml) |
+| Newman | [JSON](test-results/validacao-academica-dce0620/postman/newman.json) e [JUnit](test-results/validacao-academica-dce0620/postman/newman.xml) |
+| PostgreSQL | [JUnit com detalhes das três falhas](test-results/validacao-academica-dce0620/postgres/postgres.xml) |
 
-A partir da raiz, prepare os binários do PostgreSQL conforme o [guia de QA](README.md#preparação) e execute:
+A partir da raiz, prepare os binários do PostgreSQL conforme o [guia de QA](README.md#preparação) e execute os comandos abaixo.
 
 ```powershell
 npm ci --prefix backend
@@ -122,15 +105,12 @@ npm --prefix qa run test:postgres
 
 Para rodar os projetos de navegador individualmente, use `npm --prefix qa/e2e run test:chromium`, `test:firefox`, `test:webkit` ou `test:mobile`. Os comandos de cobertura também executam as suítes e geram JUnit.
 
-## Conteúdo para os slides de práticas de testes
+## Para a apresentação acadêmica
 
-| Slide | Evidência para a apresentação |
-| :--- | :--- |
-| Estratégia de QA | Vitest, Testing Library e Supertest para unidades, componentes e contratos. Playwright e Newman para jornadas e regressão HTTP. PostgreSQL descartável para persistência e migrações. |
-| Jornada de exemplo | Condômino abre o chamado. Síndico indica. Prestador aceita, propõe orçamento, inicia, registra despesa e conclui após a decisão do síndico. A suíte verifica histórico, autorização e bloqueios financeiros. |
-| Resultados | 96 unitários de backend, 53 testes Supertest, 139 de frontend, 130 execuções Playwright e 32 asserções Newman bem-sucedidas. Mostrar cobertura por suíte e os relatórios disponíveis. |
-| Riscos reproduzidos | O PostgreSQL confirmou o ciclo com reinício e o isolamento de dados. Os testes também reproduziram a falha de instalação, a prontidão incorreta e a mudança de vínculo na reaplicação. |
+- Explicar como 80 casos e verificações geram 101 execuções ao repetir os cenários nos navegadores.
+- Demonstrar a indicação, o aceite e os bloqueios por orçamento e despesa pendentes. Conferir o histórico de transições.
+- Mostrar os relatórios de cobertura e os três defeitos detectados em PostgreSQL com dados fictícios.
 
 ## Parecer final
 
-As suítes de QA estão atualizadas, reproduzíveis e documentadas. Os quatro cenários divergentes da auditoria passaram em Chromium, Firefox e WebKit, e a coleção Newman está alinhada ao fluxo de aceite. A validação com PostgreSQL real fica parcialmente aprovada enquanto os três defeitos de provisionamento, health e preservação de vínculos estiverem abertos.
+A seleção acadêmica mantém verificações das regras RN01 a RN05 e dos quatro perfis. O comando de integração com PostgreSQL continua retornando erro pelos três defeitos documentados. A aprovação integral depende da correção desses defeitos e de nova validação.

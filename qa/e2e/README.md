@@ -2,40 +2,27 @@
 
 **Responsável:** Arthur José (QA)  
 **Status:** ✅ Automatizado  
-**Versão:** 2.1
+**Versão:** 2.2
 
 Esta pasta contém os testes de ponta a ponta em Chromium, Firefox, WebKit e no perfil mobile Chromium com emulação de Pixel 5.
 
 ---
 
-## 📁 Estrutura
+## Cenários automatizados
 
-```
-e2e/
-├── playwright.config.ts              # Projetos, sincronização e relatórios Playwright
-├── package.json                      # Playwright e comandos de execução
-├── tsconfig.json                     # Configuração TypeScript
-│
-├── fixtures/
-│   └── auth.ts                       # Contas fictícias do seed local e login por perfil
-│
-├── pages/                            # Page Objects (padrão POM)
-│   ├── LoginPage.ts
-│   ├── DashboardPage.ts
-│   ├── ChamadosPage.ts
-│   └── ChamadoDetalhePage.ts
-│
-└── tests/                            # Specs de teste
-    ├── auth.spec.ts                  # CT-AUTH-01 a CT-AUTH-05 (login, cadastro, reset, rotas)
-    ├── chamados.spec.ts              # CT-CHAM-01, 02, 09 (abertura, classificação e filtros)
-    ├── ciclo-vida.spec.ts            # CT-CHAM-03 ao 08 (fluxo completo + recusa + histórico)
-    ├── orcamentos-despesas.spec.ts   # CT-ORC-01..03 (RN05) e CT-DESP-01..02
-    ├── rbac.spec.ts                  # CT-RBAC-01 ao 07 (controle de acesso por perfil)
-    ├── dashboard.spec.ts             # CT-DASH-01, 02 (métricas e fila de triagem)
-    └── ui.spec.ts                    # CT-UI-01 (responsividade mobile/tablet e senha)
-```
+| Arquivo | Casos | Comportamento verificado |
+| --- | ---: | --- |
+| [auth.spec.ts](tests/auth.spec.ts) | 2 | CT-AUTH-02 e 04 verificam senha inválida e redefinição com token administrativo de uso único |
+| [chamados.spec.ts](tests/chamados.spec.ts) | 1 | CT-CHAM-01 verifica abertura, status inicial e sugestão automática |
+| [ciclo-vida.spec.ts](tests/ciclo-vida.spec.ts) | 2 | CT-CHAM-03 a 08 cobrem a conclusão sem orçamento, com histórico e validação dos campos, e a recusa na triagem |
+| [orcamentos-despesas.spec.ts](tests/orcamentos-despesas.spec.ts) | 1 | CT-ORC-01 a 03 e CT-DESP-01 e 02 verificam o bloqueio do início e da conclusão até a aprovação |
+| [rbac.spec.ts](tests/rbac.spec.ts) | 2 | CT-RBAC-02 e 06 verificam o acesso a um chamado alheio e a lista de membros do síndico |
+| [dashboard.spec.ts](tests/dashboard.spec.ts) | 1 | CT-DASH-01 verifica métricas e fila de triagem |
+| [ui.spec.ts](tests/ui.spec.ts) | 1 | CT-UI-01 verifica login em 375 × 667 e ausência de rolagem horizontal no painel |
 
----
+Cada projeto desktop executa os 10 casos. O projeto `mobile-chrome` repete o caso de `ui.spec.ts` com emulação de Pixel 5. São **31 execuções** por rodada completa.
+
+As [fixtures](fixtures/auth.ts) preparam as sessões com contas fictícias. Os [Page Objects](pages/) encapsulam seletores e ações de login, dashboard, abertura e detalhe do chamado. Cada jornada abre seus próprios chamados quando precisa alterar o estado dos dados.
 
 ## 🚀 Como Usar
 
@@ -89,13 +76,3 @@ npm run report
 HTML em `qa/e2e/playwright-report/`. JUnit, JSON, logs, screenshots e traces de falhas em `qa/test-results/playwright/`. Para listar os projetos e casos sem os serviços, use `npm test -- --list`. [Relatores do Playwright](https://playwright.dev/docs/test-reporters)
 
 ---
-
-## 📋 Cenários Automatizados
-
-- `auth.spec.ts`: login das seis contas fictícias, erro de credenciais, cadastro/exclusão de conta, redefinição com token administrativo de uso único, proteção do endpoint automático e redirecionamentos.
-- `chamados.spec.ts`: abertura de chamado com sugestão automática, validação de campos obrigatórios, filtros por status e alternância cards/lista.
-- `ciclo-vida.spec.ts`: abertura → indicação → aceite do prestador → atendimento → validação RN04 → conclusão e histórico. Também cobre recusa na triagem.
-- `orcamentos-despesas.spec.ts`: envio/aprovação de orçamento, bloqueio de início com orçamento pendente (RN05), lançamento/aprovação de despesa e bloqueio de conclusão com despesa pendente.
-- `rbac.spec.ts`: isolamento por perfil (RN01–RN03), acesso do síndico à lista de membros e restrições de usuários e relatórios.
-- `dashboard.spec.ts`: métricas e visibilidade da fila de triagem por perfil.
-- `ui.spec.ts`: responsividade mobile (`375×667`), tablet (`768×1024`) e botão mostrar/ocultar senha.

@@ -8,8 +8,6 @@ export class LoginPage {
   readonly campoEmail: Locator;
   readonly campoSenha: Locator;
   readonly botaoEntrar: Locator;
-  readonly linkEsqueciSenha: Locator;
-  readonly linkCriarConta: Locator;
   readonly mensagemErro: Locator;
 
   constructor(page: Page) {
@@ -17,8 +15,6 @@ export class LoginPage {
     this.campoEmail = page.locator('#login-email');
     this.campoSenha = page.locator('#login-senha');
     this.botaoEntrar = page.getByRole('button', { name: /^entrar$/i });
-    this.linkEsqueciSenha = page.getByRole('link', { name: /esqueci a senha/i });
-    this.linkCriarConta = page.getByRole('link', { name: /criar conta/i });
     this.mensagemErro = page.locator('form .rounded-lg.bg-red-500');
   }
 
