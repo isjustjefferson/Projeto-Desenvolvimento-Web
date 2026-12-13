@@ -6,6 +6,7 @@ export default {
     ...config.test,
     include: ['../qa/backend/e2e/**/*.e2e-spec.ts'],
     coverage: {
+      ...config.test.coverage,
       reportsDirectory: '../qa/coverage/backend/e2e',
     },
   },

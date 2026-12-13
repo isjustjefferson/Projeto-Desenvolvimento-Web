@@ -1,10 +1,10 @@
 # 📋 Plano de Testes de Software (QA)
 
 **Projeto:** Sistema de Gestão de Chamados de Manutenção Predial  
-**Versão:** 2.0.0  
+**Versão:** 2.1\
 **Responsável QA:** Arthur José ([@ArthurJoseV](https://github.com/ArthurJoseV))  
-**Branch Base:** `development`  
-**Última Atualização:** Novembro/2026  
+**Referência da revisão:** `6bec531` em `feat/desvincular-usuario-condominio`\
+**Última Atualização:** Dezembro/2026
 
 ---
 
@@ -14,8 +14,8 @@ Este documento formaliza a estratégia, o planejamento e os casos de teste do **
 
 ### Objetivos de Qualidade
 * **Validação de Regras de Negócio (RN01 a RN05):** Garantir que restrições de perfis e integridade de chamados sejam respeitadas no Backend e no Frontend.
-* **Cobertura E2E (Playwright):** Automatizar o fluxo crítico de vida do chamado na interface web — login → abertura → triagem → aprovação → atendimento → conclusão.
-* **Validação de API (Postman / vitest E2E):** Suíte de testes de regressão de API para todos os endpoints.
+* **Cobertura E2E (Playwright):** Automatizar login → abertura → indicação → aceite → atendimento → conclusão.
+* **Validação de API (Newman e Supertest):** Cobrir os fluxos de regressão e os contratos das rotas críticas.
 * **Segurança e RBAC:** Identificar e mitigar brechas de autorização e exposição indevida de dados sensíveis.
 
 ---
@@ -24,11 +24,11 @@ Este documento formaliza a estratégia, o planejamento e os casos de teste do **
 
 ### 2.1 O que está no escopo de testes
 * **Módulo de Autenticação e Perfis (RF01):** Login, Logout, Cadastro de condômino, Recuperação de senha e RBAC.
-* **Módulo de Chamados (RF02, RF03, RF04, RF06):** Criação, listagem, filtros, histórico e transições de status (`AGUARDANDO_APROVACAO → REVISADO → EM_ANDAMENTO → CONCLUIDO`).
+* **Módulo de Chamados (RF02, RF03, RF04, RF06):** Criação, listagem, filtros, histórico e transições (`AGUARDANDO_APROVACAO → AGUARDANDO_ACEITE → REVISADO → EM_ANDAMENTO → CONCLUIDO`).
 * **Módulo de Orçamentos:** Envio de orçamento pelo prestador, aprovação/rejeição pelo síndico.
 * **Módulo de Despesas e Notas Fiscais:** Lançamento, aprovação, rejeição e correção OCR.
 * **Módulo de Dashboard e Métricas (RF05):** Contadores de status, chamados críticos e dados de triagem.
-* **Módulo de Gestão de Usuários:** CRUD de usuários (exclusivo para perfil `ADMINISTRADOR`).
+* **Módulo de Gestão de Usuários:** Administração de usuários pelo `ADMINISTRADOR` e consulta e desvínculo de membros no próprio condomínio pelo `SINDICO`.
 * **Responsividade (RNF01):** Visualização e usabilidade mobile e desktop.
 * **Health Check (RNF02):** Rota `/health`.
 
@@ -36,8 +36,8 @@ Este documento formaliza a estratégia, o planejamento e os casos de teste do **
 | Role | Descrição | Permissões Chave |
 | :--- | :--- | :--- |
 | `CONDOMINO` | Morador/solicitante | Abre chamados, visualiza **apenas os seus** |
-| `PRESTADOR` | Técnico/empresa de manutenção | Envia orçamentos, inicia e conclui chamados atribuídos a ele |
-| `SINDICO` | Gestor predial | Aprova/recusa chamados, atribui prestadores, aprova orçamentos e despesas |
+| `PRESTADOR` | Técnico/empresa de manutenção | Aceita ou recusa indicações. Envia orçamentos, inicia e conclui chamados atribuídos conforme o status |
+| `SINDICO` | Gestor predial | Faz triagem, indica prestadores, decide orçamentos e despesas e gerencia vínculos no próprio condomínio |
 | `ADMINISTRADOR` | TI / Super-admin | Tudo do síndico + CRUD de usuários |
 
 > ⚠️ **Versão anterior do plano usava roles incorretos** (`SOLICITANTE`, `GESTOR`, `TECNICO`). Todos os casos de teste foram corrigidos para refletir os roles reais do sistema.
@@ -46,8 +46,9 @@ Este documento formaliza a estratégia, o planejamento e os casos de teste do **
 | Camada / Tipo | Ferramenta | Responsabilidade |
 | :--- | :--- | :--- |
 | **Testes Unitários / Integração** | Vitest (Backend & Frontend) | Cobertura de lógica de componentes, schemas e serviços |
-| **Validação e Regressão de API** | Postman + vitest E2E | Coleção de requests com asserções de status, contrato e tempo de resposta |
-| **Automação End-to-End (E2E)** | Playwright (TypeScript) | Simulação de jornadas completas de usuário nos navegadores (Chromium, Firefox, WebKit) |
+| **Validação e Regressão de API** | Newman/Postman e Supertest | Contratos HTTP, sessões, transições e regras de negócio |
+| **Integração persistente** | Runner do Node.js e PostgreSQL | Provisionamento, regras entre condomínios, persistência após reinício e migrações |
+| **Automação End-to-End (E2E)** | Playwright (TypeScript) | Jornadas de usuário em Chromium, Firefox, WebKit e perfil mobile emulado |
 | **Testes Exploratórios** | Navegador (DevTools) | Testes de usabilidade, layout responsivo e inspeção de rede |
 | **Gestão de Defeitos** | GitHub Issues | Registro, priorização e acompanhamento de bugs |
 
@@ -116,10 +117,11 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
 #### `CT-AUTH-04` — Recuperação de senha e proteção de rotas públicas
 * **Automated:** ✅ Playwright (`auth.spec.ts`)
 * **Passos:**
-  1. Acessar `/forgot-password` e conferir o aviso de recuperação indisponível.
-  2. Verificar que a API retorna `503` sem expor token.
-  3. Validar que usuário autenticado redireciona para `/` ao acessar `/login` ou `/register`.
-* **Resultado Esperado:** A recuperação automática fica indisponível até existir um canal seguro de entrega.
+  1. Cadastrar conta fictícia, emitir token como administrador e redefinir a senha em `/forgot-password`.
+  2. Verificar que a senha antiga e o segundo uso do token são rejeitados.
+  3. Verificar `503` e ausência de token no endpoint de envio automático.
+  4. Validar o redirecionamento para `/` quando uma sessão autenticada acessa `/login` ou `/register`.
+* **Resultado Esperado:** A senha nova permite login e as restrições de uso único e de acesso público são mantidas.
 
 #### `CT-AUTH-05` — Proteção de rota autenticada sem sessão
 * **Automated:** ✅ Playwright (`auth.spec.ts`)
@@ -154,7 +156,7 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
   3. Clicar em "Aprovar e Liberar Chamado".
   4. Selecionar prioridade (botões) e prestador João Eletricista.
   5. Clicar em "Aprovar e atribuir".
-* **Resultado Esperado:** Status transiciona para `REVISADO`. Histórico registra a ação do síndico.
+* **Resultado Esperado:** Status transiciona para `AGUARDANDO_ACEITE`. O histórico identifica a indicação do síndico.
 
 #### `CT-CHAM-04` — Recusa de chamado pelo Síndico
 * **Automated:** ✅ Playwright (`ciclo-vida.spec.ts`)
@@ -165,8 +167,8 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
 #### `CT-CHAM-05` — Início de atendimento pelo Prestador (RN03)
 * **Automated:** ✅ Playwright (`ciclo-vida.spec.ts`)
 * **Usuário:** João (`PRESTADOR`)
-* **Passos:** Acessar chamado atribuído a ele (status `REVISADO`) e clicar em "Iniciar atendimento" (confirmando "Iniciar mesmo assim" caso não haja orçamento).
-* **Resultado Esperado:** Status transiciona para `EM_ANDAMENTO`. Ação registrada no histórico.
+* **Passos:** Abrir a indicação, aceitar e, após `REVISADO`, clicar em "Iniciar atendimento". Confirmar "Iniciar mesmo assim" quando o cenário usa um chamado sem orçamento.
+* **Resultado Esperado:** Início fica indisponível antes do aceite. Aceite e início registram `REVISADO` e `EM_ANDAMENTO` no histórico.
 
 #### `CT-CHAM-06` — Conclusão de atendimento válida (RN04)
 * **Automated:** ✅ Playwright (`ciclo-vida.spec.ts`)
@@ -187,7 +189,7 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
 #### `CT-CHAM-08` — Histórico auditável do chamado
 * **Automated:** ✅ Playwright (`ciclo-vida.spec.ts`)
 * **Passos:** Após fluxo completo, verificar seção de histórico no detalhe do chamado.
-* **Resultado Esperado:** Cada transição de status (`abriu o chamado`, `Aguardando Aprovação → Revisado`, `Revisado → Em Andamento`, `Em Andamento → Concluído`) consta no histórico.
+* **Resultado Esperado:** O histórico contém abertura, indicação, aceite, início e conclusão na sequência do chamado.
 
 #### `CT-CHAM-09` — Filtros na lista de chamados
 * **Automated:** ✅ Playwright (`chamados.spec.ts`)
@@ -202,7 +204,7 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
 #### `CT-ORC-01` — Envio de orçamento pelo Prestador
 * **Automated:** ✅ Playwright (`orcamentos-despesas.spec.ts`)
 * **Usuário:** João (`PRESTADOR`)
-* **Passos:** Acessar chamado em `REVISADO` atribuído a ele e clicar em "Enviar orçamento".
+* **Passos:** Confirmar que o envio fica indisponível em `AGUARDANDO_ACEITE`, aceitar a indicação e enviar um orçamento em `REVISADO`.
 * **Resultado Esperado:** Orçamento criado com status `PENDENTE`.
 
 #### `CT-ORC-02` — Aprovação de orçamento pelo Síndico
@@ -263,10 +265,10 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
 * **Passos:** Tentar acessar via URL o chamado de Elétrica concluído e atribuído a João.
 * **Resultado Esperado:** Backend retorna `404` e interface exibe "Chamado não encontrado." (ou "sem permissão").
 
-#### `CT-RBAC-06` — Rota de usuários bloqueada para não-administradores
+#### `CT-RBAC-06` — Rota de usuários e escopo do gestor
 * **Automated:** ✅ Playwright (`rbac.spec.ts`)
-* **Passos:** Usuário com role `SINDICO` tenta acessar `/usuarios`.
-* **Resultado Esperado:** Redirecionado para `/`.
+* **Passos:** Acessar `/usuarios` com síndico, administrador, condômino e prestador.
+* **Resultado Esperado:** Síndico vê membros do próprio condomínio. Administrador vê a gestão de usuários. Condômino e prestador são redirecionados para `/`.
 
 #### `CT-RBAC-07` — Rota de relatórios bloqueada para condôminos
 * **Automated:** ✅ Playwright (`rbac.spec.ts`)
@@ -300,20 +302,15 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
 
 ---
 
-## 6. Bugs Conhecidos e Débito Técnico de Segurança
+## 6. Defeitos e limitações confirmados
 
-| ID | Severidade | Módulo | Descrição do Problema | Impacto |
-| :--- | :---: | :--- | :--- | :--- |
-| **BUG-01** | 🔴 Crítica | `backend/auth` | Autenticação baseada em header simples `x-usuario-id` sem JWT/assinatura criptográfica. | Qualquer cliente pode forjar identidade e assumir role `ADMINISTRADOR`. |
-| **BUG-02** | 🔴 Crítica | `backend/auth` | Rota de recuperação de senha retorna o `token` de reset no corpo do JSON da resposta. | Token obtido sem acesso à caixa postal do usuário. |
-| **BUG-03** | 🟡 Média | `backend/auth` | Campo `setor` recebe acidentalmente o valor de `unidade` no registro. | Inconsistência nos dados de novos condôminos cadastrados. |
-| **BUG-04** | 🟡 Média | `backend/seed` | Chamado #4 possui status `REVISADO` mas sem prestador atribuído, impedindo início de atendimento. | Inconsistência de ciclo de vida no ambiente de desenvolvimento. |
-| **BUG-05** | 🟢 Baixa | `frontend/lint` | Warnings de `setState` síncrono em `ContaModal.tsx` e `AuthContext.tsx`. | Risco de cascata de re-renderizações. |
-| **BUG-06** | 🟡 Média | `qa/plano-de-testes` | Plano v1 referenciava roles inexistentes (`SOLICITANTE`, `GESTOR`, `TECNICO`). | Casos de teste inconsistentes com o código real. **Corrigido nesta versão.** |
-| **BUG-07** | 🔴 Crítica | `backend/db` | `TokenResetEntity` mapeia colunas `id`, `usado_em` e `criado_em`, mas `db/02_tabelas.sql` cria `tokens_reset` só com `(token, usuario_id, expira_em)`. | `/api/auth/forgot-password` e `/reset-password` quebram com erro SQL 500 em PostgreSQL (detectado no `CT-AUTH-04`). |
-| **BUG-08** | 🟠 Alta | `backend/relatorios` | `RelatoriosService.despesas` lê apenas do `StoreService` em memória e não consulta TypeORM. | `/api/relatorios/despesas` retorna vazio quando o sistema roda com PostgreSQL. |
-| **BUG-09** | 🟡 Média | `backend/chamados` | Métodos de despesas no `ChamadosService` usam apenas repositórios TypeORM, sem fallback para `StoreService` em modo `NODE_ENV=test`. | Testes E2E de API de despesas dependem de mock ou banco real. |
-| **BUG-10** | 🟢 Baixa | `frontend/lint` & `backend/lint` | Erro `@typescript-eslint/no-explicit-any` em `frontend/src/api/despesas.ts:119`; `oxlint` no backend falha com caminho `../qa/backend/`. | `npm run lint` retorna exit code 1 em ambos os pacotes. |
+| Severidade | Área | Defeito reproduzido pela suíte PostgreSQL |
+| :---: | :--- | :--- |
+| 🔴 Crítica | Provisionamento | A ordem do guia Supabase falha no seed em uma base vazia. |
+| 🔴 Crítica | Atualização | A reaplicação da migração 15 volta a vincular contas de cadastro ou desvínculo com condomínio nulo. |
+| 🟠 Alta | Health | Schema sem a migração 15 retorna `200`. O teste espera `503`. |
+
+O histórico anterior de QA permanece nas revisões do Git. Na versão atual, os testes verificam sessão por cookie, redefinição com token administrativo e o novo fluxo de aceite. Os cenários com repositórios reais ficam na suíte PostgreSQL. Resultados, comandos e pendências de outras áreas constam no [relatório final de QA](./RELATORIO_FINAL_QA.md).
 
 ---
 
@@ -322,8 +319,7 @@ Credenciais e perfis seedados para uso nos testes automatizados e manuais:
 ```
 qa/
 └── e2e/
-    ├── playwright.config.ts           # Configuração global (baseURL, backend+frontend webServer, browsers)
-    ├── .env.test / .env.test.example  # Credenciais E2E (padrão README.md)
+    ├── playwright.config.ts           # Projetos, URL do ambiente descartável e relatórios
     ├── fixtures/
     │   └── auth.ts                    # Fixtures reutilizáveis de login por role
     ├── pages/
@@ -347,8 +343,8 @@ qa/
 
 Para que uma entrega ou sprint seja considerada aprovada por QA:
 1. Todos os testes unitários e de integração existentes continuam passando (100% pass).
-2. Todos os specs Playwright passam em modo headless (Chromium obrigatório; Firefox e WebKit desejável).
+2. Os specs Playwright passam em Chromium, Firefox, WebKit e no perfil mobile configurado.
 3. Nenhuma regressão nas regras **RN01 a RN05**.
 4. Novos cenários possuem cobertura de testes (Postman, vitest E2E ou Playwright).
-5. Todos os bugs **Críticos** (🔴) foram corrigidos ou mitigados com workaround documentado.
+5. A coleção Newman e a integração PostgreSQL passam, ou os defeitos de outras áreas têm critérios de encerramento e evidências explícitos.
 6. O plano de testes está atualizado com os roles e comportamentos reais do sistema.

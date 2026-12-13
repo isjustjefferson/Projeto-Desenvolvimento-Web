@@ -1,5 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
-import request from "supertest";
+import request, { type Response } from "supertest";
 import { StoreService } from "../../../../backend/src/dados/store.service.js";
 import {
   repositoriosParaRespostaDaIndicacao,
@@ -21,7 +21,7 @@ export async function responderIndicacao(
   usuarioId: number,
   statusEsperado: number,
   aceitar = true,
-) {
+): Promise<Response> {
   const cookie = await cookieDeUsuario(app, usuarioId);
   return responderComRepositorios(() =>
     request(app.getHttpServer())

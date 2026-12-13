@@ -32,12 +32,15 @@ baseTest(
     const detalhe = new ChamadoDetalhePage(page);
     await detalhe.abrir(chamadoId);
     await detalhe.aprovarChamado('Média', USUARIOS.prestador.nome);
-    await expect(detalhe.statusBadge).toHaveText('Revisado');
+    await expect(detalhe.statusBadge).toHaveText('Aguardando aceite do prestador');
     await sairUI(page);
 
     // 3. Prestador envia orçamento → status PENDENTE e botão Iniciar fica bloqueado (CT-ORC-01 + CT-ORC-03)
     await loginUI(page, USUARIOS.prestador);
     await detalhe.abrir(chamadoId);
+    await expect(detalhe.statusBadge).toHaveText('Aguardando aceite do prestador');
+    await expect(detalhe.botaoEnviarOrcamento).toHaveCount(0);
+    await detalhe.aceitarIndicacao();
     await expect(detalhe.botaoEnviarOrcamento).toBeVisible();
     await detalhe.enviarOrcamento('Mão de obra e disjuntor 63A', '35000');
 
@@ -56,8 +59,7 @@ baseTest(
     await loginUI(page, USUARIOS.prestador);
     await detalhe.abrir(chamadoId);
     await expect(detalhe.botaoIniciar).toBeEnabled();
-    await detalhe.botaoIniciar.click();
-    await expect(detalhe.statusBadge).toHaveText('Em Andamento');
+    await detalhe.iniciarChamado();
 
     await detalhe.adicionarDespesaSimples('Disjuntor trifásico 63A', '18550');
     await expect(page.getByText('Disjuntor trifásico 63A')).toBeVisible();

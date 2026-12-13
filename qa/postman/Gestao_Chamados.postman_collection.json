@@ -11,11 +11,16 @@
       "script": {
         "type": "text/javascript",
         "exec": [
+          "const base = pm.environment.get('baseUrl');",
+          "if (!/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(base)) throw new Error('Selecione a API de QA em loopback.');",
+          "if (pm.info.requestName === \"Login (Sucesso - Condômino)\") {",
+          "  for (const chave of ['usuarioId', 'prestadorId', 'chamadoId', 'orcamentoId', 'despesaId']) pm.environment.unset(chave);",
+          "}",
           "const conta = pm.request.headers.get('X-Conta-Teste');",
           "if (conta) {",
           "  pm.request.headers.remove('X-Conta-Teste');",
           "  pm.sendRequest({",
-          "    url: pm.environment.get('baseUrl') + '/api/auth/login',",
+          "    url: base + '/api/auth/login',",
           "    method: 'POST',",
           "    header: {'Content-Type': 'application/json'},",
           "    body: {mode: 'raw', raw: JSON.stringify({email: conta, senha: '123456'})}",
@@ -24,6 +29,8 @@
           "    const cookie = resposta.headers.get('Set-Cookie');",
           "    if (!cookie) throw new Error('O login não retornou um cookie de sessão.');",
           "    pm.request.headers.upsert({key: 'Cookie', value: cookie.split(';')[0]});",
+          "    const usuario = resposta.json().usuario;",
+          "    pm.variables.set('condominioConta', usuario.condominioId);",
           "  });",
           "}"
         ]
@@ -62,15 +69,26 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"ana@predial.com\",\n  \"senha\": \"123456\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
             }
           }
         },
@@ -91,15 +109,26 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"ana@predial.com\",\n  \"senha\": \"senha_errada_999\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
             }
           }
         },
@@ -125,15 +154,26 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"QA Tester Temporário\",\n  \"email\": \"tester.temp_{{$timestamp}}@predial.com\",\n  \"senha\": \"123456\",\n  \"unidade\": \"Bloco B, Ap 101\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
             }
           }
         },
@@ -155,15 +195,26 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"ana@predial.com\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/forgot-password",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "forgot-password"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "forgot-password"
+              ]
             }
           }
         },
@@ -188,14 +239,26 @@
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Conta-Teste", "value": "ana@predial.com" }],
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "ana@predial.com"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "me"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
             }
           }
         }
@@ -226,12 +289,20 @@
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Conta-Teste", "value": "ana@predial.com" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Conta-Teste",
+                "value": "ana@predial.com"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -239,8 +310,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/chamados",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados"
+              ]
             }
           }
         },
@@ -258,6 +334,7 @@
                   "pm.test(\"Condômino só enxerga seus próprios chamados (RN01)\", function () {",
                   "    const data = pm.response.json();",
                   "    const myId = Number(pm.environment.get(\"usuarioId\"));",
+                  "    pm.expect(data.chamados.some(c => c.id === Number(pm.environment.get('chamadoId')))).to.be.true;",
                   "    data.chamados.forEach(c => {",
                   "        pm.expect(c.criadoPorId).to.eql(myId);",
                   "    });",
@@ -267,43 +344,101 @@
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Conta-Teste", "value": "ana@predial.com" }],
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "ana@predial.com"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/chamados",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados"
+              ]
             }
           }
         },
         {
-          "name": "Aprovar Chamado (Síndico - Ricardo - RN02)",
+          "name": "Identificar prestador pela sessão de teste",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Status code deve ser 201 Created\", function () {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test(\"Status mudou para REVISADO e prestador foi atribuído\", function () {",
-                  "    const data = pm.response.json();",
-                  "    pm.expect(data.chamado.status).to.eql('REVISADO');",
-                  "    pm.expect(data.chamado.prestadorId).to.eql(Number(pm.environment.get(\"prestadorId\")));",
+                  "pm.test(\"Sessão do prestador fornece o identificador para indicação\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const { usuario } = pm.response.json();",
+                  "    pm.expect(usuario.role).to.eql('PRESTADOR');",
+                  "    pm.environment.set('prestadorId', usuario.id);",
                   "});"
                 ],
                 "type": "text/javascript"
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Indicar prestador (Síndico - RN02)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Chamado aguarda aceite do prestador indicado\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const { chamado } = pm.response.json();",
+                  "    pm.expect(chamado.status).to.eql('AGUARDANDO_ACEITE');",
+                  "    pm.expect(chamado.prestadorId).to.eql(Number(pm.environment.get('prestadorId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Conta-Teste", "value": "ricardo@predial.com" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Conta-Teste",
+                "value": "ricardo@predial.com"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -311,10 +446,117 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/aprovar",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados", "{{chamadoId}}", "aprovar"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "aprovar"
+              ]
             }
           }
+        },
+        {
+          "name": "Bloquear orçamento antes do aceite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Orçamento exige o chamado revisado pelo aceite\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().message).to.include('chamados revisados');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/orcamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "orcamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Reparo fictício ainda sem aceite\",\n  \"valorCentavos\": 10000\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aceitar indicação (Prestador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Aceite muda o chamado indicado para REVISADO\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const { chamado } = pm.response.json();",
+                  "    pm.expect(chamado.status).to.eql('REVISADO');",
+                  "    pm.expect(chamado.prestadorId).to.eql(Number(pm.environment.get('prestadorId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/resposta-atribuicao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "resposta-atribuicao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aceitar\": true\n}"
+            }
+          },
+          "response": []
         },
         {
           "name": "Enviar Orçamento (Prestador - João)",
@@ -323,25 +565,31 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "pm.test(\"Orçamento registrado após o aceite\", function () {",
                   "    pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test(\"Orçamento criado como PENDENTE\", function () {",
-                  "    const data = pm.response.json();",
-                  "    pm.expect(data.orcamento.status).to.eql('PENDENTE');",
-                  "    pm.environment.set(\"orcamentoId\", data.orcamento.id);",
+                  "    const { orcamento } = pm.response.json();",
+                  "    pm.expect(orcamento.status).to.eql('PENDENTE');",
+                  "    pm.environment.set('orcamentoId', orcamento.id);",
                   "});"
                 ],
                 "type": "text/javascript"
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Conta-Teste", "value": "joao@predial.com" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -349,10 +597,57 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/orcamentos",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados", "{{chamadoId}}", "orcamentos"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "orcamentos"
+              ]
             }
           }
+        },
+        {
+          "name": "Bloquear início com orçamento pendente (RN05)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Início exige decisão sobre o orçamento\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().message).to.include('orçamentos pendentes');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/iniciar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "iniciar"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Aprovar Orçamento (Síndico - Ricardo)",
@@ -361,26 +656,39 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "pm.test(\"Síndico aprova o orçamento do chamado\", function () {",
                   "    pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test(\"Orçamento aprovado\", function () {",
-                  "    const data = pm.response.json();",
-                  "    pm.expect(data.orcamento.status).to.eql('APROVADO');",
+                  "    pm.expect(pm.response.json().orcamento.status).to.eql('APROVADO');",
                   "});"
                 ],
                 "type": "text/javascript"
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
-            "header": [{ "key": "X-Conta-Teste", "value": "ricardo@predial.com" }],
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "ricardo@predial.com"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/orcamentos/{{orcamentoId}}/aprovar",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados", "{{chamadoId}}", "orcamentos", "{{orcamentoId}}", "aprovar"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "aprovar"
+              ]
             }
           }
         },
@@ -391,28 +699,181 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Status code deve ser 201 Created\", function () {",
+                  "pm.test(\"Prestador inicia o atendimento com orçamento decidido\", function () {",
                   "    pm.response.to.have.status(201);",
-                  "});",
-                  "pm.test(\"Status mudou para EM_ANDAMENTO\", function () {",
-                  "    const data = pm.response.json();",
-                  "    pm.expect(data.chamado.status).to.eql('EM_ANDAMENTO');",
+                  "    pm.expect(pm.response.json().chamado.status).to.eql('EM_ANDAMENTO');",
                   "});"
                 ],
                 "type": "text/javascript"
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
-            "header": [{ "key": "X-Conta-Teste", "value": "joao@predial.com" }],
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/iniciar",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados", "{{chamadoId}}", "iniciar"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "iniciar"
+              ]
             }
           }
+        },
+        {
+          "name": "Lançar despesa pendente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Despesa registrada para o chamado em andamento\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const { despesa } = pm.response.json();",
+                  "    pm.expect(despesa.status).to.eql('PENDENTE');",
+                  "    pm.environment.set('despesaId', despesa.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/despesas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "despesas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoria\": \"MATERIAL\",\n  \"descricao\": \"Material fictício de manutenção\",\n  \"valorCentavos\": 8500\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bloquear conclusão com despesa pendente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Conclusão exige decisão sobre a despesa\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().message).to.include('despesas pendentes');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/concluir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "concluir"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Reparo fictício concluído.\",\n  \"materiais\": \"1 peça de teste\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aprovar despesa (Síndico)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Despesa aprovada pela gestão\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().despesa.status).to.eql('APROVADA');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "ricardo@predial.com",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/despesas/{{despesaId}}/aprovar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "despesas",
+                "{{despesaId}}",
+                "aprovar"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Tentar Concluir SEM Solução (Bloqueio RN04)",
@@ -429,12 +890,20 @@
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Conta-Teste", "value": "joao@predial.com" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -442,8 +911,15 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/concluir",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados", "{{chamadoId}}", "concluir"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "concluir"
+              ]
             }
           }
         },
@@ -454,26 +930,32 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Status code deve ser 200 ou 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
-                  "});",
-                  "pm.test(\"Chamado concluído com registro de materiais e solução\", function () {",
-                  "    const data = pm.response.json();",
-                  "    pm.expect(data.chamado.status).to.eql('CONCLUIDO');",
-                  "    pm.expect(data.chamado.solucao.descricao).to.be.a('string').and.not.empty;",
-                  "    pm.expect(data.chamado.solucao.materiais).to.be.a('string').and.not.empty;",
+                  "pm.test(\"Conclusão registra solução e materiais\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const { chamado } = pm.response.json();",
+                  "    pm.expect(chamado.status).to.eql('CONCLUIDO');",
+                  "    pm.expect(chamado.solucao.descricao).to.be.a('string').and.not.empty;",
+                  "    pm.expect(chamado.solucao.materiais).to.be.a('string').and.not.empty;",
                   "});"
                 ],
                 "type": "text/javascript"
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "X-Conta-Teste", "value": "joao@predial.com" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Conta-Teste",
+                "value": "joao@predial.com"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -481,15 +963,22 @@
             },
             "url": {
               "raw": "{{baseUrl}}/api/chamados/{{chamadoId}}/concluir",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "chamados", "{{chamadoId}}", "concluir"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamados",
+                "{{chamadoId}}",
+                "concluir"
+              ]
             }
           }
         }
       ]
     },
     {
-      "name": "03 - Gestão de Usuários (Admin)",
+      "name": "03 - Gestão de Usuários (Admin e Síndico)",
       "item": [
         {
           "name": "Listar Usuários (Admin - Tiago)",
@@ -511,16 +1000,68 @@
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Conta-Teste", "value": "tiago@predial.com" }],
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "tiago@predial.com"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/usuarios",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "usuarios"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
             }
           }
+        },
+        {
+          "name": "Listar membros do condomínio (Síndico)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Síndico consulta somente membros do condomínio\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const { usuarios } = pm.response.json();",
+                  "    pm.expect(usuarios).to.be.an('array').and.not.empty;",
+                  "    pm.expect(usuarios.every(u => u.condominioId === pm.variables.get('condominioConta'))).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "ricardo@predial.com",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Listar Usuários como Condômino (Bloqueio 403)",
@@ -537,14 +1078,26 @@
               }
             }
           ],
-          "protocolProfileBehavior": { "disableCookies": true },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
           "request": {
             "method": "GET",
-            "header": [{ "key": "X-Conta-Teste", "value": "ana@predial.com" }],
+            "header": [
+              {
+                "key": "X-Conta-Teste",
+                "value": "ana@predial.com"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/usuarios",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "usuarios"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
             }
           }
         }
@@ -565,6 +1118,9 @@
                   "});",
                   "pm.test(\"Tempo de resposta inferior a 1000ms\", function () {",
                   "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "pm.test(\"A API está pronta com PostgreSQL\", function () {",
+                  "    pm.expect(pm.response.json()).to.include({ status: 'ok', database: 'up' });",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -576,8 +1132,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/health",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "health"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
             }
           }
         }

@@ -20,9 +20,11 @@ export default {
   },
   test: {
     globals: true,
+    maxWorkers: 2,
     include: ['../qa/backend/unit/**/*.spec.ts'],
     coverage: {
       reportsDirectory: '../qa/coverage/backend/unit',
+      reporter: ['text', 'text-summary', 'html', 'lcov', 'clover', 'json-summary'],
     },
   },
 };

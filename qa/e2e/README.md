@@ -2,9 +2,9 @@
 
 **Responsável:** Arthur José (QA)  
 **Status:** ✅ Automatizado  
-**Versão:** 2.0.0  
+**Versão:** 2.1
 
-Esta pasta contém os testes automatizados de ponta a ponta que simulam as ações de usuários reais nos navegadores Chromium, Firefox e WebKit.
+Esta pasta contém os testes de ponta a ponta em Chromium, Firefox, WebKit e no perfil mobile Chromium com emulação de Pixel 5.
 
 ---
 
@@ -12,14 +12,12 @@ Esta pasta contém os testes automatizados de ponta a ponta que simulam as açõ
 
 ```
 e2e/
-├── playwright.config.ts              # Configuração global (baseURL, backend+frontend webServer, browsers)
-├── package.json                      # Dependências: @playwright/test, dotenv
+├── playwright.config.ts              # Projetos, sincronização e relatórios Playwright
+├── package.json                      # Playwright e comandos de execução
 ├── tsconfig.json                     # Configuração TypeScript
-├── .env.test.example                 # Modelo de credenciais E2E
-├── .env.test                         # Credenciais locais (ignorado pelo git)
 │
 ├── fixtures/
-│   └── auth.ts                       # Credenciais do README + fixtures de login por role
+│   └── auth.ts                       # Contas fictícias do seed local e login por perfil
 │
 ├── pages/                            # Page Objects (padrão POM)
 │   ├── LoginPage.ts
@@ -41,26 +39,33 @@ e2e/
 
 ## 🚀 Como Usar
 
-O `playwright.config.ts` já sobe **backend** (`http://localhost:3000`) e **frontend** (`http://localhost:5173`) automaticamente se não estiverem ativos, ou reutiliza os servidores que você já iniciou manualmente.
+Execute com `npm test` para preparar o PostgreSQL, aplicar os scripts SQL e iniciar API e Vite em portas locais livres. Cada execução usa seu próprio banco e o seed fictício do Compose. As fixtures consomem essa massa e cada teste recebe um contexto de navegador separado.
 
 ### Instalação
 
 ```bash
-# Na pasta qa/e2e/
-npm install
-
-# Instala os navegadores (apenas na primeira vez)
-npm run install:browsers
+# Na raiz, após disponibilizar os binários do PostgreSQL
+npm ci --prefix backend
+npm ci --prefix frontend
+npm ci --prefix qa/e2e
+npm --prefix qa/e2e run install:browsers
 ```
+
+Veja a [preparação do PostgreSQL](../README.md#preparação) para indicar o diretório dos binários, se necessário.
 
 ### Executando os testes
 
 ```bash
+# Na pasta qa/e2e
+
 # Modo interativo com UI do Playwright
 npm run test:ui
 
-# Apenas Chromium (headless)
+# Projetos individuais
 npm run test:chromium
+npm run test:firefox
+npm run test:webkit
+npm run test:mobile
 
 # Todos os browsers configurados
 npm test
@@ -72,6 +77,7 @@ npm run test:headed
 npm run test:auth
 npm run test:chamados
 npm run test:ciclo
+npm run test:orcamentos
 npm run test:rbac
 npm run test:dashboard
 npm run test:ui-spec
@@ -80,29 +86,16 @@ npm run test:ui-spec
 npm run report
 ```
 
----
-
-## 👥 Usuários de Teste (README.md / `.env.test`)
-
-Todos os usuários padrão utilizam a senha `123456` (configurável em `.env.test`):
-
-| Role | E-mail | Senha |
-|:---|:---|:---|
-| `CONDOMINO` | `ana@predial.com` | `123456` |
-| `CONDOMINO` (2) | `carlos@predial.com` | `123456` |
-| `PRESTADOR` (Elétrica) | `joao@predial.com` | `123456` |
-| `PRESTADOR` (Hidráulica) | `marta@predial.com` | `123456` |
-| `SINDICO` | `ricardo@predial.com` | `123456` |
-| `ADMINISTRADOR` | `tiago@predial.com` | `123456` |
+HTML em `qa/e2e/playwright-report/`. JUnit, JSON, logs, screenshots e traces de falhas em `qa/test-results/playwright/`. Para listar os projetos e casos sem os serviços, use `npm test -- --list`. [Relatores do Playwright](https://playwright.dev/docs/test-reporters)
 
 ---
 
 ## 📋 Cenários Automatizados
 
-- `auth.spec.ts`: login de todos os 6 perfis, erro de credenciais, cadastro/exclusão de conta, recuperação de senha indisponível sem expor token e redirecionamentos de rota.
+- `auth.spec.ts`: login das seis contas fictícias, erro de credenciais, cadastro/exclusão de conta, redefinição com token administrativo de uso único, proteção do endpoint automático e redirecionamentos.
 - `chamados.spec.ts`: abertura de chamado com sugestão automática, validação de campos obrigatórios, filtros por status e alternância cards/lista.
-- `ciclo-vida.spec.ts`: fluxo completo determinístico (criação → aprovação/atribuição → início → validação RN04 → conclusão → histórico auditável) e recusa na triagem.
+- `ciclo-vida.spec.ts`: abertura → indicação → aceite do prestador → atendimento → validação RN04 → conclusão e histórico. Também cobre recusa na triagem.
 - `orcamentos-despesas.spec.ts`: envio/aprovação de orçamento, bloqueio de início com orçamento pendente (RN05), lançamento/aprovação de despesa e bloqueio de conclusão com despesa pendente.
-- `rbac.spec.ts`: isolamento por perfil (RN01–RN03) e bloqueio de rotas `/usuarios` e `/relatorios/despesas`.
+- `rbac.spec.ts`: isolamento por perfil (RN01–RN03), acesso do síndico à lista de membros e restrições de usuários e relatórios.
 - `dashboard.spec.ts`: métricas e visibilidade da fila de triagem por perfil.
 - `ui.spec.ts`: responsividade mobile (`375×667`), tablet (`768×1024`) e botão mostrar/ocultar senha.

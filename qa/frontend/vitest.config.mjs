@@ -16,11 +16,16 @@ export default {
   },
   test: {
     environment: 'jsdom',
+    maxWorkers: 2,
     setupFiles: ['../qa/frontend/setupTests.ts'],
     include: ['../qa/frontend/**/*.{test,spec}.{ts,tsx}'],
     css: false,
     coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.d.ts'],
       reportsDirectory: '../qa/coverage/frontend',
+      reporter: ['text-summary', 'html', 'lcov', 'json-summary'],
     },
   },
 };

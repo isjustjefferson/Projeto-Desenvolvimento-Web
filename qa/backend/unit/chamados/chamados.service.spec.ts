@@ -188,7 +188,9 @@ describe('ChamadosService', () => {
       }),
     } as any;
     const dataSource = { transaction: async (fn: any) => fn({ getRepository: () => repo }) } as any;
-    const persistente = new ChamadosService(store, repo, repo, localRepo, repo, repo, repo, repo, dataSource);
+    const persistente = new ChamadosService(
+      store, repo, repo, localRepo, repo, repo, repo, repo, repo, dataSource,
+    );
 
     const resultado = await persistente.criar(ana, dados);
 
@@ -424,10 +426,14 @@ describe('ChamadosService', () => {
     expect(res.chamado.status).toBe('CONCLUIDO');
   });
 
-  it('síndico aprova despesa pendente', async () => {
-    const despesa = despesaEntidade();
+  function servicoComDespesa(despesa = despesaEntidade()) {
     const repo = repoComDespesa(despesa);
-    const svc = new ChamadosService(store, repo, repo, repo, repo, repo, repo, {} as any);
+    const dataSource = {} as ConstructorParameters<typeof ChamadosService>[9];
+    return new ChamadosService(store, repo, repo, repo, repo, repo, repo, repo, repo, dataSource);
+  }
+
+  it('síndico aprova despesa pendente', async () => {
+    const svc = servicoComDespesa();
 
     const res = await svc.aprovarDespesa(2, 1, ricardo);
 
@@ -439,9 +445,7 @@ describe('ChamadosService', () => {
   });
 
   it('administrador rejeita despesa pendente com motivo', async () => {
-    const despesa = despesaEntidade();
-    const repo = repoComDespesa(despesa);
-    const svc = new ChamadosService(store, repo, repo, repo, repo, repo, repo, {} as any);
+    const svc = servicoComDespesa();
 
     const res = await svc.rejeitarDespesa(2, 1, tiago, {
       motivo: 'Valor divergente da nota fiscal',
@@ -456,25 +460,19 @@ describe('ChamadosService', () => {
   });
 
   it('administrador remove despesa pendente', async () => {
-    const despesa = despesaEntidade();
-    const repo = repoComDespesa(despesa);
-    const svc = new ChamadosService(store, repo, repo, repo, repo, repo, repo, {} as any);
+    const svc = servicoComDespesa();
 
     await expect(svc.removerDespesa(2, 1, tiago)).resolves.toEqual({ ok: true });
   });
 
   it('condômino não pode aprovar despesa', async () => {
-    const despesa = despesaEntidade();
-    const repo = repoComDespesa(despesa);
-    const svc = new ChamadosService(store, repo, repo, repo, repo, repo, repo, {} as any);
+    const svc = servicoComDespesa();
 
     await expect(svc.aprovarDespesa(2, 1, ana)).rejects.toThrow(ForbiddenException);
   });
 
   it('prestador não pode rejeitar despesa', async () => {
-    const despesa = despesaEntidade();
-    const repo = repoComDespesa(despesa);
-    const svc = new ChamadosService(store, repo, repo, repo, repo, repo, repo, {} as any);
+    const svc = servicoComDespesa();
 
     await expect(
       svc.rejeitarDespesa(2, 1, joao, { motivo: 'x' }),
@@ -482,9 +480,7 @@ describe('ChamadosService', () => {
   });
 
   it('não aprova despesa que não está pendente', async () => {
-    const despesa = despesaEntidade({ status: 'APROVADA' });
-    const repo = repoComDespesa(despesa);
-    const svc = new ChamadosService(store, repo, repo, repo, repo, repo, repo, repo, {} as any);
+    const svc = servicoComDespesa(despesaEntidade({ status: 'APROVADA' }));
 
     await expect(svc.aprovarDespesa(2, 1, ricardo)).rejects.toThrow(
       BadRequestException,

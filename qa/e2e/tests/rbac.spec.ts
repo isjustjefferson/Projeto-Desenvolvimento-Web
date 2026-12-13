@@ -80,13 +80,16 @@ test('CT-RBAC-05: prestador Marta não acessa chamado atribuído a João', async
 });
 
 // ---------------------------------------------------------------------------
-// CT-RBAC-06 — Rota /usuarios bloqueada para não-administradores
+// CT-RBAC-06 — Rota /usuarios acessível para gestão do condomínio e administração
 // ---------------------------------------------------------------------------
-test('CT-RBAC-06: síndico é redirecionado ao tentar acessar /usuarios', async ({
+test('CT-RBAC-06: síndico acessa os membros do condomínio em /usuarios', async ({
   asSindico: page,
 }) => {
   await page.goto('/usuarios');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/usuarios');
+  await expect(page.getByRole('heading', { name: /usuários e perfis/i })).toBeVisible();
+  await expect(page.getByText(USUARIOS.condomino.nome, { exact: true })).toBeVisible();
+  await expect(page.getByText(USUARIOS.admin.nome, { exact: true })).toHaveCount(0);
 });
 
 test('CT-RBAC-06: condômino é redirecionado ao tentar acessar /usuarios', async ({

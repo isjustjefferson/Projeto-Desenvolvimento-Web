@@ -3,6 +3,7 @@
  * Testes de autenticação: login, cadastro, recuperação de senha, proteção de rotas e redirecionamentos.
  */
 import { test as baseTest } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { test, expect, USUARIOS, loginUI } from '../fixtures/auth';
 import { LoginPage } from '../pages/LoginPage';
 
@@ -63,7 +64,7 @@ baseTest('CT-AUTH-02 (e-mail inexistente): exibe mensagem de erro', async ({ pag
 baseTest(
   'CT-AUTH-03: cadastro de novo condômino redireciona para o dashboard e permite exclusão',
   async ({ page }) => {
-    const ts = Date.now();
+    const ts = randomUUID();
     const emailTemp = `playwright_${ts}@predial.com`;
 
     await page.goto('/register');
@@ -88,11 +89,57 @@ baseTest(
 );
 
 // ---------------------------------------------------------------------------
-// CT-AUTH-04 — Recuperação aguarda um canal de entrega seguro
+// CT-AUTH-04 — Redefinição com token de uso único emitido pela gestão
 // ---------------------------------------------------------------------------
-baseTest('CT-AUTH-04: recuperação de senha informa que está indisponível', async ({ page, request }) => {
+baseTest('CT-AUTH-04: redefine senha com token emitido pelo administrador', async ({
+  page, request, playwright, baseURL,
+}) => {
+  const email = `redefinicao-${randomUUID()}@example.test`;
+  const senhaInicial = randomUUID();
+  const novaSenha = randomUUID();
+  const cadastro = await request.post('/api/auth/register', {
+    data: { nome: 'Conta fictícia de recuperação', email, senha: senhaInicial },
+  });
+  expect(cadastro.status()).toBe(201);
+  const { usuario } = await cadastro.json() as { usuario: { id: number } };
+
+  const gestao = await playwright.request.newContext({ baseURL });
+  let token: string;
+  try {
+    const login = await gestao.post('/api/auth/login', {
+      data: { email: USUARIOS.admin.email, senha: USUARIOS.admin.senha },
+    });
+    expect(login.status()).toBe(200);
+    const emissao = await gestao.post(`/api/usuarios/${usuario.id}/token-reset`);
+    expect(emissao.status()).toBe(201);
+    ({ token } = await emissao.json() as { token: string });
+    expect(typeof token).toBe('string');
+    expect(token.length).toBeGreaterThan(0);
+  } finally {
+    await gestao.dispose();
+  }
+
   await page.goto('/forgot-password');
-  await expect(page.getByText(/recuperação automática de senha está indisponível/i)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Redefinir senha' })).toBeVisible();
+  await page.getByLabel('Token de recuperação').fill(token);
+  await page.getByLabel('Nova senha', { exact: true }).fill(novaSenha);
+  await page.getByLabel('Confirmar nova senha', { exact: true }).fill(novaSenha);
+  await page.getByRole('button', { name: /^redefinir senha$/i }).click();
+  await expect(page).toHaveURL('/login');
+
+  const senhaAnterior = await request.post('/api/auth/login', {
+    data: { email, senha: senhaInicial },
+  });
+  expect(senhaAnterior.status()).toBe(401);
+  await loginUI(page, { email, senha: novaSenha });
+
+  const segundoUso = await request.post('/api/auth/redefinir-senha', {
+    data: { token, novaSenha: randomUUID() },
+  });
+  expect(segundoUso.status()).toBe(400);
+});
+
+baseTest('CT-AUTH-04: recuperação automática não entrega token público', async ({ request }) => {
   const resposta = await request.post('/api/auth/forgot-password', {
     data: { email: USUARIOS.condomino.email },
   });
