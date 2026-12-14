@@ -30,6 +30,10 @@ Este documento reúne todos os novos pontos de melhoria, correções e funcional
 * [x] **Observabilidade básica:** A [rota `GET /api/health` da demo](https://projeto-desenvolvimento-web-33on.onrender.com/api/health) retornou `200` com PostgreSQL disponível e esquema pronto. O bloqueio por esquema incompleto foi observado no Render antes da aplicação da [migração de candidaturas](db/16_chamado_candidaturas.sql).
   * [x] Logs HTTP em JSON no Render, com rota, status, duração e identificador da requisição. Os registros de `200` e `404` foram correlacionados com os respectivos cabeçalhos `X-Request-ID`.
   * [x] Logs de enfileiramento, reserva e conclusão do PaddleOCR conferidos na reanálise da nota fictícia do [chamado #27](https://projeto-desenvolvimento-web-33on.onrender.com/chamados/27).
+* [x] **Deploy pela `main`:** Desenvolvimento integrado com merge preservando os commits. API, frontend e classificador publicados a partir da `main`, com CI aprovado e health checks da API e do classificador respondendo.
+* [x] **PaddleOCR na demo:** Worker local processou a nota fictícia do chamado #27 após o deploy da `main` e preencheu valor, fornecedor e descrição. A identificação de itens estruturados não foi concluída nesse teste.
+* [x] **Classificação de criticidade por IA:** Serviço Python integrado à API e validado na demo. A regra de negação de fumaça e cheiro de queimado foi corrigida e testada com chamado fictício.
+* [ ] **Automatizar o deploy do classificador Python:** O serviço está publicado no Render e seus próximos deploys são manuais enquanto usa a URL pública do repositório.
 * [ ] **Acompanhamento do banco em nuvem (Supabase):** Acompanhar a estabilidade das operações de notas e anexos ao longo do uso da demo.
 
 ## 🗄️ DBA (Banco de Dados)
