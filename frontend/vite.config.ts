@@ -12,7 +12,9 @@ export default defineConfig(({ mode }) => ({
     host: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        // API_ALVO aponta o front local para outro backend (o publicado, por
+        // exemplo). Atenção: aí os dados alterados são os de verdade.
+        target: process.env.API_ALVO ?? 'http://localhost:3000',
         changeOrigin: true,
       },
     },
