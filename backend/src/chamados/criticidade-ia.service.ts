@@ -71,11 +71,12 @@ export class CriticidadeService {
   }
 
   private avisarFalha(erro: unknown): void {
-    const motivo =
-      erro instanceof Error ? erro.message : 'erro desconhecido na IA';
+    const motivo = erro instanceof ErroProvedorIa && !erro.tentavel
+      ? 'falha_nao_recuperavel'
+      : 'falha_de_execucao';
     if (motivo === this.ultimoAviso) return;
     this.ultimoAviso = motivo;
-    this.logger.warn(`IA indisponível; usando regras: ${motivo}`);
+    this.logger.warn({ evento: 'classificacao_ia_indisponivel', fallback: 'regras', motivo });
   }
 
   private combinar(regras: Classificacao, ia: ClassificacaoIa): Classificacao {

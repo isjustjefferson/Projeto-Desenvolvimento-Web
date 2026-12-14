@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { COOKIE_SESSAO, lerCookieSessao } from '../auth/sessao-cookie.js';
+import { CABECALHO_REQUISICAO, correlacionarRequisicaoInterna } from '../common/http-logging.js';
 
 const rotasFinanceiras = /^\/api\/(?:chamados\/[^/]+\/(?:despesas|orcamentos)|relatorios\/despesas|fiscal\/trabalhos)(?:\/|$)/i;
 const rotaWorker = /^\/api\/fiscal\/trabalhos(?:\/|$)/i;
@@ -22,6 +23,7 @@ export function autenticarChamados(token: string) {
       res.status(401).json({ message: 'Credencial de serviço inválida.' });
       return;
     }
+    correlacionarRequisicaoInterna(req, res);
     next();
   };
 }
@@ -63,6 +65,9 @@ export function encaminharFinanceiro(
     }
 
     const headers = new Headers({ [headerInterno]: token });
+    const requisicaoId = res.getHeader(CABECALHO_REQUISICAO);
+    if (typeof requisicaoId === 'string') headers.set(CABECALHO_REQUISICAO, requisicaoId);
+    res.locals.destinoLog = 'financeiro';
     if (worker) {
       const credencialWorker = req.get(headerWorker);
       if (credencialWorker) headers.set(headerWorker, credencialWorker);

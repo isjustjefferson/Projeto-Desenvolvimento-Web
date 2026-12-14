@@ -298,11 +298,8 @@ export class ChamadosService {
       try {
         const classificacao = await this.classificar(entrada);
         await this.salvarClassificacao(chamadoId, classificacao);
-      } catch (erro) {
-        const motivo = erro instanceof Error ? erro.message : String(erro);
-        this.logger.warn(
-          `Não foi possível classificar o chamado ${chamadoId}: ${motivo}`,
-        );
+      } catch {
+        this.logger.warn({ evento: 'classificacao_chamado_falhou', chamadoId });
       } finally {
         this.classificacoesEmAndamento.delete(chamadoId);
       }
