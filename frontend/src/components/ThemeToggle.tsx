@@ -1,4 +1,7 @@
-import { Moon, Sun } from 'lucide-react';
+import {
+  MoonIcon,
+  SunIcon,
+} from './icones';
 import { useTheme } from '../context/ThemeContext';
 
 export function ThemeToggle({ compacto = false }: { compacto?: boolean }) {
@@ -18,9 +21,9 @@ export function ThemeToggle({ compacto = false }: { compacto?: boolean }) {
       }`}
     >
       {escuro ? (
-        <Sun className="h-4 w-4" aria-hidden="true" />
+        <SunIcon className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <Moon className="h-4 w-4" aria-hidden="true" />
+        <MoonIcon className="h-4 w-4" aria-hidden="true" />
       )}
       {!compacto && <span className="hidden sm:inline">Tema {proximo}</span>}
     </button>

@@ -1,8 +1,35 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2 } from 'lucide-react';
+import {
+  BuildingsIcon,
+  CheckIcon,
+} from './icones';
 import { ThemeToggle } from './ThemeToggle';
 
+const DESTAQUES = [
+  'Abra um chamado pelo celular, com foto e local',
+  'Triagem, orçamento e despesas no mesmo lugar',
+  'Cada mudança fica registrada no histórico',
+];
+
+const FLUXO = ['Abertura', 'Triagem', 'Atendimento', 'Conclusão'];
+
+function Marca({ clara = false }: { clara?: boolean }) {
+  return (
+    <Link to="/login" className="flex items-center gap-2.5 rounded-lg">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white">
+        <BuildingsIcon className="h-5 w-5" />
+      </span>
+      <span
+        className={`font-semibold tracking-tight ${clara ? 'text-white' : 'text-ink-strong'}`}
+      >
+        Gestão Predial
+      </span>
+    </Link>
+  );
+}
+
+// Tela dividida: apresentação à esquerda (só no desktop) e formulário à direita.
 export function AuthShell({
   titulo,
   subtitulo,
@@ -13,25 +40,59 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-700 to-brand-900 p-4 dark:from-gray-950 dark:to-brand-900">
-      <div className="absolute right-4 top-4 z-10">
-        <ThemeToggle compacto />
-      </div>
-      <div className="w-full max-w-md rounded-2xl bg-surface p-8 shadow-2xl">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <Link to="/login" className="mb-3">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-white">
-              <Building2 className="h-8 w-8" />
+    <div className="grid min-h-screen bg-canvas lg:grid-cols-2">
+      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-[#0b0c11] p-14 text-white lg:flex">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(90%_60%_at_0%_0%,rgb(37_99_235/0.35),transparent_60%),radial-gradient(70%_50%_at_100%_100%,rgb(14_165_233/0.18),transparent_60%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(rgb(255_255_255)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+        />
+        <Marca clara />
+        <div className="max-w-md animate-page-in">
+          <p className="text-4xl font-semibold leading-tight tracking-tight">
+            Manutenção do condomínio,{' '}
+            <span className="bg-gradient-to-r from-brand-300 to-sky-300 bg-clip-text text-transparent">
+              finalmente organizada.
             </span>
-          </Link>
-          <h1 className="text-2xl font-bold text-ink-strong">Gestão Predial</h1>
-          <p className="mt-1 text-sm text-muted">{subtitulo}</p>
+          </p>
+          <ul className="mt-8 space-y-3 text-sm text-white/75">
+            {DESTAQUES.map((destaque) => (
+              <li key={destaque} className="flex items-center gap-3">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10">
+                  <CheckIcon className="h-3 w-3" aria-hidden="true" />
+                </span>
+                {destaque}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-white/70">
+            {FLUXO.map((etapa, i) => (
+              <span key={etapa} className="flex flex-1 items-center gap-2 last:flex-none">
+                {etapa}
+                {i < FLUXO.length - 1 && <span className="h-px flex-1 bg-white/20" />}
+              </span>
+            ))}
+          </div>
         </div>
+        <p className="text-xs text-white/40">Sistema de Manutenção Predial e Helpdesk</p>
+      </aside>
 
-        <h2 className="mb-4 text-lg font-semibold text-ink">{titulo}</h2>
-
-        {children}
-      </div>
+      <main className="relative flex items-center justify-center p-6">
+        <div className="absolute right-4 top-4">
+          <ThemeToggle compacto />
+        </div>
+        <div className="w-full max-w-sm animate-page-in">
+          <div className="mb-8 lg:hidden">
+            <Marca />
+          </div>
+          <h2 className="page-title">{titulo}</h2>
+          <p className="mb-6 mt-1 text-sm text-muted">{subtitulo}</p>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

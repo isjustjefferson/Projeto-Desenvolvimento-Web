@@ -1,6 +1,10 @@
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { Camera, ChevronDown, Upload } from 'lucide-react';
+import {
+  CameraIcon,
+  CaretDownIcon,
+  UploadSimpleIcon,
+} from './icones';
 import type { CriarDespesaInput } from '../api/despesas';
 import type { ResultadoOcr } from '../api/ocr';
 import { extrairCamposNota } from '../extrairCamposNota';
@@ -272,11 +276,11 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
           onClick={() => setPreenchimentoAberto((aberto) => !aberto)}
         >
           Preenchimento automático
-          <ChevronDown aria-hidden="true" className={preenchimentoAberto ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
+          <CaretDownIcon aria-hidden="true" className={preenchimentoAberto ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
         </button>
         <div id={`${id}-preenchimento`} className="mt-2" hidden={!preenchimentoAberto}>
           <label className="btn-secondary inline-flex cursor-pointer !px-2 !py-1 text-xs">
-            <Upload className="h-3 w-3" /> Adicionar foto ou PDF
+            <UploadSimpleIcon className="h-3 w-3" /> Adicionar foto ou PDF
             <input
               type="file"
               accept="image/*,application/pdf"
@@ -489,7 +493,7 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
             onClick={() => setLendoQr(true)}
             className="btn-secondary w-full"
           >
-            <Camera className="h-4 w-4" /> Ler QR Code com a câmera
+            <CameraIcon className="h-4 w-4" /> Ler QR Code com a câmera
           </button>
         )}
         <p className="mt-1 text-xs text-muted">
@@ -539,7 +543,7 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
       {erro && (
         <div
           role="alert"
-          className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
         >
           {erro}
         </div>

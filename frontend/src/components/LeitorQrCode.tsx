@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera } from 'lucide-react';
+import {
+  CameraIcon,
+} from './icones';
 import { lerQrCodeDeVideo } from '../qrcode';
 
 interface Props {
@@ -116,7 +118,7 @@ export function LeitorQrCode({ onLido, onFechar }: Props) {
             <div className="pointer-events-none absolute inset-6 rounded-lg border-2 border-white/80" />
           </div>
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Camera className="h-3.5 w-3.5 shrink-0" />
+            <CameraIcon className="h-3.5 w-3.5 shrink-0" />
             Aponte para o QR Code impresso na nota.
           </p>
         </>

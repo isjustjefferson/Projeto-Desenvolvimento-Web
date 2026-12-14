@@ -19,8 +19,9 @@ import type { Role } from './types';
 
 function Carregando() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas text-muted">
-      Carregando…
+    <div role="status" className="flex min-h-screen items-center justify-center bg-canvas">
+      <span className="sr-only">Carregando…</span>
+      <span aria-hidden="true" className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-brand-600" />
     </div>
   );
 }

@@ -1,4 +1,7 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+} from './icones';
 
 interface Props {
   pagina: number;
@@ -24,14 +27,14 @@ export function Paginacao({ pagina, totalPaginas, total, onMudar }: Props) {
           disabled={pagina <= 1}
           className="btn-secondary"
         >
-          <ChevronLeft className="h-4 w-4" /> Anterior
+          <CaretLeftIcon className="h-4 w-4" /> Anterior
         </button>
         <button
           onClick={() => onMudar(pagina + 1)}
           disabled={pagina >= totalPaginas}
           className="btn-secondary"
         >
-          Próxima <ChevronRight className="h-4 w-4" />
+          Próxima <CaretRightIcon className="h-4 w-4" />
         </button>
       </div>
     </nav>
