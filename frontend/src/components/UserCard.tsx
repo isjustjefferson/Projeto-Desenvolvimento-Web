@@ -7,7 +7,7 @@ export function UserCard() {
   if (!usuario) return null;
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5">
+    <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2 py-1.5">
       {usuario.foto ? (
         <img
           src={usuario.foto}
@@ -24,7 +24,7 @@ export function UserCard() {
         </span>
       )}
       <span className="hidden sm:block">
-        <span className="block max-w-[9rem] truncate text-xs font-semibold leading-tight text-gray-800">
+        <span className="block max-w-[9rem] truncate text-xs font-semibold leading-tight text-ink">
           {usuario.nome}
         </span>
         <span

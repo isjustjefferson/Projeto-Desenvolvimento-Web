@@ -138,19 +138,19 @@ export function ChamadosLista() {
         <div>
           <Link
             to="/"
-            className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-brand-700"
+            className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-brand-700"
           >
             <ArrowLeft className="h-4 w-4" /> Voltar ao Dashboard
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">Chamados</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-ink-strong">Chamados</h1>
+          <p className="text-sm text-muted">
             {usuario?.role === 'CONDOMINO' && 'Seus chamados de manutenção'}
             {ehGestao(usuario?.role) && 'Seus chamados e chamados da edificação'}
             {usuario?.role === 'PRESTADOR' && 'Chamados em aberto e atribuídos a você'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+          <label className="flex items-center gap-1.5 text-xs text-muted">
             <span className="hidden sm:inline">Por página</span>
             <select
               aria-label="Itens por página"
@@ -170,7 +170,7 @@ export function ChamadosLista() {
           <div
             role="group"
             aria-label="Modo de visualização"
-            className="flex gap-1 rounded-lg border border-gray-200 bg-white p-1"
+            className="flex gap-1 rounded-lg border border-line bg-surface p-1"
           >
             {opcoesVisualizacao.map(({ valor, rotulo, icone: Icone }) => (
               <button
@@ -182,7 +182,7 @@ export function ChamadosLista() {
                 className={`rounded-md p-1.5 transition ${
                   visualizacao === valor
                     ? 'bg-brand-600 text-white'
-                    : 'text-gray-500 hover:bg-gray-100'
+                    : 'text-muted hover:bg-surface-muted'
                 }`}
               >
                 <Icone className="h-4 w-4" />
@@ -198,13 +198,13 @@ export function ChamadosLista() {
       </div>
 
       {usuario?.role === 'PRESTADOR' && (
-        <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-1">
+        <div className="flex gap-1 rounded-xl border border-line bg-surface p-1">
           <button
             onClick={() => setAba('disponiveis')}
             className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
               aba === 'disponiveis'
                 ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
+                : 'text-muted hover:bg-surface-muted'
             }`}
           >
             Disponíveis
@@ -214,7 +214,7 @@ export function ChamadosLista() {
             className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
               aba === 'meus'
                 ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
+                : 'text-muted hover:bg-surface-muted'
             }`}
           >
             Meus Chamados Atribuídos
@@ -223,13 +223,13 @@ export function ChamadosLista() {
       )}
 
       {ehGestao(usuario?.role) && (
-        <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-1">
+        <div className="flex gap-1 rounded-xl border border-line bg-surface p-1">
           <button
             onClick={() => setAba('disponiveis')}
             className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
               aba === 'disponiveis'
                 ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
+                : 'text-muted hover:bg-surface-muted'
             }`}
           >
             Todos os chamados
@@ -239,7 +239,7 @@ export function ChamadosLista() {
             className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
               aba === 'meus'
                 ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
+                : 'text-muted hover:bg-surface-muted'
             }`}
           >
             Meus chamados
@@ -248,7 +248,7 @@ export function ChamadosLista() {
       )}
 
       {minhaCategoria && aba === 'disponiveis' && (
-        <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
+        <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
           <input
             type="checkbox"
             className="h-4 w-4 accent-brand-600"
@@ -262,7 +262,7 @@ export function ChamadosLista() {
       )}
 
       {semEspecialidade && (
-        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           Sua especialidade não está definida. Você vê todos os chamados em
           aberto, mas sem o atalho por especialidade — fale com o administrador
           para defini-la.
@@ -271,7 +271,7 @@ export function ChamadosLista() {
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
         <div className="relative sm:col-span-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             className="input pl-9"
             placeholder="Buscar por título ou local"
@@ -324,7 +324,7 @@ export function ChamadosLista() {
       </div>
 
       {isPending ? (
-        <div className="card py-12 text-center text-gray-500">
+        <div className="card py-12 text-center text-muted">
           Carregando chamados…
         </div>
       ) : error ? (
@@ -380,7 +380,7 @@ export function ChamadosLista() {
               ))}
             </div>
           ) : (
-            <div className="card !p-0 divide-y divide-gray-100 overflow-hidden">
+            <div className="card !p-0 divide-y divide-line overflow-hidden">
               {chamados.map((c) => (
                 <ChamadoLinha key={c.id} chamado={c} />
               ))}

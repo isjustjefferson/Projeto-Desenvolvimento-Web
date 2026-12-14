@@ -63,17 +63,17 @@ export function CondominiosPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
           <Building2 className="h-6 w-6 text-brand-600" /> Condomínios
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Cadastre condomínios, compartilhe o código de convite e defina o
           gestor (síndico) de cada um.
         </p>
       </div>
 
       <form onSubmit={adicionar} className="card space-y-3">
-        <h2 className="flex items-center gap-2 font-semibold text-gray-800">
+        <h2 className="flex items-center gap-2 font-semibold text-ink">
           <Plus className="h-4 w-4" /> Novo condomínio
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -118,9 +118,9 @@ export function CondominiosPage() {
 
       <div className="space-y-3">
         {condominios.isPending ? (
-          <div className="card text-center text-gray-400">Carregando…</div>
+          <div className="card text-center text-muted">Carregando…</div>
         ) : lista.length === 0 ? (
-          <div className="card text-center text-gray-400">
+          <div className="card text-center text-muted">
             Nenhum condomínio cadastrado.
           </div>
         ) : (
@@ -128,10 +128,10 @@ export function CondominiosPage() {
             <div key={c.id} className="card space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-semibold text-gray-800">{c.nome}</div>
-                  <div className="text-xs text-gray-500">
+                  <div className="font-semibold text-ink">{c.nome}</div>
+                  <div className="text-xs text-muted">
                     Código de convite:{' '}
-                    <code className="font-semibold text-brand-700">
+                    <code className="font-semibold text-brand-700 dark:text-brand-300">
                       {c.codigoConvite}
                     </code>
                   </div>
@@ -189,7 +189,7 @@ export function CondominiosPage() {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-muted">
                     Gestor atual: <strong>{usuarios.find((u) => u.role === 'SINDICO' && u.condominioId === c.id)?.nome ?? 'Nenhum'}</strong>
                   </div>
                   <button

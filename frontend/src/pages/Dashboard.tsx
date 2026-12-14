@@ -93,7 +93,7 @@ export function Dashboard() {
 
   if (isPending) {
     return (
-      <div className="card py-12 text-center text-gray-500">
+      <div className="card py-12 text-center text-muted">
         Carregando indicadores…
       </div>
     );
@@ -170,15 +170,15 @@ export function Dashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard Geral</h1>
-        <p className="text-sm text-gray-500">
+        <h1 className="text-2xl font-bold text-ink-strong">Dashboard Geral</h1>
+        <p className="text-sm text-muted">
           Painel do sistema · {usuario.nome} ({roleLabel[usuario.role]})
         </p>
-        <p className="mt-0.5 text-xs text-gray-400">{escopoLabel}</p>
+        <p className="mt-0.5 text-xs text-muted">{escopoLabel}</p>
       </div>
 
       {semEspecialidade && (
-        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           Sua especialidade não está definida. Você vê todos os chamados em
           aberto, mas sem o atalho por especialidade — fale com o administrador
           para defini-la.
@@ -194,10 +194,10 @@ export function Dashboard() {
               <div className={`mb-2 inline-flex rounded-lg p-2 ${card.cor}`}>
                 <Icon className="h-5 w-5" />
               </div>
-              <div className="text-3xl font-bold text-gray-900">
+              <div className="text-3xl font-bold text-ink-strong">
                 {card.valor}
               </div>
-              <div className="mt-1 text-xs leading-snug text-gray-500">
+              <div className="mt-1 text-xs leading-snug text-muted">
                 {card.label}
               </div>
             </div>
@@ -207,7 +207,7 @@ export function Dashboard() {
 
       {/* Chamados por prioridade (ativos) */}
       <div>
-        <h2 className="mb-2 font-semibold text-gray-800">
+        <h2 className="mb-2 font-semibold text-ink">
           Chamados por prioridade (ativos)
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -223,11 +223,11 @@ export function Dashboard() {
                 >
                   <AlertTriangle className="h-4 w-4" />
                 </span>
-                <span className="text-2xl font-bold text-gray-900">
+                <span className="text-2xl font-bold text-ink-strong">
                   {dados.porPrioridadeAtiva[p] ?? 0}
                 </span>
               </div>
-              <div className="mt-2 text-xs text-gray-500">
+              <div className="mt-2 text-xs text-muted">
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-semibold ${prioridadeColor[p]}`}
                 >
@@ -242,7 +242,7 @@ export function Dashboard() {
       {/* Gráficos */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card">
-          <h2 className="mb-3 font-semibold text-gray-800">
+          <h2 className="mb-3 font-semibold text-ink">
             Chamados por status
           </h2>
           <div className="space-y-2">
@@ -250,7 +250,7 @@ export function Dashboard() {
               <button
                 key={s}
                 onClick={() => navigate(`/chamados?status=${encodeURIComponent(s)}`)}
-                className="flex w-full items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-left transition hover:bg-gray-100"
+                className="flex w-full items-center justify-between rounded-lg bg-surface px-3 py-2 text-left transition hover:bg-surface-muted"
               >
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[s]}`}
@@ -266,21 +266,21 @@ export function Dashboard() {
         </div>
 
         <div className="card">
-          <h2 className="mb-3 font-semibold text-gray-800">Por categoria</h2>
+          <h2 className="mb-3 font-semibold text-ink">Por categoria</h2>
           <div className="space-y-3">
             {Object.entries(dados.porCategoria).map(([cat, total]) => (
               <button
                 key={cat}
                 onClick={() => navigate(`/chamados?categoria=${encodeURIComponent(cat)}`)}
-                className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-brand-50/70"
+                className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-brand-50/70 dark:hover:bg-brand-500/10"
               >
                 <div className="mb-1 flex justify-between text-sm">
-                  <span className="text-gray-600 transition group-hover:text-brand-700">
+                  <span className="text-muted transition group-hover:text-brand-700">
                     {categoriaLabel[cat as keyof typeof categoriaLabel]}
                   </span>
                   <span className="font-semibold">{total}</span>
                 </div>
-                <div className="h-2 rounded-full bg-gray-100">
+                <div className="h-2 rounded-full bg-surface-muted">
                   <div
                     className="h-2 rounded-full bg-brand-500 transition group-hover:brightness-110"
                     style={{ width: `${(total / maxCategoria) * 100}%` }}
@@ -303,12 +303,12 @@ export function Dashboard() {
                 <div>
                   <h2
                     id="titulo-fila-triagem"
-                    className="font-semibold text-gray-800"
+                    className="font-semibold text-ink"
                   >
                     Fila de Triagem do Síndico
                   </h2>
-                  <p className="text-xs text-gray-500">
-                    <span className="font-bold text-gray-900">
+                  <p className="text-xs text-muted">
+                    <span className="font-bold text-ink-strong">
                       {dados.triagem}
                     </span>{' '}
                     aguardando aprovação · mais antigos primeiro
@@ -329,19 +329,19 @@ export function Dashboard() {
                 <li key={c.id}>
                   <Link
                     to={`/chamados/${c.id}`}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 px-3 py-2 text-sm transition hover:border-brand-300 hover:bg-gray-100"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-sm transition hover:border-brand-300 hover:bg-surface-muted"
                   >
-                    <span className="min-w-0 truncate font-medium text-gray-700">
+                    <span className="min-w-0 truncate font-medium text-ink">
                       #{c.id} {c.titulo}
                     </span>
-                    <span className="shrink-0 text-xs text-gray-500">
+                    <span className="shrink-0 text-xs text-muted">
                       {categoriaLabel[c.categoria]} · {tempoRelativo(c.criadoEm)}
                     </span>
                   </Link>
                 </li>
               ))}
               {dados.triagem === 0 && (
-                <li className="text-sm text-gray-400">
+                <li className="text-sm text-muted">
                   Nenhum chamado aguardando aprovação.
                 </li>
               )}
@@ -350,10 +350,10 @@ export function Dashboard() {
         )}
 
         <div className="card">
-          <h2 className="mb-3 font-semibold text-gray-800">
+          <h2 className="mb-3 font-semibold text-ink">
             Últimos chamados
           </h2>
-          <p className="flex items-center gap-1 text-xs text-gray-500">
+          <p className="flex items-center gap-1 text-xs text-muted">
             <Activity className="h-4 w-4" /> Resumo dos chamados mais recentes
           </p>
           <ul className="mt-3 space-y-2">
@@ -361,9 +361,9 @@ export function Dashboard() {
               <li key={c.id}>
                 <Link
                   to={`/chamados/${c.id}`}
-                  className="flex items-center justify-between rounded-lg border border-gray-100 px-3 py-2 text-sm transition hover:border-brand-300 hover:bg-gray-100"
+                  className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm transition hover:border-brand-300 hover:bg-surface-muted"
                 >
-                  <span className="truncate font-medium text-gray-700">
+                  <span className="truncate font-medium text-ink">
                     #{c.id} {c.titulo}
                   </span>
                   <span
@@ -375,7 +375,7 @@ export function Dashboard() {
               </li>
             ))}
             {listaChamados.length === 0 && (
-              <li className="text-sm text-gray-400">
+              <li className="text-sm text-muted">
                 Nenhum chamado registrado.
               </li>
             )}
@@ -385,12 +385,12 @@ export function Dashboard() {
 
       {/* Lista e Filtro de Chamados */}
       <div className="card !p-0 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
           <div>
-            <h2 className="font-semibold text-gray-800">
+            <h2 className="font-semibold text-ink">
               Lista e Filtro de Chamados
             </h2>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               {totalFiltrado} de {dados.total} chamados
             </p>
           </div>
@@ -399,7 +399,7 @@ export function Dashboard() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 border-b border-gray-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-3">
           <select
             className="input"
             value={filtroStatus}
@@ -442,7 +442,7 @@ export function Dashboard() {
         <div className="overflow-x-auto">
           <table className="tabela-responsiva w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50 text-xs uppercase tracking-wide text-gray-400">
+              <tr className="border-b border-line bg-surface-muted text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Título</th>
                 <th className="px-4 py-3">Condômino</th>
@@ -456,9 +456,9 @@ export function Dashboard() {
               {listaChamados.map((c) => (
                 <tr
                   key={c.id}
-                  className="border-b border-gray-50 transition hover:bg-gray-100"
+                  className="border-b border-line transition hover:bg-surface-muted"
                 >
-                  <td data-label="ID" className="px-4 py-3 font-bold text-gray-400">
+                  <td data-label="ID" className="px-4 py-3 font-bold text-muted">
                     #{c.id}
                   </td>
                   <td data-label="Título" className="max-w-[220px] px-4 py-3">
@@ -469,10 +469,10 @@ export function Dashboard() {
                       {c.titulo}
                     </Link>
                   </td>
-                  <td data-label="Condômino" className="px-4 py-3 text-gray-600">
+                  <td data-label="Condômino" className="px-4 py-3 text-muted">
                     {nomeUsuario(c.criadoPorId)}
                   </td>
-                  <td data-label="Categoria" className="px-4 py-3 text-gray-600">
+                  <td data-label="Categoria" className="px-4 py-3 text-muted">
                     {categoriaLabel[c.categoria]}
                   </td>
                   <td data-label="Status" className="px-4 py-3">
@@ -481,7 +481,7 @@ export function Dashboard() {
                   <td data-label="Prioridade" className="px-4 py-3">
                     <PrioridadeBadge prioridade={c.prioridade} sugestao={c.classificacao?.prioridadeSugerida} />
                   </td>
-                  <td data-label="Data" className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">
+                  <td data-label="Data" className="whitespace-nowrap px-4 py-3 text-xs text-muted">
                     {formatarData(c.criadoEm)}
                   </td>
                 </tr>

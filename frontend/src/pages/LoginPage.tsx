@@ -48,7 +48,7 @@ export function LoginPage() {
             E-mail
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="login-email"
               type="email"
@@ -79,7 +79,7 @@ export function LoginPage() {
             />
             <button
               type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-600"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
               onClick={() => setMostrarSenha((v) => !v)}
               aria-label="Mostrar senha"
             >
@@ -105,7 +105,7 @@ export function LoginPage() {
           <LogIn className="h-4 w-4" /> {enviando ? 'Entrando…' : 'Entrar'}
         </button>
 
-        <p className="text-center text-sm text-gray-600">
+        <p className="text-center text-sm text-muted">
           Não tem conta?{' '}
           <Link
             to="/register"

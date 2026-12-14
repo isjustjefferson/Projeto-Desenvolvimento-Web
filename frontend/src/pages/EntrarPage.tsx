@@ -31,10 +31,10 @@ export function EntrarPage() {
     return (
       <div className="card space-y-2 text-center">
         <Building2 className="mx-auto h-8 w-8 text-brand-600" />
-        <h1 className="text-lg font-semibold text-gray-800">
+        <h1 className="text-lg font-semibold text-ink">
           Administração global
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Administradores não participam de um condomínio. Gerencie os
           condomínios e os gestores na página correspondente.
         </p>
@@ -49,10 +49,10 @@ export function EntrarPage() {
     return (
       <div className="card space-y-3 text-center">
         <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
-        <h1 className="text-lg font-semibold text-gray-800">
+        <h1 className="text-lg font-semibold text-ink">
           Você já participa de um condomínio
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Seu vínculo está ativo. Se o cargo foi alterado pelo gestor, atualize
           a sessão para ver as novas permissões.
         </p>
@@ -87,20 +87,20 @@ export function EntrarPage() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
           <Building2 className="h-6 w-6 text-brand-600" /> Entrar em um
           condomínio
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Escolha como você quer participar. O gestor do condomínio aprova a
           solicitação e define seu cargo.
         </p>
       </div>
 
       {solicitacao?.status === 'PENDENTE' && (
-        <div className="card flex items-start gap-3 border border-amber-200 bg-amber-50">
-          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-          <div className="text-sm text-amber-800">
+        <div className="card flex items-start gap-3 border border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="text-sm text-amber-800 dark:text-amber-300">
             Sua solicitação para <strong>{solicitacao.condominio?.nome ?? 'o condomínio'}</strong>{' '}
             está pendente de aprovação.
             <button
@@ -125,7 +125,7 @@ export function EntrarPage() {
       )}
 
       {solicitacao?.status === 'RECUSADA' && (
-        <div className="card border border-red-200 bg-red-50 text-sm text-red-700">
+        <div className="card border border-red-200 bg-red-50 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           Sua última solicitação foi recusada. Você pode enviar uma nova.
         </div>
       )}
@@ -138,7 +138,7 @@ export function EntrarPage() {
             className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
               tipo === 'CONDOMINO'
                 ? 'border-brand-500 bg-brand-500 text-white'
-                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                : 'border-line text-muted hover:bg-surface-muted'
             }`}
           >
             <Home className="h-4 w-4" /> Condômino
@@ -149,7 +149,7 @@ export function EntrarPage() {
             className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
               tipo === 'PRESTADOR'
                 ? 'border-brand-500 bg-brand-500 text-white'
-                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                : 'border-line text-muted hover:bg-surface-muted'
             }`}
           >
             <Wrench className="h-4 w-4" /> Prestador
@@ -169,7 +169,7 @@ export function EntrarPage() {
               placeholder="Ex.: JARDIM2026"
               required
             />
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted">
               Peça o código ao síndico ou à administração.
             </p>
           </div>
@@ -194,7 +194,7 @@ export function EntrarPage() {
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted">
               Prestadores se candidatam à lista do condomínio e aguardam
               aprovação.
             </p>
@@ -218,7 +218,7 @@ export function EntrarPage() {
 
       <Link
         to="/"
-        className="block text-center text-sm text-gray-500 hover:text-brand-600"
+        className="block text-center text-sm text-muted hover:text-brand-600 dark:hover:text-brand-300"
       >
         Voltar ao início
       </Link>

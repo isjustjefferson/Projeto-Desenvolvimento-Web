@@ -142,7 +142,7 @@ async function baixarAnexo(chamadoId: number, despesaId: number, anexoId: number
 
 function ChamadoNaoEncontrado() {
   return (
-    <div className="card py-12 text-center text-gray-500">
+    <div className="card py-12 text-center text-muted">
       Chamado não encontrado.{' '}
       <Link to="/chamados" className="text-brand-600">
         Voltar
@@ -229,7 +229,7 @@ export function ChamadoDetalhe() {
 
   if (chamadoQuery.isPending) {
     return (
-      <div className="card py-12 text-center text-gray-500">
+      <div className="card py-12 text-center text-muted">
         Carregando chamado…
       </div>
     );
@@ -592,8 +592,8 @@ export function ChamadoDetalhe() {
   if (!podeVer) {
     return (
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
-        <Lock className="h-8 w-8 text-gray-400" />
-        <p className="text-gray-500">
+        <Lock className="h-8 w-8 text-muted" />
+        <p className="text-muted">
           Você não tem permissão para visualizar este chamado.
         </p>
         <Link to="/chamados" className="btn-secondary">
@@ -611,8 +611,8 @@ export function ChamadoDetalhe() {
 
       <div className="card">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-gray-400">#{chamado.id}</span>
-          <h1 className="text-xl font-bold text-gray-900">{chamado.titulo}</h1>
+          <span className="text-xs font-bold text-muted">#{chamado.id}</span>
+          <h1 className="text-xl font-bold text-ink-strong">{chamado.titulo}</h1>
           <StatusBadge status={chamado.status} />
           <PrioridadeBadge
             prioridade={chamado.prioridade}
@@ -621,10 +621,10 @@ export function ChamadoDetalhe() {
         </div>
 
         {chamado.classificacao && sugestao && (
-          <div className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3">
+          <div className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10">
             <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-4 w-4 text-brand-600" />
-              <span className="text-sm font-semibold text-brand-700">
+              <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+              <span className="text-sm font-semibold text-brand-700 dark:text-brand-300">
                 {chamado.classificacao.origem === 'IA'
                   ? 'Gerado por IA'
                   : chamado.classificacao.origem === 'REGRAS'
@@ -634,11 +634,11 @@ export function ChamadoDetalhe() {
               <PrioridadeBadge
                 prioridade={chamado.classificacao.prioridadeSugerida}
               />
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-muted">
                 {chamado.classificacao.pontuacao}/100
               </span>
               {typeof chamado.classificacao.confianca === 'number' && (
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-muted">
                   confiança {Math.round(chamado.classificacao.confianca * 100)}%
                 </span>
               )}
@@ -648,7 +648,7 @@ export function ChamadoDetalhe() {
                 {sugestao.motivos.map((motivo) => (
                   <li
                     key={motivo}
-                    className="rounded bg-white px-2 py-0.5 text-[11px] text-gray-600 ring-1 ring-gray-200"
+                    className="rounded bg-surface px-2 py-0.5 text-[11px] text-muted ring-1 ring-line"
                   >
                     {motivo}
                   </li>
@@ -656,11 +656,11 @@ export function ChamadoDetalhe() {
               </ul>
             )}
             {sugestao.justificativa && (
-              <p className="mt-2 text-xs text-gray-600">
+              <p className="mt-2 text-xs text-muted">
                 {sugestao.justificativa}
               </p>
             )}
-            <p className="mt-2 text-[11px] text-gray-500">
+            <p className="mt-2 text-[11px] text-muted">
               Sugestão do sistema. A prioridade final é definida pelo síndico na
               aprovação.
             </p>
@@ -669,24 +669,24 @@ export function ChamadoDetalhe() {
 
         {!chamado.classificacao && (
           <div
-            className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3"
+            className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10"
             aria-live="polite"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-4 w-4 text-brand-600" />
-              <span className="text-sm font-semibold text-brand-700">
+              <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+              <span className="text-sm font-semibold text-brand-700 dark:text-brand-300">
                 Calculando criticidade…
               </span>
-              <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
+              <Loader2 className="h-4 w-4 animate-spin text-brand-600 dark:text-brand-400" />
             </div>
-            <p className="mt-2 text-xs text-gray-600">
+            <p className="mt-2 text-xs text-muted">
               O chamado já foi criado. A sugestão aparece automaticamente em
               instantes.
             </p>
           </div>
         )}
 
-        <p className="mt-4 whitespace-pre-wrap text-sm text-gray-700">
+        <p className="mt-4 whitespace-pre-wrap text-sm text-ink">
           {chamado.descricao}
         </p>
 
@@ -695,18 +695,18 @@ export function ChamadoDetalhe() {
             <img
               src={chamado.foto.startsWith('data:') ? chamado.foto : `data:image/jpeg;base64,${chamado.foto}`}
               alt="Foto do chamado"
-              className="max-h-72 w-full rounded-lg border border-gray-200 object-cover"
+              className="max-h-72 w-full rounded-lg border border-line object-cover"
             />
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-3 text-sm sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-surface-muted p-3 text-sm sm:grid-cols-3">
           <div>
-            <div className="text-xs text-gray-500">Categoria</div>
+            <div className="text-xs text-muted">Categoria</div>
             <div className="font-medium">{categoriaLabel[chamado.categoria]}</div>
           </div>
           <div>
-            <div className="text-xs text-gray-500">Local</div>
+            <div className="text-xs text-muted">Local</div>
             <div className="font-medium">
               {chamado.local.predio}
               {chamado.local.andar ? ` · ${chamado.local.andar}` : ''}
@@ -714,21 +714,21 @@ export function ChamadoDetalhe() {
             </div>
           </div>
           <div>
-            <div className="text-xs text-gray-500">Condômino</div>
+            <div className="text-xs text-muted">Condômino</div>
             <div className="font-medium">{nomeUsuario(chamado.criadoPorId)}</div>
           </div>
           <div>
-            <div className="text-xs text-gray-500">Prestador</div>
+            <div className="text-xs text-muted">Prestador</div>
             <div className="font-medium">
               {chamado.prestadorId ? nomeUsuario(chamado.prestadorId) : 'Não atribuído'}
             </div>
           </div>
           <div>
-            <div className="text-xs text-gray-500">Aberto</div>
+            <div className="text-xs text-muted">Aberto</div>
             <div className="font-medium">{formatarData(chamado.criadoEm)}</div>
           </div>
           <div>
-            <div className="text-xs text-gray-500">Atualizado</div>
+            <div className="text-xs text-muted">Atualizado</div>
             <div className="font-medium">{formatarData(chamado.atualizadoEm)}</div>
           </div>
         </div>
@@ -754,33 +754,33 @@ export function ChamadoDetalhe() {
         {ehGestao(usuario.role) &&
           chamado.status === 'REVISADO' &&
           !chamado.prestadorId && (
-            <section className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-4">
+            <section className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-4 dark:border-brand-500/30 dark:bg-brand-500/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-semibold text-gray-900">Prestadores interessados</h2>
-                  <p className="text-sm text-gray-500">
+                  <h2 className="font-semibold text-ink-strong">Prestadores interessados</h2>
+                  <p className="text-sm text-muted">
                     Selecione quem ficará responsável pelo atendimento.
                   </p>
                 </div>
-                <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-brand-700">
+                <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300">
                   {candidaturasQuery.data?.length ?? 0} candidatura(s)
                 </span>
               </div>
               {candidaturasQuery.isPending ? (
-                <p className="mt-3 text-sm text-gray-500">Carregando candidaturas…</p>
+                <p className="mt-3 text-sm text-muted">Carregando candidaturas…</p>
               ) : candidaturasQuery.isError ? (
-                <p className="mt-3 text-sm text-red-600">
+                <p className="mt-3 text-sm text-red-600 dark:text-red-400">
                   {mensagemDeErro(candidaturasQuery.error, 'Não foi possível carregar as candidaturas.')}
                 </p>
               ) : candidaturasQuery.data?.length ? (
                 <ul className="mt-3 space-y-2">
                   {candidaturasQuery.data.map((candidatura) => (
-                    <li key={candidatura.prestadorId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 bg-white p-3">
+                    <li key={candidatura.prestadorId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
                       <div>
-                        <div className="font-medium text-gray-800">
+                        <div className="font-medium text-ink">
                           {nomeUsuario(candidatura.prestadorId)}
                         </div>
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-muted">
                           Candidatou-se em {formatarData(candidatura.criadoEm)}
                         </div>
                       </div>
@@ -795,19 +795,19 @@ export function ChamadoDetalhe() {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 text-sm text-gray-500">Ainda não há prestadores interessados.</p>
+                <p className="mt-3 text-sm text-muted">Ainda não há prestadores interessados.</p>
               )}
             </section>
           )}
 
         {usuario.role === 'PRESTADOR' && chamado.status === 'AGUARDANDO_ACEITE' && (
-          <div className="mt-4 rounded-lg border border-violet-100 bg-violet-50 p-3 text-sm text-violet-900">
+          <div className="mt-4 rounded-lg border border-violet-100 bg-violet-50 p-3 text-sm text-violet-900 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
             O síndico indicou você para este chamado. Aceite ou recuse a indicação.
           </div>
         )}
 
         {chamado.status !== 'CONCLUIDO' && chamado.status !== 'RECUSADO' && chamado.status !== 'RECUSADO_PELO_PRESTADOR' && (
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
             {podeCandidatar && (
               <button
                 onClick={() => void candidatar()}
@@ -874,7 +874,7 @@ export function ChamadoDetalhe() {
                   {iniciarChamado.isPending ? 'Iniciando…' : 'Iniciar atendimento'}
                 </button>
                 {orcamentos.length === 0 && (
-                  <span className="self-center text-xs text-amber-700">
+                  <span className="self-center text-xs text-amber-700 dark:text-amber-300">
                     Sem orçamento enviado
                   </span>
                 )}
@@ -892,7 +892,7 @@ export function ChamadoDetalhe() {
       {podeGerenciarOrcamentos && (
         <div className="card">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-semibold text-gray-800">
+            <h2 className="flex items-center gap-2 font-semibold text-ink">
               <Briefcase className="h-4 w-4" /> Orçamentos
             </h2>
             {podeEnviarOrcamento && c.status === 'REVISADO' && (
@@ -902,27 +902,27 @@ export function ChamadoDetalhe() {
             )}
           </div>
           {podeDecidirOrcamentos && orcamentosPendentes > 0 && (
-            <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
               {orcamentosPendentes} orçamento(s) pendente(s). Aprove ou rejeite antes de iniciar o atendimento.
             </div>
           )}
           {orcamentosQuery.isPending ? (
-            <p className="text-sm text-gray-400">Carregando orçamentos…</p>
+            <p className="text-sm text-muted">Carregando orçamentos…</p>
           ) : orcamentos.length === 0 ? (
-            <p className="text-sm text-gray-400">Nenhum orçamento enviado.</p>
+            <p className="text-sm text-muted">Nenhum orçamento enviado.</p>
           ) : (
             <div className="space-y-2">
               {orcamentos.map((o) => (
-                <div key={o.id} className="rounded-lg border border-gray-100 p-3">
+                <div key={o.id} className="rounded-lg border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-gray-800">{o.descricao}</span>
+                        <span className="font-medium text-ink">{o.descricao}</span>
                         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusOrcamentoColor[o.status]}`}>
                           {statusOrcamentoLabel[o.status]}
                         </span>
                       </div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-muted">
                         {nomeUsuario(o.prestadorId)} · {formatarData(o.criadoEm)}
                         {o.aprovadoPorId ? ` · Decidido por ${nomeUsuario(o.aprovadoPorId)}` : ''}
                       </div>
@@ -930,7 +930,7 @@ export function ChamadoDetalhe() {
                     <div className="font-semibold">{formatarMoeda(o.valorCentavos)}</div>
                   </div>
                   {o.motivoRejeicao && (
-                    <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+                    <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
                       Motivo: {o.motivoRejeicao}
                     </div>
                   )}
@@ -953,7 +953,7 @@ export function ChamadoDetalhe() {
 
       <div className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-semibold text-gray-800">
+          <h2 className="flex items-center gap-2 font-semibold text-ink">
             <Receipt className="h-4 w-4" /> Custos e notas fiscais
           </h2>
           {podeGerenciarDespesas && chamado.status === 'EM_ANDAMENTO' && (
@@ -963,40 +963,40 @@ export function ChamadoDetalhe() {
           )}
         </div>
         <div className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-          <div className="rounded-lg bg-gray-50 p-2">
-            <div className="text-xs text-gray-500">Total</div>
+          <div className="rounded-lg bg-surface-muted p-2">
+            <div className="text-xs text-muted">Total</div>
             <div className="font-semibold">{formatarMoeda(resumo.totalCentavos)}</div>
           </div>
-          <div className="rounded-lg bg-emerald-50 p-2">
-            <div className="text-xs text-gray-500">Aprovado</div>
-            <div className="font-semibold text-emerald-700">{formatarMoeda(resumo.aprovadoCentavos)}</div>
+          <div className="rounded-lg bg-emerald-50 p-2 dark:bg-emerald-500/10">
+            <div className="text-xs text-muted">Aprovado</div>
+            <div className="font-semibold text-emerald-700 dark:text-emerald-300">{formatarMoeda(resumo.aprovadoCentavos)}</div>
           </div>
-          <div className="rounded-lg bg-amber-50 p-2">
-            <div className="text-xs text-gray-500">Pendente</div>
-            <div className="font-semibold text-amber-700">{formatarMoeda(resumo.pendenteCentavos)}</div>
+          <div className="rounded-lg bg-amber-50 p-2 dark:bg-amber-500/10">
+            <div className="text-xs text-muted">Pendente</div>
+            <div className="font-semibold text-amber-700 dark:text-amber-300">{formatarMoeda(resumo.pendenteCentavos)}</div>
           </div>
-          <div className="rounded-lg bg-red-50 p-2">
-            <div className="text-xs text-gray-500">Rejeitado</div>
-            <div className="font-semibold text-red-700">{formatarMoeda(resumo.rejeitadoCentavos)}</div>
+          <div className="rounded-lg bg-red-50 p-2 dark:bg-red-500/10">
+            <div className="text-xs text-muted">Rejeitado</div>
+            <div className="font-semibold text-red-700 dark:text-red-300">{formatarMoeda(resumo.rejeitadoCentavos)}</div>
           </div>
         </div>
         {usuario.role === 'CONDOMINO' ? (
-          <p className="text-xs text-gray-500">Apenas o total aprovado é exibido.</p>
+          <p className="text-xs text-muted">Apenas o total aprovado é exibido.</p>
         ) : despesas.length === 0 ? (
-          <p className="text-sm text-gray-400">Nenhuma despesa lançada.</p>
+          <p className="text-sm text-muted">Nenhuma despesa lançada.</p>
         ) : (
           <div className="space-y-2">
             {despesas.map((d) => (
-              <div key={d.id} className="rounded-lg border border-gray-100 p-3">
+              <div key={d.id} className="rounded-lg border border-line p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-gray-800">{d.descricao}</span>
+                      <span className="font-medium text-ink">{d.descricao}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusDespesaColor[d.status]}`}>
                         {statusDespesaLabel[d.status]}
                       </span>
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-muted">
                       {categoriaDespesaLabel[d.categoria]}
                       {d.fornecedor ? ` · ${d.fornecedor}` : ''}
                       {d.numeroNota ? ` · NF ${d.numeroNota}` : ''}
@@ -1004,18 +1004,18 @@ export function ChamadoDetalhe() {
                   </div>
                   <div className="text-right">
                     <div className="font-semibold">{formatarMoeda(d.valorCentavos)}</div>
-                    <div className="text-xs text-gray-400">{d.anexos.length} anexo(s)</div>
+                    <div className="text-xs text-muted">{d.anexos.length} anexo(s)</div>
                   </div>
                 </div>
                 {d.motivoRejeicao && (
-                  <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+                  <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
                     Motivo: {d.motivoRejeicao}
                   </div>
                 )}
                 {d.anexos.length > 0 && (
                   <div className="mt-2 space-y-1">
                     {d.anexos.map((a) => (
-                      <div key={a.id} className="flex flex-wrap items-center gap-2 rounded bg-gray-50 px-2 py-1 text-xs text-gray-600">
+                      <div key={a.id} className="flex flex-wrap items-center gap-2 rounded bg-surface-muted px-2 py-1 text-xs text-muted">
                         <FileText className="h-3 w-3 shrink-0" />
                         <span className="min-w-0 flex-1 truncate">
                           {a.tipoDocumentoFiscal ? tipoDocumentoFiscalLabel[a.tipoDocumentoFiscal as keyof typeof tipoDocumentoFiscalLabel] : tipoAnexoLabel[a.tipo]} · {a.nomeArquivo}
@@ -1024,8 +1024,8 @@ export function ChamadoDetalhe() {
                           <span
                             className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
                               a.valorTotalCentavos === d.valorCentavos
-                                ? 'bg-blue-50 text-blue-700'
-                                : 'bg-amber-50 text-amber-700'
+                                ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
+                                : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
                             }`}
                           >
                             OCR {formatarMoeda(a.valorTotalCentavos)}
@@ -1073,7 +1073,7 @@ export function ChamadoDetalhe() {
                     </>
                   )}
                   {podeGerenciarDespesas && d.status === 'PENDENTE' && (
-                    <button onClick={() => void removerDespesaAcao(d.id)} className="btn-secondary !px-2 !py-1 text-xs text-red-600" disabled={removerDespesa.isPending}>
+                    <button onClick={() => void removerDespesaAcao(d.id)} className="btn-secondary !px-2 !py-1 text-xs text-red-600 dark:text-red-400" disabled={removerDespesa.isPending}>
                       <Trash2 className="h-3 w-3" /> Remover
                     </button>
                   )}
@@ -1085,26 +1085,26 @@ export function ChamadoDetalhe() {
       </div>
 
       <div className="card">
-        <h2 className="mb-3 font-semibold text-gray-800">Histórico</h2>
+        <h2 className="mb-3 font-semibold text-ink">Histórico</h2>
         <div className="space-y-3">
           {chamado.historico.map((h) => (
             <div key={h.id} className="flex items-start gap-3">
               <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
               <div className="text-sm">
-                <span className="font-medium text-gray-800">
+                <span className="font-medium text-ink">
                   {nomeUsuario(h.usuarioId)}
                 </span>
-                <span className="text-gray-500">
+                <span className="text-muted">
                   {h.de
                     ? ` alterou de ${statusLabel[h.de]} para ${statusLabel[h.para]}`
                     : ' abriu o chamado'}
                 </span>
                 {h.observacao && (
-                  <div className="mt-0.5 text-xs italic text-gray-400">
+                  <div className="mt-0.5 text-xs italic text-muted">
                     {h.observacao}
                   </div>
                 )}
-                <div className="text-xs text-gray-400">
+                <div className="text-xs text-muted">
                   {formatarData(h.dataHora)}
                 </div>
               </div>
@@ -1126,7 +1126,7 @@ export function ChamadoDetalhe() {
                   className={`rounded-lg border px-2 py-2 text-xs font-semibold transition ${
                     prioridadeSel === p
                       ? 'border-brand-500 bg-brand-500 text-white'
-                      : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                      : 'border-line text-muted hover:bg-surface-muted'
                   }`}
                 >
                   {prioridadeLabel[p]}
@@ -1134,7 +1134,7 @@ export function ChamadoDetalhe() {
               ))}
             </div>
             {c.classificacao && (
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-muted">
                 Sugestão automática:{' '}
                 {prioridadeLabel[c.classificacao.prioridadeSugerida]} (
                 {c.classificacao.pontuacao}/100).
@@ -1236,7 +1236,7 @@ export function ChamadoDetalhe() {
       <Modal open={modalCorrigirOcr} onClose={() => setModalCorrigirOcr(false)} title="Corrigir valor da nota">
         <div className="space-y-4">
           {correcaoOcr && (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               {correcaoOcr.nomeArquivo}
               {correcaoOcr.valorLido !== undefined && <> · Valor lido: {formatarMoeda(correcaoOcr.valorLido)}</>}
             </p>
@@ -1283,7 +1283,7 @@ export function ChamadoDetalhe() {
 
       <Modal open={modalIniciarSemOrcamento} onClose={() => setModalIniciarSemOrcamento(false)} title="Iniciar sem orçamento?">
         <div className="space-y-4">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-muted">
             O prestador ainda não enviou um orçamento para este chamado. Iniciar
             agora pode gerar cobrança sem aprovação prévia.
           </p>

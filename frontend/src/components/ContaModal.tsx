@@ -122,7 +122,7 @@ export function ContaModal({
         <div>
           <label className="label">Nome completo</label>
           <div className="flex items-center gap-2">
-            <Camera className="h-4 w-4 text-gray-400" />
+            <Camera className="h-4 w-4 text-muted" />
             <input
               className="input"
               value={nome}
@@ -132,8 +132,8 @@ export function ContaModal({
           </div>
         </div>
 
-        <div className="text-sm text-gray-500">
-          E-mail: <span className="text-gray-700">{usuario.email}</span>
+        <div className="text-sm text-muted">
+          E-mail: <span className="text-ink">{usuario.email}</span>
           <span className="ml-2 rounded-full bg-gray-500 px-2 py-0.5 text-[11px] font-semibold text-white">
             {roleLabel[usuario.role]}
           </span>
@@ -156,12 +156,12 @@ export function ContaModal({
       </form>
 
       {/* Zona de perigo */}
-      <div className="mt-4 border-t border-gray-200 pt-4">
+      <div className="mt-4 border-t border-line pt-4">
         {!confirmar ? (
           <button
             type="button"
             onClick={() => setConfirmar(true)}
-            className="btn w-full !px-3 !py-2 border border-red-300 text-red-600 hover:bg-red-500 hover:text-white hover:border-red-500"
+            className="btn w-full !px-3 !py-2 border border-red-300 text-red-600 hover:bg-red-500 hover:text-white hover:border-red-500 dark:border-red-500/30 dark:text-red-300"
           >
             <Trash2 className="h-4 w-4" /> Apagar conta
           </button>
@@ -175,7 +175,7 @@ export function ContaModal({
               <button
                 type="button"
                 onClick={() => setConfirmar(false)}
-                className="btn bg-white text-gray-700 hover:bg-gray-100"
+                className="btn bg-surface text-ink hover:bg-surface-muted"
               >
                 Cancelar
               </button>

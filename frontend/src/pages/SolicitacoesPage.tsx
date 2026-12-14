@@ -58,17 +58,17 @@ function LinhaSolicitacao({ solicitacao }: { solicitacao: SolicitacaoEntrada }) 
     <div className="card space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="font-semibold text-gray-800">
+          <div className="font-semibold text-ink">
             {solicitacao.usuario?.nome ?? `Usuário #${solicitacao.usuarioId}`}
           </div>
-          <div className="text-xs text-gray-500">
+          <div className="text-xs text-muted">
             {solicitacao.usuario?.email ?? '—'} · pediu para entrar como{' '}
             {solicitacao.papelSolicitado === 'PRESTADOR'
               ? 'Prestador'
               : 'Condômino'}
           </div>
         </div>
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
           Pendente
         </span>
       </div>
@@ -119,7 +119,7 @@ function LinhaSolicitacao({ solicitacao }: { solicitacao: SolicitacaoEntrada }) 
         <button
           onClick={negar}
           disabled={recusar.isPending}
-          className="flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 transition hover:bg-red-500 hover:text-white disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 dark:border-red-500/30 dark:text-red-400 transition hover:bg-red-500 hover:text-white disabled:opacity-50"
         >
           <X className="h-4 w-4" /> Recusar
         </button>
@@ -138,7 +138,7 @@ export function SolicitacoesPage() {
 
   if (!usuario || usuario.role !== 'SINDICO') {
     return (
-      <div className="card text-center text-gray-500">
+      <div className="card text-center text-muted">
         Acesso restrito ao gestor do condomínio.
       </div>
     );
@@ -147,7 +147,7 @@ export function SolicitacoesPage() {
   if (!usuario.condominioId) {
     return (
       <div className="card space-y-2 text-center">
-        <p className="text-gray-600">
+        <p className="text-muted">
           Você ainda não está vinculado a um condomínio.
         </p>
         <Link to="/entrar" className="btn-primary mx-auto">
@@ -189,11 +189,11 @@ export function SolicitacoesPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
           <ShieldCheck className="h-6 w-6 text-brand-600" /> Solicitações de
           entrada
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Aprove moradores e prestadores e defina o cargo de cada um.
         </p>
       </div>
@@ -205,9 +205,9 @@ export function SolicitacoesPage() {
       )}
 
       {pendentes.isPending ? (
-        <div className="card text-center text-gray-400">Carregando…</div>
+        <div className="card text-center text-muted">Carregando…</div>
       ) : lista.length === 0 ? (
-        <div className="card flex flex-col items-center gap-2 py-10 text-center text-gray-400">
+        <div className="card flex flex-col items-center gap-2 py-10 text-center text-muted">
           <UserRoundCheck className="h-8 w-8" />
           Nenhuma solicitação pendente.
         </div>
@@ -220,10 +220,10 @@ export function SolicitacoesPage() {
       )}
 
       <div className="card space-y-3">
-        <h2 className="flex items-center gap-2 font-semibold text-gray-800">
+        <h2 className="flex items-center gap-2 font-semibold text-ink">
           <KeyRound className="h-4 w-4" /> Recuperação de senha
         </h2>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Gere um token de uso único (válido por 1 hora) e entregue ao usuário.
           Ele redefine a senha em “Esqueci minha senha”.
         </p>
@@ -256,8 +256,8 @@ export function SolicitacoesPage() {
           </button>
         </div>
         {token && (
-          <div className="flex items-center gap-2 rounded-lg bg-gray-50 p-3">
-            <code className="flex-1 break-all text-xs text-gray-700">{token}</code>
+          <div className="flex items-center gap-2 rounded-lg bg-surface-muted p-3">
+            <code className="flex-1 break-all text-xs text-ink">{token}</code>
             <button onClick={() => void copiar()} className="btn-secondary">
               <Copy className="h-4 w-4" /> Copiar
             </button>

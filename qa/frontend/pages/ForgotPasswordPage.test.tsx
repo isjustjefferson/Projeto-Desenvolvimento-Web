@@ -3,10 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ForgotPasswordPage } from '../../../frontend/src/pages/ForgotPasswordPage';
+import { ThemeProvider } from '../../../frontend/src/context/ThemeContext';
 
 function abrirFormulario() {
   const usuario = userEvent.setup();
-  render(<MemoryRouter><ForgotPasswordPage /></MemoryRouter>);
+  render(
+    <ThemeProvider>
+      <MemoryRouter>
+        <ForgotPasswordPage />
+      </MemoryRouter>
+    </ThemeProvider>,
+  );
   return usuario;
 }
 
