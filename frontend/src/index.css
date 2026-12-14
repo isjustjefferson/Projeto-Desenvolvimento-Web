@@ -4,16 +4,16 @@
 
 @layer base {
   :root {
-    --cor-canvas: 249 250 251;
+    --cor-canvas: 250 250 250;
     --cor-surface: 255 255 255;
-    --cor-surface-muted: 243 244 246;
+    --cor-surface-muted: 244 244 245;
     --cor-elevated: 255 255 255;
-    --cor-ink: 31 41 55;
-    --cor-ink-strong: 17 24 39;
-    --cor-muted: 107 114 128;
-    --cor-subtle: 156 163 175;
-    --cor-line: 229 231 235;
-    --cor-line-strong: 209 213 219;
+    --cor-ink: 39 39 42;
+    --cor-ink-strong: 24 24 27;
+    --cor-muted: 105 105 114;
+    --cor-subtle: 150 150 158;
+    --cor-line: 229 229 232;
+    --cor-line-strong: 212 212 216;
   }
 
   html {
@@ -23,41 +23,74 @@
 
   html.dark {
     color-scheme: dark;
-    --cor-canvas: 3 7 18;
-    --cor-surface: 17 24 39;
-    --cor-surface-muted: 31 41 55;
-    --cor-elevated: 31 41 55;
-    --cor-ink: 243 244 246;
-    --cor-ink-strong: 249 250 251;
-    --cor-muted: 156 163 175;
-    --cor-subtle: 148 163 184;
-    --cor-line: 55 65 81;
-    --cor-line-strong: 75 85 99;
+    --cor-canvas: 9 9 11;
+    --cor-surface: 19 19 22;
+    --cor-surface-muted: 29 29 34;
+    --cor-elevated: 29 29 34;
+    --cor-ink: 228 228 231;
+    --cor-ink-strong: 250 250 250;
+    --cor-muted: 161 161 170;
+    --cor-subtle: 130 130 140;
+    --cor-line: 38 38 43;
+    --cor-line-strong: 56 56 63;
   }
 
   body {
     @apply bg-canvas text-ink antialiased;
   }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: rgb(37 99 235 / 0.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+    @apply btn bg-brand-600 text-white shadow-card hover:bg-brand-700;
   }
   .btn-secondary {
-    @apply btn border border-line bg-surface text-ink hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+    @apply btn border border-line bg-surface text-ink shadow-card hover:border-line-strong hover:bg-surface-muted;
+  }
+  .btn-danger {
+    @apply btn border border-red-200 bg-surface text-red-700 shadow-card hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10;
   }
   .input {
-    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-subtle focus:border-brand-500 focus:ring-2 focus:ring-brand-500/40;
+    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-subtle hover:border-subtle focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30;
   }
   .label {
     @apply mb-1 block text-xs font-semibold text-muted;
   }
   .card {
-    @apply rounded-xl border border-line bg-surface p-5 shadow-sm;
+    @apply rounded-xl border border-line bg-surface p-5 shadow-card;
+  }
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight text-ink-strong;
+  }
+  .card-title {
+    @apply text-sm font-semibold text-ink-strong;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-surface-muted;
   }
 
   /* Tabela que vira lista de cards no celular (< 640px): cada linha é um bloco

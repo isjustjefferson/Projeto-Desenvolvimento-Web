@@ -8,6 +8,7 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { criarQueryClient } from './query/client';
 import App from './App';
+import '@fontsource-variable/geist';
 import './index.css';
 
 const queryClient = criarQueryClient();
