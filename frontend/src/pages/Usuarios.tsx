@@ -105,7 +105,7 @@ function LinhaMorador({
   };
 
   return (
-    <tr className="hover:bg-gray-50">
+    <tr className="hover:bg-surface-muted">
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
           {m.foto ? (
@@ -115,13 +115,13 @@ function LinhaMorador({
               className="h-8 w-8 rounded-full object-cover"
             />
           ) : (
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               {m.nome.slice(0, 1).toUpperCase()}
             </span>
           )}
           <div>
-            <div className="font-medium text-gray-800">{m.nome}</div>
-            <div className="text-xs text-gray-400">{m.email}</div>
+            <div className="font-medium text-ink">{m.nome}</div>
+            <div className="text-xs text-muted">{m.email}</div>
           </div>
         </div>
       </td>
@@ -133,10 +133,10 @@ function LinhaMorador({
           {roleLabel[m.role]}
         </span>
         {!promovido && (
-          <div className="mt-1 text-[11px] text-gray-400">cargo base</div>
+          <div className="mt-1 text-[11px] text-muted">cargo base</div>
         )}
       </td>
-      <td data-label="Detalhe" className="px-4 py-3 text-gray-500">
+      <td data-label="Detalhe" className="px-4 py-3 text-muted">
         {m.unidade || m.setor || '—'}
       </td>
       <td data-label="Status" className="px-4 py-3">
@@ -152,7 +152,7 @@ function LinhaMorador({
         <div className="flex flex-wrap items-center gap-2">
           {podePromover && <div className="flex items-center gap-1.5">
             <select
-              className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/40"
+              className="rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/40"
               value={novoCargo}
               onChange={(e) => setNovoCargo(e.target.value as Role)}
             >
@@ -165,7 +165,7 @@ function LinhaMorador({
             <button
               onClick={atribuir}
               disabled={novoCargo === m.role}
-              className="flex items-center gap-1.5 rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-500 hover:text-white hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-semibold text-emerald-600 dark:border-emerald-500/30 dark:text-emerald-400 transition hover:bg-emerald-500 hover:text-white hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
               title="Atribuir cargo"
             >
               <ShieldCheck className="h-3.5 w-3.5" /> Atribuir
@@ -174,7 +174,7 @@ function LinhaMorador({
           {podePromover && promovido && (
             <button
               onClick={remover}
-              className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-semibold text-amber-600 transition hover:bg-amber-500 hover:text-white hover:border-amber-500"
+              className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-semibold text-amber-600 dark:border-amber-500/30 dark:text-amber-400 transition hover:bg-amber-500 hover:text-white hover:border-amber-500"
               title="Remover cargo (volta a Condômino)"
             >
               <UserRoundPlus className="h-3.5 w-3.5 rotate-180" /> Remover cargo
@@ -182,7 +182,7 @@ function LinhaMorador({
           )}
           <button
             onClick={() => aoGerarToken(m)}
-            className="flex items-center gap-1.5 rounded-lg border border-brand-300 px-2.5 py-1.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
+            className="flex items-center gap-1.5 rounded-lg border border-brand-300 px-2.5 py-1.5 text-xs font-semibold text-brand-600 dark:border-brand-500/30 dark:text-brand-300 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
             title="Gerar token de redefinição de senha"
           >
             <KeyRound className="h-3.5 w-3.5" /> Redefinir senha
@@ -190,7 +190,7 @@ function LinhaMorador({
           {podeDesvincular && m.condominioId && (
             <button
               onClick={() => pedirConfirmacao({ tipo: 'desvincular', alvo: m })}
-              className="flex items-center gap-1.5 rounded-lg border border-orange-300 px-2.5 py-1.5 text-xs font-semibold text-orange-600 transition hover:bg-orange-500 hover:text-white hover:border-orange-500"
+              className="flex items-center gap-1.5 rounded-lg border border-orange-300 px-2.5 py-1.5 text-xs font-semibold text-orange-600 dark:border-orange-500/30 dark:text-orange-400 transition hover:bg-orange-500 hover:text-white hover:border-orange-500"
               title="Remover do condomínio"
             >
               Remover do condomínio
@@ -199,7 +199,7 @@ function LinhaMorador({
           {podePromover && (
             <button
               onClick={apagar}
-              className="flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-500 hover:text-white hover:border-red-500"
+              className="flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 dark:border-red-500/30 dark:text-red-400 transition hover:bg-red-500 hover:text-white hover:border-red-500"
               title="Excluir conta"
             >
               <Trash2 className="h-3.5 w-3.5" /> Excluir
@@ -335,8 +335,8 @@ export function Usuarios() {
   if (!podeGerenciarUsuarios) {
     return (
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
-        <Lock className="h-8 w-8 text-gray-400" />
-        <p className="text-gray-500">
+        <Lock className="h-8 w-8 text-muted" />
+        <p className="text-muted">
           Acesso restrito ao perfil Administrador ou S?ndico.
         </p>
         <Link to="/" className="btn-secondary">
@@ -393,10 +393,10 @@ export function Usuarios() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
             <Shield className="h-6 w-6 text-brand-600" /> Usuários e Perfis
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted">
             Gestão de perfis e permissões de acesso (RBAC).
           </p>
         </div>
@@ -418,7 +418,7 @@ export function Usuarios() {
         <div className="overflow-x-auto">
           <table className="tabela-responsiva w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
+              <tr className="border-b border-line bg-surface-muted text-left text-xs text-muted">
                 <th className="px-4 py-3 font-semibold">Usuário</th>
                 <th className="px-4 py-3 font-semibold">Perfil</th>
                 <th className="px-4 py-3 font-semibold">Detalhe</th>
@@ -426,10 +426,10 @@ export function Usuarios() {
                 <th className="px-4 py-3 font-semibold">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-line">
               {usuariosQuery.isPending ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                  <td colSpan={5} className="px-4 py-10 text-center text-muted">
                     Carregando usuários…
                   </td>
                 </tr>
@@ -447,7 +447,7 @@ export function Usuarios() {
               )}
               {!usuariosQuery.isPending && lista.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                  <td colSpan={5} className="px-4 py-10 text-center text-muted">
                     Nenhum usuário cadastrado.
                   </td>
                 </tr>
@@ -458,31 +458,31 @@ export function Usuarios() {
       </div>
 
       <div className="card">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold text-gray-800">
+        <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink">
           <Users className="h-4 w-4" /> Resumo de permissões
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Condômino</strong>
-            <p className="text-xs text-gray-500">
+          <div className="rounded-lg bg-surface-muted p-3 text-sm">
+            <strong className="text-ink">Condômino</strong>
+            <p className="text-xs text-muted">
               Cria chamados (sem prioridade) e acompanha os próprios chamados.
             </p>
           </div>
-          <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Prestador de Serviços</strong>
-            <p className="text-xs text-gray-500">
+          <div className="rounded-lg bg-surface-muted p-3 text-sm">
+            <strong className="text-ink">Prestador de Serviços</strong>
+            <p className="text-xs text-muted">
               Vê todos os chamados em aberto (com filtro opcional pela especialidade), candidata-se e executa os serviços atribuídos.
             </p>
           </div>
-          <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Síndico</strong>
-            <p className="text-xs text-gray-500">
+          <div className="rounded-lg bg-surface-muted p-3 text-sm">
+            <strong className="text-ink">Síndico</strong>
+            <p className="text-xs text-muted">
               Faz triagem, aprova chamados, seleciona prestadores, acompanha despesas e vê o dashboard e os relatórios.
             </p>
           </div>
-          <div className="rounded-lg bg-gray-50 p-3 text-sm">
-            <strong className="text-gray-700">Administrador</strong>
-            <p className="text-xs text-gray-500">
+          <div className="rounded-lg bg-surface-muted p-3 text-sm">
+            <strong className="text-ink">Administrador</strong>
+            <p className="text-xs text-muted">
               Tudo o que o síndico faz e, só ele, cadastra, promove e rebaixa usuários.
             </p>
           </div>
@@ -506,11 +506,11 @@ export function Usuarios() {
             <Modal open={desvinculoPendente !== null} onClose={() => { if (!confirmando) setDesvinculoPendente(null); }} title="Chamados ativos do prestador">
         {desvinculoPendente && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600"><strong>{desvinculoPendente.alvo.nome}</strong> possui {desvinculoPendente.chamados.length} chamado(s) ativo(s). Ao confirmar, os chamados serão reabertos para triagem (sem prestador) e você poderá realocá-los.</p>
+            <p className="text-sm text-muted"><strong>{desvinculoPendente.alvo.nome}</strong> possui {desvinculoPendente.chamados.length} chamado(s) ativo(s). Ao confirmar, os chamados serão reabertos para triagem (sem prestador) e você poderá realocá-los.</p>
             <ul className="space-y-2">
               {desvinculoPendente.chamados.map((c) => (
-                <li key={c.id} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm">
-                  <span className="text-gray-700">#{c.id} ? {c.titulo}</span>
+                <li key={c.id} className="flex items-center justify-between rounded-lg bg-surface-muted px-3 py-2 text-sm">
+                  <span className="text-ink">#{c.id} ? {c.titulo}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[c.status as keyof typeof statusColor] ?? 'bg-gray-500 text-white'}`}>{statusLabel[c.status as keyof typeof statusLabel] ?? c.status}</span>
                 </li>
               ))}
@@ -526,11 +526,11 @@ export function Usuarios() {
       <Modal open={realocacao !== null} onClose={() => setRealocacao(null)} title="Realocar chamados reabertos">
         {realocacao && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">Os chamados abaixo ficaram <strong>revisados sem prestador</strong>. Você pode atribuir um novo prestador agora ou deixar para depois.</p>
+            <p className="text-sm text-muted">Os chamados abaixo ficaram <strong>revisados sem prestador</strong>. Você pode atribuir um novo prestador agora ou deixar para depois.</p>
             <div className="space-y-3">
               {realocacao.chamados.map((c) => (
-                <div key={c.id} className="rounded-lg border border-gray-200 p-3">
-                  <div className="mb-2 text-sm font-medium text-gray-800">#{c.id} ? {c.titulo}</div>
+                <div key={c.id} className="rounded-lg border border-line p-3">
+                  <div className="mb-2 text-sm font-medium text-ink">#{c.id} ? {c.titulo}</div>
                   <div className="flex flex-wrap gap-2">
                     <select className="input min-w-[180px] flex-1" value={selecoesRealocacao[c.id]?.prestadorId ?? ''} onChange={(e) => setSelecoesRealocacao((st) => ({ ...st, [c.id]: { prioridade: st[c.id]?.prioridade ?? 'MEDIA', prestadorId: e.target.value ? Number(e.target.value) : undefined } }))}>
                       <option value="">Selecione o prestador...</option>
@@ -616,7 +616,7 @@ export function Usuarios() {
               value={senhaInicial}
               onChange={(e) => setSenhaInicial(e.target.value)}
             />
-            <p className="mt-1 text-xs text-gray-500">Use pelo menos 12 caracteres.</p>
+            <p className="mt-1 text-xs text-muted">Use pelo menos 12 caracteres.</p>
           </div>
           {erroCriar && (
             <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
@@ -640,11 +640,11 @@ export function Usuarios() {
       >
         {tokenInfo && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted">
               Entregue este token a <strong>{tokenInfo.nome}</strong>. Ele
               redefine a senha em "Esqueci minha senha" e expira em 1 hora.
             </p>
-            <code className="block break-all rounded-lg bg-gray-50 p-3 text-xs text-gray-700">
+            <code className="block break-all rounded-lg bg-surface-muted p-3 text-xs text-ink">
               {tokenInfo.token}
             </code>
             <button

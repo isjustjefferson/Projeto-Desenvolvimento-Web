@@ -70,8 +70,8 @@ export function NovoChamado() {
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Novo Chamado</h1>
-        <p className="text-sm text-gray-500">
+        <h1 className="text-2xl font-bold text-ink-strong">Novo Chamado</h1>
+        <p className="text-sm text-muted">
           Descreva o problema. Ele ficará aguardando aprovação do síndico.
         </p>
       </div>
@@ -131,7 +131,7 @@ export function NovoChamado() {
         <div>
           <label className="label">Foto (opcional)</label>
           {foto ? (
-            <div className="relative overflow-hidden rounded-lg border border-gray-200">
+            <div className="relative overflow-hidden rounded-lg border border-line">
               <img
                 src={foto}
                 alt={fotoNome}
@@ -152,12 +152,12 @@ export function NovoChamado() {
               </span>
             </div>
           ) : (
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-center transition hover:border-brand-400 hover:bg-gray-100">
-              <ImagePlus className="h-8 w-8 text-gray-400" />
-              <span className="text-sm font-medium text-gray-600">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong px-4 py-8 text-center transition hover:border-brand-400 hover:bg-surface-muted">
+              <ImagePlus className="h-8 w-8 text-muted" />
+              <span className="text-sm font-medium text-muted">
                 Clique para anexar uma foto
               </span>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-muted">
                 JPG ou PNG (armazenado no servidor da demonstração)
               </span>
               <input
@@ -181,7 +181,7 @@ export function NovoChamado() {
           />
         </div>
 
-        <div className="flex items-start gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs text-white">
+          <div className="flex items-start gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs text-white">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             A prioridade será conferida pelo síndico durante a triagem.

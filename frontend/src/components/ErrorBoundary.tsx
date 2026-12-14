@@ -25,16 +25,16 @@ export class ErrorBoundary extends Component<Props, State> {
     const { erro } = this.state;
     if (erro) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50 px-4 text-center">
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas px-4 text-center">
           <div className="card max-w-md !p-8">
-            <h1 className="text-xl font-bold text-gray-900">
+            <h1 className="text-xl font-bold text-ink-strong">
               Algo deu errado
             </h1>
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-muted">
               Esta tela encontrou um erro inesperado. Tente de novo; se o
               problema continuar, recarregue a página.
             </p>
-            <code className="mt-4 block break-words rounded-lg bg-red-50 p-3 text-left text-xs text-red-600">
+            <code className="mt-4 block break-words rounded-lg bg-red-50 p-3 text-left text-xs text-red-600 dark:bg-red-500/10 dark:text-red-300">
               {erro.message}
             </code>
             <div className="mt-5 flex flex-wrap justify-center gap-2">

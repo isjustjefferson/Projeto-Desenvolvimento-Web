@@ -263,7 +263,7 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
 
   return (
     <form onSubmit={(e) => void salvar(e)} className="space-y-3" noValidate>
-      <section className="rounded-lg border border-gray-200 p-3">
+      <section className="rounded-lg border border-line p-3">
         <button
           type="button"
           className="btn-secondary w-full justify-between"
@@ -289,17 +289,17 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
               }}
             />
           </label>
-          {preparandoAnexo && <p role="status" className="mt-1 text-xs text-gray-500">Preparando anexo…</p>}
+          {preparandoAnexo && <p role="status" className="mt-1 text-xs text-muted">Preparando anexo…</p>}
           {anexos.length > 0 && (
             <div className="mt-2 space-y-1">
               {anexos.map(({ id: anexoId, dados: a }) => (
-                <div key={anexoId} className="space-y-1 rounded bg-gray-50 px-2 py-1 text-xs">
+                <div key={anexoId} className="space-y-1 rounded bg-surface-muted px-2 py-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate">{a.nomeArquivo}</span>
                     <button
                       type="button"
                       onClick={() => setAnexos((prev) => prev.filter((anexo) => anexo.id !== anexoId))}
-                      className="shrink-0 text-red-500"
+                      className="shrink-0 text-red-500 dark:text-red-400"
                     >
                       Remover
                     </button>
@@ -492,7 +492,7 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
             <Camera className="h-4 w-4" /> Ler QR Code com a câmera
           </button>
         )}
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-muted">
           Sem câmera? Anexe uma foto da nota abaixo: o QR Code é lido da imagem.
         </p>
       </div>
@@ -531,7 +531,7 @@ export function FormularioDespesa({ chamadoId, salvando, onSalvar }: Props) {
             onChange={(e) => atualizarChave(e.target.value)}
             placeholder="0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000"
           />
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted">
             Fica registrada junto com os anexos da nota.
           </p>
         </div>

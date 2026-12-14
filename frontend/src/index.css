@@ -3,32 +3,61 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --cor-canvas: 249 250 251;
+    --cor-surface: 255 255 255;
+    --cor-surface-muted: 243 244 246;
+    --cor-elevated: 255 255 255;
+    --cor-ink: 31 41 55;
+    --cor-ink-strong: 17 24 39;
+    --cor-muted: 107 114 128;
+    --cor-subtle: 156 163 175;
+    --cor-line: 229 231 235;
+    --cor-line-strong: 209 213 219;
+  }
+
   html {
+    color-scheme: light;
     -webkit-tap-highlight-color: transparent;
   }
+
+  html.dark {
+    color-scheme: dark;
+    --cor-canvas: 3 7 18;
+    --cor-surface: 17 24 39;
+    --cor-surface-muted: 31 41 55;
+    --cor-elevated: 31 41 55;
+    --cor-ink: 243 244 246;
+    --cor-ink-strong: 249 250 251;
+    --cor-muted: 156 163 175;
+    --cor-subtle: 148 163 184;
+    --cor-line: 55 65 81;
+    --cor-line-strong: 75 85 99;
+  }
+
   body {
-    @apply bg-gray-50 text-gray-800 antialiased;
+    @apply bg-canvas text-ink antialiased;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+    @apply btn bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
   }
   .btn-secondary {
-    @apply btn bg-white border border-gray-300 text-gray-700 hover:bg-gray-50;
+    @apply btn border border-line bg-surface text-ink hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
   }
   .input {
-    @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/40;
+    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-subtle focus:border-brand-500 focus:ring-2 focus:ring-brand-500/40;
   }
   .label {
-    @apply mb-1 block text-xs font-semibold text-gray-600;
+    @apply mb-1 block text-xs font-semibold text-muted;
   }
   .card {
-    @apply rounded-xl border border-gray-200 bg-white p-5 shadow-sm;
+    @apply rounded-xl border border-line bg-surface p-5 shadow-sm;
   }
 
   /* Tabela que vira lista de cards no celular (< 640px): cada linha é um bloco
@@ -45,14 +74,14 @@
       @apply block w-full;
     }
     .tabela-responsiva tr {
-      @apply border-b border-gray-100 py-2;
+      @apply border-b border-line py-2;
     }
     .tabela-responsiva td {
       @apply flex min-w-0 max-w-none items-center justify-between gap-3 !px-4 !py-1.5 text-right;
     }
     .tabela-responsiva td[data-label]::before {
       content: attr(data-label);
-      @apply shrink-0 text-left text-xs font-semibold text-gray-500;
+      @apply shrink-0 text-left text-xs font-semibold text-muted;
     }
   }
 }

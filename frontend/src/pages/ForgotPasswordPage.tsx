@@ -38,7 +38,7 @@ export function ForgotPasswordPage() {
       titulo="Redefinir senha"
       subtitulo="Use o token gerado pela administração"
     >
-      <p className="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
+      <p className="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
         Solicite ao administrador ou ao gestor do condomínio um token de
         recuperação. Ele é válido por 1 hora.
       </p>
@@ -66,7 +66,7 @@ export function ForgotPasswordPage() {
             Nova senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reset-senha"
               type="password"
@@ -101,7 +101,7 @@ export function ForgotPasswordPage() {
       </form>
       <Link
         to="/login"
-        className="mt-4 flex items-center justify-center gap-1 text-sm text-gray-500 hover:text-brand-600"
+        className="mt-4 flex items-center justify-center gap-1 text-sm text-muted hover:text-brand-600 dark:hover:text-brand-300"
       >
         <ArrowLeft className="h-4 w-4" /> Voltar ao login
       </Link>

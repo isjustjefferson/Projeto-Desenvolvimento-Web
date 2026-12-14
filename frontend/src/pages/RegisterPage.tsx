@@ -62,7 +62,7 @@ export function RegisterPage() {
             Nome completo
           </label>
           <div className="relative">
-            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-nome"
               className="input pl-9"
@@ -78,7 +78,7 @@ export function RegisterPage() {
             E-mail
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-email"
               type="email"
@@ -96,7 +96,7 @@ export function RegisterPage() {
             Unidade / Bloco (opcional)
           </label>
           <div className="relative">
-            <Home className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Home className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-unidade"
               className="input pl-9"
@@ -111,7 +111,7 @@ export function RegisterPage() {
             Senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-senha"
               type={mostrarSenha ? 'text' : 'password'}
@@ -124,7 +124,7 @@ export function RegisterPage() {
             />
             <button
               type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-600"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
               onClick={() => setMostrarSenha((v) => !v)}
               aria-label="Mostrar senha"
             >
@@ -142,7 +142,7 @@ export function RegisterPage() {
             Confirmar senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-confirmar"
               type={mostrarSenha ? 'text' : 'password'}
@@ -159,7 +159,7 @@ export function RegisterPage() {
           {enviando ? 'Criando conta…' : 'Criar conta'}
         </button>
 
-        <p className="text-center text-sm text-gray-600">
+        <p className="text-center text-sm text-muted">
           Já tem conta?{' '}
           <Link
             to="/login"

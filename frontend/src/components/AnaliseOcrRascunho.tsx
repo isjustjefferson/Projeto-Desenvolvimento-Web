@@ -73,7 +73,7 @@ export function AnaliseOcrRascunho({ chamadoId, anexoId, foto, onResultado }: Pr
       {trabalho?.estado !== 'CONCLUIDO' && (
         <button
           type="button"
-          className="font-medium text-brand-700 hover:underline disabled:opacity-50"
+          className="font-medium text-brand-700 hover:underline disabled:opacity-50 dark:text-brand-400"
           disabled={solicitar.isPending || consulta.isFetching || aguardando}
           onClick={() => {
             if (consulta.isError && !expirado && ocrEmAndamento(trabalho)) {

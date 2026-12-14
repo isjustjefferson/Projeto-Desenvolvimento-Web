@@ -15,7 +15,7 @@ export function Paginacao({ pagina, totalPaginas, total, onMudar }: Props) {
       aria-label="Paginação"
       className="flex flex-wrap items-center justify-between gap-3"
     >
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-muted">
         Página {pagina} de {totalPaginas} · {total} chamados
       </p>
       <div className="flex gap-2">
