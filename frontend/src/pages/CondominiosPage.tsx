@@ -213,12 +213,12 @@ export function CondominiosPage() {
                       onClick={async () => {
                         const gestor = usuarios.find((u) => u.role === 'SINDICO' && u.condominioId === c.id);
                         if (!gestor) return;
-                        if (!window.confirm(`Remover ${gestor.nome} como gestor deste condom?nio?`)) return;
+                        if (!window.confirm(`Remover ${gestor.nome} como gestor deste condomínio?`)) return;
                         try {
                           await desvincular.mutateAsync({ id: gestor.id, forcar: false });
-                          toast.success('Gestor removido do condom?nio.');
+                          toast.success('Gestor removido do condomínio.');
                         } catch (err) {
-                          toast.error(mensagemDeErro(err, 'N?o foi poss?vel remover o gestor.'));
+                          toast.error(mensagemDeErro(err, 'Não foi possível remover o gestor.'));
                         }
                       }}
                     >

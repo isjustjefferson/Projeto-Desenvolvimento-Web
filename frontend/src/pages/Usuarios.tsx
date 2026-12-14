@@ -74,6 +74,12 @@ function textoConfirmacao(p: PedidoConfirmacao): {
         mensagem: `Remover o cargo de ${p.alvo.nome}? O perfil voltará a ser "Condômino".`,
         rotulo: 'Remover',
       };
+    case 'desvincular':
+      return {
+        titulo: 'Remover do condomínio',
+        mensagem: `Remover ${p.alvo.nome} do condomínio? A conta continua existindo, mas a pessoa perde o vínculo e precisa pedir entrada novamente.`,
+        rotulo: 'Remover',
+      };
     default:
       return {
         titulo: 'Excluir conta',
@@ -353,7 +359,7 @@ export function Usuarios() {
     if (!sel?.prestadorId) { toast.error('Selecione um prestador.'); return; }
     try {
       await atribuirChamado.mutateAsync({ chamadoId, prestadorId: sel.prestadorId, prioridade: sel.prioridade });
-      toast.success(`Chamado #${chamadoId} atribu?do.`);
+      toast.success(`Chamado #${chamadoId} atribuído.`);
       setRealocacao((atual) => {
         if (!atual) return atual;
         const restantes = atual.chamados.filter((c) => c.id !== chamadoId);
@@ -368,7 +374,7 @@ export function Usuarios() {
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
         <LockIcon className="h-8 w-8 text-muted" />
         <p className="text-muted">
-          Acesso restrito ao perfil Administrador ou S?ndico.
+          Acesso restrito ao perfil Administrador ou Síndico.
         </p>
         <Link to="/" className="btn-secondary">
           Voltar ao início
@@ -559,7 +565,7 @@ export function Usuarios() {
             <ul className="space-y-2">
               {desvinculoPendente.chamados.map((c) => (
                 <li key={c.id} className="flex items-center justify-between rounded-lg bg-surface-muted px-3 py-2 text-sm">
-                  <span className="text-ink">#{c.id} ? {c.titulo}</span>
+                  <span className="text-ink">#{c.id} · {c.titulo}</span>
                   <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusColor[c.status as keyof typeof statusColor] ?? 'ring-1 ring-inset bg-surface-muted text-muted ring-line'}`}>{statusLabel[c.status as keyof typeof statusLabel] ?? c.status}</span>
                 </li>
               ))}
@@ -579,7 +585,7 @@ export function Usuarios() {
             <div className="space-y-3">
               {realocacao.chamados.map((c) => (
                 <div key={c.id} className="rounded-lg border border-line p-3">
-                  <div className="mb-2 text-sm font-medium text-ink">#{c.id} ? {c.titulo}</div>
+                  <div className="mb-2 text-sm font-medium text-ink">#{c.id} · {c.titulo}</div>
                   <div className="flex flex-wrap gap-2">
                     <select className="input min-w-[180px] flex-1" value={selecoesRealocacao[c.id]?.prestadorId ?? ''} onChange={(e) => setSelecoesRealocacao((st) => ({ ...st, [c.id]: { prioridade: st[c.id]?.prioridade ?? 'MEDIA', prestadorId: e.target.value ? Number(e.target.value) : undefined } }))}>
                       <option value="">Selecione o prestador...</option>
@@ -587,9 +593,9 @@ export function Usuarios() {
                     </select>
                     <select className="input w-36" value={selecoesRealocacao[c.id]?.prioridade ?? 'MEDIA'} onChange={(e) => setSelecoesRealocacao((st) => ({ ...st, [c.id]: { ...st[c.id], prioridade: e.target.value as Prioridade } }))}>
                       <option value="BAIXA">Baixa</option>
-                      <option value="MEDIA">M?dia</option>
+                      <option value="MEDIA">Média</option>
                       <option value="ALTA">Alta</option>
-                      <option value="CRITICA">Cr?tica</option>
+                      <option value="CRITICA">Crítica</option>
                     </select>
                     <button className="btn-primary" disabled={atribuirChamado.isPending} onClick={() => void realocarChamado(c.id)}>Atribuir</button>
                   </div>

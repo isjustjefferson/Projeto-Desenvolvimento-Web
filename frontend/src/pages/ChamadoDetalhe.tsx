@@ -288,6 +288,7 @@ export function ChamadoDetalhe() {
   const podeIniciar =
     (ehGestao(usuario.role) || usuario.role === 'PRESTADOR') &&
     chamado.status === 'REVISADO' &&
+    Boolean(chamado.prestadorId) &&
     (ehGestao(usuario.role) || chamado.prestadorId === usuario.id);
   const podeConcluir =
     usuario.role === 'PRESTADOR' &&
