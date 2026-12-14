@@ -13,6 +13,8 @@ No Render, a API e o frontend acompanham a branch `development` e aguardam a apr
 
 Para validar o gatilho, confira em **Events** se o deploy automático foi iniciado após o CI e se a revisão publicada corresponde ao commit aprovado no GitHub.
 
+Se o CI passar e nenhum deploy aparecer, confira se o aplicativo Render no GitHub tem acesso ao repositório.
+
 ## Banco de Dados
 
 O PostgreSQL é provisionado pelos scripts em [`../db/`](../db/README.md) (fonte da verdade, `synchronize: false`).
