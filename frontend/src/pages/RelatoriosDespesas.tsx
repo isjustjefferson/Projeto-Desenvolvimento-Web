@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import {
-  BarChart3,
-  FileText,
-  Receipt,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
+  ChartBarIcon,
+  FileTextIcon,
+  ReceiptIcon,
+  TrendUpIcon,
+  UsersIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { useRelatorioDespesas } from '../hooks/useRelatorios';
 import { useDiretorio } from '../hooks/useUsuarios';
@@ -52,16 +52,16 @@ export function RelatoriosDespesas() {
   const registrantes = [...(usuarios || [])].sort((a, b) => a.nome.localeCompare(b.nome));
 
   const cards = [
-    { label: 'Total', valor: formatarMoeda(resumo.totalCentavos), icon: Receipt, cor: 'bg-brand-500 text-white' },
-    { label: 'Aprovado', valor: formatarMoeda(resumo.aprovadoCentavos), icon: TrendingUp, cor: 'bg-emerald-500 text-white' },
-    { label: 'Pendente', valor: formatarMoeda(resumo.pendenteCentavos), icon: FileText, cor: 'bg-amber-500 text-white' },
-    { label: 'Com documento fiscal', valor: `${resumo.comDocumento}/${resumo.aprovadas} (${resumo.pctComDocumento}%)`, icon: BarChart3, cor: 'bg-blue-500 text-white' },
+    { label: 'Total', valor: formatarMoeda(resumo.totalCentavos), icon: ReceiptIcon, cor: 'ring-1 ring-inset bg-brand-50 text-brand-600 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/25' },
+    { label: 'Aprovado', valor: formatarMoeda(resumo.aprovadoCentavos), icon: TrendUpIcon, cor: 'ring-1 ring-inset bg-emerald-50 text-emerald-600 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/25' },
+    { label: 'Pendente', valor: formatarMoeda(resumo.pendenteCentavos), icon: FileTextIcon, cor: 'ring-1 ring-inset bg-amber-50 text-amber-600 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/25' },
+    { label: 'Com documento fiscal', valor: `${resumo.comDocumento}/${resumo.aprovadas} (${resumo.pctComDocumento}%)`, icon: ChartBarIcon, cor: 'ring-1 ring-inset bg-blue-50 text-blue-600 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/25' },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink-strong">Relatório de Despesas</h1>
+        <h1 className="page-title">Relatório de Despesas</h1>
         <p className="text-sm text-muted">Consolidado por chamado, registrante, categoria e tipo de documento</p>
       </div>
 
@@ -116,7 +116,7 @@ export function RelatoriosDespesas() {
           return (
             <div key={card.label} className="card !p-4">
               <div className={`mb-2 inline-flex rounded-lg p-2 ${card.cor}`}>
-                <Icon className="h-5 w-5" />
+                <Icon weight="duotone" className="h-5 w-5" />
               </div>
               <div className="text-lg font-bold text-ink-strong">{card.valor}</div>
               <div className="mt-1 text-xs text-muted">{card.label}</div>
@@ -151,7 +151,7 @@ export function RelatoriosDespesas() {
                 const u = usuarios?.find((x) => String(x.id) === tid);
                 return (
                   <div key={tid} className="flex items-center justify-between rounded-lg bg-surface-muted px-3 py-2">
-                    <span className="flex items-center gap-2 text-sm text-muted"><Users className="h-4 w-4" /> {u?.nome || `Usuário #${tid}`}</span>
+                    <span className="flex items-center gap-2 text-sm text-muted"><UsersIcon className="h-4 w-4" /> {u?.nome || `Usuário #${tid}`}</span>
                     <span className="text-sm font-semibold">{formatarMoeda(val as number)}</span>
                   </div>
                 );
@@ -172,7 +172,7 @@ export function RelatoriosDespesas() {
           <div className="p-6 text-center text-red-500 dark:text-red-400">Erro ao carregar relatório</div>
         ) : despesas.length === 0 ? (
           <div className="p-6">
-            <EmptyState icon={Receipt} titulo="Nenhuma despesa" descricao="Ajuste os filtros para ver resultados." />
+            <EmptyState icon={ReceiptIcon} titulo="Nenhuma despesa" descricao="Ajuste os filtros para ver resultados." />
           </div>
         ) : (
           <div className="overflow-x-auto">

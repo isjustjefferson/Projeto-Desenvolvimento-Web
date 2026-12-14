@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Building2, CheckCircle2, Clock, Home, Wrench } from 'lucide-react';
+import {
+  BuildingsIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  HouseIcon,
+  WrenchIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { mensagemDeErro } from '../api/client';
 import {
@@ -30,7 +36,7 @@ export function EntrarPage() {
   if (usuario.role === 'ADMINISTRADOR') {
     return (
       <div className="card space-y-2 text-center">
-        <Building2 className="mx-auto h-8 w-8 text-brand-600" />
+        <BuildingsIcon className="mx-auto h-8 w-8 text-brand-600" />
         <h1 className="text-lg font-semibold text-ink">
           Administração global
         </h1>
@@ -48,7 +54,7 @@ export function EntrarPage() {
   if (usuario.condominioId) {
     return (
       <div className="card space-y-3 text-center">
-        <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
+        <CheckCircleIcon className="mx-auto h-8 w-8 text-emerald-500" />
         <h1 className="text-lg font-semibold text-ink">
           Você já participa de um condomínio
         </h1>
@@ -87,8 +93,8 @@ export function EntrarPage() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
-          <Building2 className="h-6 w-6 text-brand-600" /> Entrar em um
+        <h1 className="flex items-center gap-2 page-title">
+          <BuildingsIcon className="h-6 w-6 text-brand-600" /> Entrar em um
           condomínio
         </h1>
         <p className="text-sm text-muted">
@@ -99,7 +105,7 @@ export function EntrarPage() {
 
       {solicitacao?.status === 'PENDENTE' && (
         <div className="card flex items-start gap-3 border border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10">
-          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <ClockIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="text-sm text-amber-800 dark:text-amber-300">
             Sua solicitação para <strong>{solicitacao.condominio?.nome ?? 'o condomínio'}</strong>{' '}
             está pendente de aprovação.
@@ -141,7 +147,7 @@ export function EntrarPage() {
                 : 'border-line text-muted hover:bg-surface-muted'
             }`}
           >
-            <Home className="h-4 w-4" /> Condômino
+            <HouseIcon className="h-4 w-4" /> Condômino
           </button>
           <button
             type="button"
@@ -152,7 +158,7 @@ export function EntrarPage() {
                 : 'border-line text-muted hover:bg-surface-muted'
             }`}
           >
-            <Wrench className="h-4 w-4" /> Prestador
+            <WrenchIcon className="h-4 w-4" /> Prestador
           </button>
         </div>
 
@@ -202,7 +208,7 @@ export function EntrarPage() {
         )}
 
         {erro && (
-          <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {erro}
           </div>
         )}

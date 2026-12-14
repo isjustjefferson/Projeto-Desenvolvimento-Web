@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Compass } from 'lucide-react';
+import {
+  CompassIcon,
+} from '../components/icones';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 export function NotFound() {
@@ -9,7 +11,7 @@ export function NotFound() {
         <ThemeToggle compacto />
       </div>
       <span className="inline-flex rounded-2xl bg-brand-100 p-4 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
-        <Compass className="h-10 w-10" />
+        <CompassIcon className="h-10 w-10" />
       </span>
       <p className="text-6xl font-bold text-ink-strong">404</p>
       <h1 className="text-xl font-semibold text-ink">

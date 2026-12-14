@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AlertCircle, ImagePlus, X } from 'lucide-react';
+import {
+  ImageSquareIcon,
+  WarningCircleIcon,
+  XIcon,
+} from '../components/icones';
 import { useCriarChamado } from '../hooks/useChamados';
 import { mensagemDeErro } from '../api/client';
 import { comprimirImagem } from '../imagem';
@@ -70,7 +74,7 @@ export function NovoChamado() {
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-ink-strong">Novo Chamado</h1>
+        <h1 className="page-title">Novo Chamado</h1>
         <p className="text-sm text-muted">
           Descreva o problema. Ele ficará aguardando aprovação do síndico.
         </p>
@@ -145,7 +149,7 @@ export function NovoChamado() {
                 }}
                 className="absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/80"
               >
-                <X className="h-3.5 w-3.5" /> Remover
+                <XIcon className="h-3.5 w-3.5" /> Remover
               </button>
               <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[11px] text-white">
                 {fotoNome}
@@ -153,7 +157,7 @@ export function NovoChamado() {
             </div>
           ) : (
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-strong px-4 py-8 text-center transition hover:border-brand-400 hover:bg-surface-muted">
-              <ImagePlus className="h-8 w-8 text-muted" />
+              <ImageSquareIcon className="h-8 w-8 text-muted" />
               <span className="text-sm font-medium text-muted">
                 Clique para anexar uma foto
               </span>
@@ -181,15 +185,15 @@ export function NovoChamado() {
           />
         </div>
 
-          <div className="flex items-start gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs text-white">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          <WarningCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             A prioridade será conferida pelo síndico durante a triagem.
           </span>
         </div>
 
         {erro && (
-          <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {erro}
           </div>
         )}

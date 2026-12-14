@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Check,
-  Copy,
-  KeyRound,
-  ShieldCheck,
-  UserRoundCheck,
-  X,
-} from 'lucide-react';
+  CheckIcon,
+  CopyIcon,
+  KeyIcon,
+  ShieldCheckIcon,
+  UserCheckIcon,
+  XIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import {
   useAprovarSolicitacao,
@@ -112,16 +112,16 @@ function LinhaSolicitacao({ solicitacao }: { solicitacao: SolicitacaoEntrada }) 
         <button
           onClick={confirmar}
           disabled={aprovar.isPending}
-          className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+          className="btn-primary !px-3 !py-1.5"
         >
-          <Check className="h-4 w-4" /> Aprovar
+          <CheckIcon className="h-4 w-4" /> Aprovar
         </button>
         <button
           onClick={negar}
           disabled={recusar.isPending}
-          className="flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-600 dark:border-red-500/30 dark:text-red-400 transition hover:bg-red-500 hover:text-white disabled:opacity-50"
+          className="btn-danger !px-3 !py-1.5"
         >
-          <X className="h-4 w-4" /> Recusar
+          <XIcon className="h-4 w-4" /> Recusar
         </button>
       </div>
     </div>
@@ -189,8 +189,8 @@ export function SolicitacoesPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
-          <ShieldCheck className="h-6 w-6 text-brand-600" /> Solicitações de
+        <h1 className="flex items-center gap-2 page-title">
+          <ShieldCheckIcon className="h-6 w-6 text-brand-600" /> Solicitações de
           entrada
         </h1>
         <p className="text-sm text-muted">
@@ -199,7 +199,7 @@ export function SolicitacoesPage() {
       </div>
 
       {pendentes.isError && (
-        <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           {mensagemDeErro(pendentes.error, 'Não foi possível carregar.')}
         </div>
       )}
@@ -208,7 +208,7 @@ export function SolicitacoesPage() {
         <div className="card text-center text-muted">Carregando…</div>
       ) : lista.length === 0 ? (
         <div className="card flex flex-col items-center gap-2 py-10 text-center text-muted">
-          <UserRoundCheck className="h-8 w-8" />
+          <UserCheckIcon className="h-8 w-8" />
           Nenhuma solicitação pendente.
         </div>
       ) : (
@@ -221,7 +221,7 @@ export function SolicitacoesPage() {
 
       <div className="card space-y-3">
         <h2 className="flex items-center gap-2 font-semibold text-ink">
-          <KeyRound className="h-4 w-4" /> Recuperação de senha
+          <KeyIcon className="h-4 w-4" /> Recuperação de senha
         </h2>
         <p className="text-sm text-muted">
           Gere um token de uso único (válido por 1 hora) e entregue ao usuário.
@@ -259,7 +259,7 @@ export function SolicitacoesPage() {
           <div className="flex items-center gap-2 rounded-lg bg-surface-muted p-3">
             <code className="flex-1 break-all text-xs text-ink">{token}</code>
             <button onClick={() => void copiar()} className="btn-secondary">
-              <Copy className="h-4 w-4" /> Copiar
+              <CopyIcon className="h-4 w-4" /> Copiar
             </button>
           </div>
         )}

@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Mail, User, Home, KeyRound } from 'lucide-react';
+import {
+  EnvelopeIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  HouseIcon,
+  KeyIcon,
+  UserIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { AuthShell } from '../components/AuthShell';
 
@@ -52,7 +59,7 @@ export function RegisterPage() {
     >
       <form onSubmit={enviar} className="space-y-4">
         {erro && (
-          <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {erro}
           </div>
         )}
@@ -62,7 +69,7 @@ export function RegisterPage() {
             Nome completo
           </label>
           <div className="relative">
-            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <UserIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-nome"
               className="input pl-9"
@@ -78,7 +85,7 @@ export function RegisterPage() {
             E-mail
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <EnvelopeIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-email"
               type="email"
@@ -96,7 +103,7 @@ export function RegisterPage() {
             Unidade / Bloco (opcional)
           </label>
           <div className="relative">
-            <Home className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <HouseIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-unidade"
               className="input pl-9"
@@ -111,7 +118,7 @@ export function RegisterPage() {
             Senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <KeyIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-senha"
               type={mostrarSenha ? 'text' : 'password'}
@@ -129,9 +136,9 @@ export function RegisterPage() {
               aria-label="Mostrar senha"
             >
               {mostrarSenha ? (
-                <EyeOff className="h-4 w-4" />
+                <EyeSlashIcon className="h-4 w-4" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <EyeIcon className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -142,7 +149,7 @@ export function RegisterPage() {
             Confirmar senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <KeyIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-confirmar"
               type={mostrarSenha ? 'text' : 'password'}

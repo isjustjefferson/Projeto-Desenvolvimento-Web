@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, KeyRound } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  KeyIcon,
+} from '../components/icones';
 import { AuthShell } from '../components/AuthShell';
 import { redefinirSenha } from '../api/auth';
 import { mensagemDeErro } from '../api/client';
@@ -44,7 +47,7 @@ export function ForgotPasswordPage() {
       </p>
       <form onSubmit={enviar} className="space-y-4">
         {erro && (
-          <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {erro}
           </div>
         )}
@@ -66,7 +69,7 @@ export function ForgotPasswordPage() {
             Nova senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <KeyIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reset-senha"
               type="password"
@@ -103,7 +106,7 @@ export function ForgotPasswordPage() {
         to="/login"
         className="mt-4 flex items-center justify-center gap-1 text-sm text-muted hover:text-brand-600 dark:hover:text-brand-300"
       >
-        <ArrowLeft className="h-4 w-4" /> Voltar ao login
+        <ArrowLeftIcon className="h-4 w-4" /> Voltar ao login
       </Link>
     </AuthShell>
   );

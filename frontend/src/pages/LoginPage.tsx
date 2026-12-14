@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Eye, EyeOff, LogIn, Mail } from 'lucide-react';
+import {
+  EnvelopeIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  SignInIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { AuthShell } from '../components/AuthShell';
 
@@ -48,7 +53,7 @@ export function LoginPage() {
             E-mail
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <EnvelopeIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="login-email"
               type="email"
@@ -84,9 +89,9 @@ export function LoginPage() {
               aria-label="Mostrar senha"
             >
               {mostrarSenha ? (
-                <EyeOff className="h-4 w-4" />
+                <EyeSlashIcon className="h-4 w-4" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <EyeIcon className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -102,7 +107,7 @@ export function LoginPage() {
         </div>
 
         <button type="submit" className="btn-primary w-full" disabled={enviando}>
-          <LogIn className="h-4 w-4" /> {enviando ? 'Entrando…' : 'Entrar'}
+          <SignInIcon className="h-4 w-4" /> {enviando ? 'Entrando…' : 'Entrar'}
         </button>
 
         <p className="text-center text-sm text-muted">

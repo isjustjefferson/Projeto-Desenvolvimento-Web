@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Building2, Plus, ShieldCheck, UserCog } from 'lucide-react';
+import {
+  BuildingsIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  UserGearIcon,
+} from '../components/icones';
 import {
   useCondominios,
   useCriarCondominio,
@@ -63,8 +68,8 @@ export function CondominiosPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
-          <Building2 className="h-6 w-6 text-brand-600" /> Condomínios
+        <h1 className="flex items-center gap-2 page-title">
+          <BuildingsIcon className="h-6 w-6 text-brand-600" /> Condomínios
         </h1>
         <p className="text-sm text-muted">
           Cadastre condomínios, compartilhe o código de convite e defina o
@@ -74,7 +79,7 @@ export function CondominiosPage() {
 
       <form onSubmit={adicionar} className="card space-y-3">
         <h2 className="flex items-center gap-2 font-semibold text-ink">
-          <Plus className="h-4 w-4" /> Novo condomínio
+          <PlusIcon className="h-4 w-4" /> Novo condomínio
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -98,7 +103,7 @@ export function CondominiosPage() {
           </div>
         </div>
         {erroCriar && (
-          <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {erroCriar}
           </div>
         )}
@@ -108,7 +113,7 @@ export function CondominiosPage() {
       </form>
 
       {condominios.isError && (
-        <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           {mensagemDeErro(
             condominios.error,
             'Não foi possível carregar os condomínios.',
@@ -137,10 +142,10 @@ export function CondominiosPage() {
                   </div>
                 </div>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  className={`rounded-md px-2 py-0.5 text-xs font-medium ${
                     c.ativo
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-gray-500 text-white'
+                      ? 'ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/25'
+                      : 'ring-1 ring-inset bg-surface-muted text-muted ring-line'
                   }`}
                 >
                   {c.ativo ? 'Ativo' : 'Inativo'}
@@ -175,7 +180,7 @@ export function CondominiosPage() {
                     disabled={definirGestor.isPending}
                     onClick={() => void confirmarGestor(c.id)}
                   >
-                    <ShieldCheck className="h-4 w-4" /> Confirmar
+                    <ShieldCheckIcon className="h-4 w-4" /> Confirmar
                   </button>
                   <button
                     className="btn-secondary"
@@ -199,7 +204,7 @@ export function CondominiosPage() {
                       setGestorId(undefined);
                     }}
                   >
-                    <UserCog className="h-4 w-4" /> Definir/trocar gestor
+                    <UserGearIcon className="h-4 w-4" /> Definir/trocar gestor
                   </button>
                   {usuarios.find((u) => u.role === 'SINDICO' && u.condominioId === c.id) && (
                     <button

@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  BadgeCheck,
-  Copy,
-  KeyRound,
-  Lock,
-  Shield,
-  ShieldCheck,
-  Trash2,
-  UserRoundPlus,
-  Users,
-} from 'lucide-react';
+  CopyIcon,
+  KeyIcon,
+  LockIcon,
+  SealCheckIcon,
+  ShieldCheckIcon,
+  ShieldIcon,
+  TrashIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { useDiretorio } from '../hooks/useUsuarios';
 import {
@@ -127,9 +127,9 @@ function LinhaMorador({
       </td>
       <td data-label="Perfil" className="px-4 py-3">
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${roleColor[m.role]}`}
+          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${roleColor[m.role]}`}
         >
-          {promovido && <BadgeCheck className="h-3 w-3" />}
+          {promovido && <SealCheckIcon className="h-3 w-3" />}
           {roleLabel[m.role]}
         </span>
         {!promovido && (
@@ -141,8 +141,8 @@ function LinhaMorador({
       </td>
       <td data-label="Status" className="px-4 py-3">
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-            m.ativo ? 'bg-emerald-500 text-white' : 'bg-gray-500 text-white'
+          className={`rounded-md px-2 py-0.5 text-xs font-medium ${
+            m.ativo ? 'ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/25' : 'ring-1 ring-inset bg-surface-muted text-muted ring-line'
           }`}
         >
           {m.ativo ? 'Ativo' : 'Inativo'}
@@ -165,32 +165,32 @@ function LinhaMorador({
             <button
               onClick={atribuir}
               disabled={novoCargo === m.role}
-              className="flex items-center gap-1.5 rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-semibold text-emerald-600 dark:border-emerald-500/30 dark:text-emerald-400 transition hover:bg-emerald-500 hover:text-white hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
               title="Atribuir cargo"
             >
-              <ShieldCheck className="h-3.5 w-3.5" /> Atribuir
+              <ShieldCheckIcon className="h-3.5 w-3.5" /> Atribuir
             </button>
           </div>}
           {podePromover && promovido && (
             <button
               onClick={remover}
-              className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-semibold text-amber-600 dark:border-amber-500/30 dark:text-amber-400 transition hover:bg-amber-500 hover:text-white hover:border-amber-500"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
               title="Remover cargo (volta a Condômino)"
             >
-              <UserRoundPlus className="h-3.5 w-3.5 rotate-180" /> Remover cargo
+              <UserPlusIcon className="h-3.5 w-3.5 rotate-180" /> Remover cargo
             </button>
           )}
           <button
             onClick={() => aoGerarToken(m)}
-            className="flex items-center gap-1.5 rounded-lg border border-brand-300 px-2.5 py-1.5 text-xs font-semibold text-brand-600 dark:border-brand-500/30 dark:text-brand-300 transition hover:bg-brand-500 hover:text-white hover:border-brand-500"
+            className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
             title="Gerar token de redefinição de senha"
           >
-            <KeyRound className="h-3.5 w-3.5" /> Redefinir senha
+            <KeyIcon className="h-3.5 w-3.5" /> Redefinir senha
           </button>
           {podeDesvincular && m.condominioId && (
             <button
               onClick={() => pedirConfirmacao({ tipo: 'desvincular', alvo: m })}
-              className="flex items-center gap-1.5 rounded-lg border border-orange-300 px-2.5 py-1.5 text-xs font-semibold text-orange-600 dark:border-orange-500/30 dark:text-orange-400 transition hover:bg-orange-500 hover:text-white hover:border-orange-500"
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10 dark:hover:text-red-300"
               title="Remover do condomínio"
             >
               Remover do condomínio
@@ -199,10 +199,10 @@ function LinhaMorador({
           {podePromover && (
             <button
               onClick={apagar}
-              className="flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 dark:border-red-500/30 dark:text-red-400 transition hover:bg-red-500 hover:text-white hover:border-red-500"
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10 dark:hover:text-red-300"
               title="Excluir conta"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Excluir
+              <TrashIcon className="h-3.5 w-3.5" /> Excluir
             </button>
           )}
         </div>
@@ -335,7 +335,7 @@ export function Usuarios() {
   if (!podeGerenciarUsuarios) {
     return (
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
-        <Lock className="h-8 w-8 text-muted" />
+        <LockIcon className="h-8 w-8 text-muted" />
         <p className="text-muted">
           Acesso restrito ao perfil Administrador ou S?ndico.
         </p>
@@ -393,20 +393,20 @@ export function Usuarios() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink-strong">
-            <Shield className="h-6 w-6 text-brand-600" /> Usuários e Perfis
+          <h1 className="flex items-center gap-2 page-title">
+            <ShieldIcon className="h-6 w-6 text-brand-600" /> Usuários e Perfis
           </h1>
           <p className="text-sm text-muted">
             Gestão de perfis e permissões de acesso (RBAC).
           </p>
         </div>
         <button onClick={() => setModal(true)} className="btn-primary">
-          <UserRoundPlus className="h-4 w-4" /> Novo usuário
+          <UserPlusIcon className="h-4 w-4" /> Novo usuário
         </button>
       </div>
 
       {usuariosQuery.isError && (
-        <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           {mensagemDeErro(
             usuariosQuery.error,
             'Não foi possível carregar os usuários.',
@@ -459,7 +459,7 @@ export function Usuarios() {
 
       <div className="card">
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink">
-          <Users className="h-4 w-4" /> Resumo de permissões
+          <UsersIcon className="h-4 w-4" /> Resumo de permissões
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-lg bg-surface-muted p-3 text-sm">
@@ -511,7 +511,7 @@ export function Usuarios() {
               {desvinculoPendente.chamados.map((c) => (
                 <li key={c.id} className="flex items-center justify-between rounded-lg bg-surface-muted px-3 py-2 text-sm">
                   <span className="text-ink">#{c.id} ? {c.titulo}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[c.status as keyof typeof statusColor] ?? 'bg-gray-500 text-white'}`}>{statusLabel[c.status as keyof typeof statusLabel] ?? c.status}</span>
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusColor[c.status as keyof typeof statusColor] ?? 'ring-1 ring-inset bg-surface-muted text-muted ring-line'}`}>{statusLabel[c.status as keyof typeof statusLabel] ?? c.status}</span>
                 </li>
               ))}
             </ul>
@@ -619,7 +619,7 @@ export function Usuarios() {
             <p className="mt-1 text-xs text-muted">Use pelo menos 12 caracteres.</p>
           </div>
           {erroCriar && (
-            <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
               {erroCriar}
             </div>
           )}
@@ -658,7 +658,7 @@ export function Usuarios() {
                 }
               }}
             >
-              <Copy className="h-4 w-4" /> Copiar token
+              <CopyIcon className="h-4 w-4" /> Copiar token
             </button>
           </div>
         )}

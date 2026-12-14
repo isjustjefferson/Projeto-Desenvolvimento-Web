@@ -2,20 +2,19 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  ArrowLeft,
-  Briefcase,
-  CheckCircle2,
-  CircleCheck,
-  FileText,
-  Hammer,
-  Loader2,
-  Lock,
-  Play,
-  Plus,
-  Receipt,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+  ArrowLeftIcon,
+  BriefcaseIcon,
+  CheckCircleIcon,
+  CircleNotchIcon,
+  FileTextIcon,
+  HammerIcon,
+  LockIcon,
+  PlayIcon,
+  PlusIcon,
+  ReceiptIcon,
+  SparkleIcon,
+  TrashIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import {
   useAprovarChamado,
@@ -59,6 +58,8 @@ import {
   tipoDocumentoFiscalLabel,
 } from '../helpers';
 import { PrioridadeBadge, StatusBadge } from '../components/Badge';
+import { Carregando } from '../components/Carregando';
+import { EtapaFluxo } from '../components/EtapaFluxo';
 import { ehGestao } from '../rbac';
 import { AnaliseOcrAnexo } from '../components/AnaliseOcrAnexo';
 import { CampoMoeda } from '../components/CampoMoeda';
@@ -229,9 +230,7 @@ export function ChamadoDetalhe() {
 
   if (chamadoQuery.isPending) {
     return (
-      <div className="card py-12 text-center text-muted">
-        Carregando chamado…
-      </div>
+      <Carregando texto="Carregando chamado…" />
     );
   }
 
@@ -592,7 +591,7 @@ export function ChamadoDetalhe() {
   if (!podeVer) {
     return (
       <div className="card flex flex-col items-center gap-2 py-12 text-center">
-        <Lock className="h-8 w-8 text-muted" />
+        <LockIcon className="h-8 w-8 text-muted" />
         <p className="text-muted">
           Você não tem permissão para visualizar este chamado.
         </p>
@@ -604,512 +603,516 @@ export function ChamadoDetalhe() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <button onClick={() => navigate('/chamados')} className="btn-secondary !px-3 !py-1.5">
-        <ArrowLeft className="h-4 w-4" /> Voltar
+    <div className="space-y-4">
+      <button
+        onClick={() => navigate('/chamados')}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink-strong"
+      >
+        <ArrowLeftIcon className="h-4 w-4" /> Voltar
       </button>
 
-      <div className="card">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-muted">#{chamado.id}</span>
-          <h1 className="text-xl font-bold text-ink-strong">{chamado.titulo}</h1>
-          <StatusBadge status={chamado.status} />
-          <PrioridadeBadge
-            prioridade={chamado.prioridade}
-            sugestao={chamado.classificacao?.prioridadeSugerida}
-          />
-        </div>
-
-        {chamado.classificacao && sugestao && (
-          <div className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10">
-            <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-400" />
-              <span className="text-sm font-semibold text-brand-700 dark:text-brand-300">
-                {chamado.classificacao.origem === 'IA'
-                  ? 'Gerado por IA'
-                  : chamado.classificacao.origem === 'REGRAS'
-                    ? 'Sugestão por regras'
-                    : 'Sugestão automática'}
-              </span>
-              <PrioridadeBadge
-                prioridade={chamado.classificacao.prioridadeSugerida}
-              />
-              <span className="text-xs text-muted">
-                {chamado.classificacao.pontuacao}/100
-              </span>
-              {typeof chamado.classificacao.confianca === 'number' && (
-                <span className="text-xs text-muted">
-                  confiança {Math.round(chamado.classificacao.confianca * 100)}%
-                </span>
-              )}
-            </div>
-            {sugestao.motivos.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {sugestao.motivos.map((motivo) => (
-                  <li
-                    key={motivo}
-                    className="rounded bg-surface px-2 py-0.5 text-[11px] text-muted ring-1 ring-line"
-                  >
-                    {motivo}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {sugestao.justificativa && (
-              <p className="mt-2 text-xs text-muted">
-                {sugestao.justificativa}
-              </p>
-            )}
-            <p className="mt-2 text-[11px] text-muted">
-              Sugestão do sistema. A prioridade final é definida pelo síndico na
-              aprovação.
-            </p>
-          </div>
-        )}
-
-        {!chamado.classificacao && (
-          <div
-            className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10"
-            aria-live="polite"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <Sparkles className="h-4 w-4 text-brand-600 dark:text-brand-400" />
-              <span className="text-sm font-semibold text-brand-700 dark:text-brand-300">
-                Calculando criticidade…
-              </span>
-              <Loader2 className="h-4 w-4 animate-spin text-brand-600 dark:text-brand-400" />
-            </div>
-            <p className="mt-2 text-xs text-muted">
-              O chamado já foi criado. A sugestão aparece automaticamente em
-              instantes.
-            </p>
-          </div>
-        )}
-
-        <p className="mt-4 whitespace-pre-wrap text-sm text-ink">
-          {chamado.descricao}
-        </p>
-
-        {chamado.foto && (
-          <div className="mt-4">
-            <img
-              src={chamado.foto.startsWith('data:') ? chamado.foto : `data:image/jpeg;base64,${chamado.foto}`}
-              alt="Foto do chamado"
-              className="max-h-72 w-full rounded-lg border border-line object-cover"
-            />
-          </div>
-        )}
-
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-surface-muted p-3 text-sm sm:grid-cols-3">
-          <div>
-            <div className="text-xs text-muted">Categoria</div>
-            <div className="font-medium">{categoriaLabel[chamado.categoria]}</div>
-          </div>
-          <div>
-            <div className="text-xs text-muted">Local</div>
-            <div className="font-medium">
-              {chamado.local.predio}
-              {chamado.local.andar ? ` · ${chamado.local.andar}` : ''}
-              {chamado.local.sala ? ` · ${chamado.local.sala}` : ''}
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-muted">Condômino</div>
-            <div className="font-medium">{nomeUsuario(chamado.criadoPorId)}</div>
-          </div>
-          <div>
-            <div className="text-xs text-muted">Prestador</div>
-            <div className="font-medium">
-              {chamado.prestadorId ? nomeUsuario(chamado.prestadorId) : 'Não atribuído'}
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-muted">Aberto</div>
-            <div className="font-medium">{formatarData(chamado.criadoEm)}</div>
-          </div>
-          <div>
-            <div className="text-xs text-muted">Atualizado</div>
-            <div className="font-medium">{formatarData(chamado.atualizadoEm)}</div>
-          </div>
-        </div>
-
-        {chamado.solucao && (
-          <div className="mt-4 rounded-lg bg-emerald-500 p-3">
-            <h2 className="flex items-center gap-1 text-sm font-bold text-white">
-              <CheckCircle2 className="h-4 w-4" /> Solução aplicada
-            </h2>
-            <p className="mt-1 text-sm text-white">{chamado.solucao.descricao}</p>
-            <p className="mt-2 text-xs font-medium text-white">
-              Materiais: {chamado.solucao.materiais}
-            </p>
-          </div>
-        )}
-
-        {erroAcao && (
-          <div className="mt-4 rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
-            {erroAcao}
-          </div>
-        )}
-
-        {ehGestao(usuario.role) &&
-          chamado.status === 'REVISADO' &&
-          !chamado.prestadorId && (
-            <section className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-4 dark:border-brand-500/30 dark:bg-brand-500/10">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-semibold text-ink-strong">Prestadores interessados</h2>
-                  <p className="text-sm text-muted">
-                    Selecione quem ficará responsável pelo atendimento.
-                  </p>
-                </div>
-                <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300">
-                  {candidaturasQuery.data?.length ?? 0} candidatura(s)
-                </span>
-              </div>
-              {candidaturasQuery.isPending ? (
-                <p className="mt-3 text-sm text-muted">Carregando candidaturas…</p>
-              ) : candidaturasQuery.isError ? (
-                <p className="mt-3 text-sm text-red-600 dark:text-red-400">
-                  {mensagemDeErro(candidaturasQuery.error, 'Não foi possível carregar as candidaturas.')}
-                </p>
-              ) : candidaturasQuery.data?.length ? (
-                <ul className="mt-3 space-y-2">
-                  {candidaturasQuery.data.map((candidatura) => (
-                    <li key={candidatura.prestadorId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
-                      <div>
-                        <div className="font-medium text-ink">
-                          {nomeUsuario(candidatura.prestadorId)}
-                        </div>
-                        <div className="text-xs text-muted">
-                          Candidatou-se em {formatarData(candidatura.criadoEm)}
-                        </div>
-                      </div>
-                      <button
-                        className="btn-primary"
-                        onClick={() => void selecionarCandidato(candidatura.prestadorId)}
-                        disabled={aprovarCandidatura.isPending}
-                      >
-                        <CircleCheck className="h-4 w-4" /> Selecionar prestador
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-sm text-muted">Ainda não há prestadores interessados.</p>
-              )}
-            </section>
-          )}
-
-        {usuario.role === 'PRESTADOR' && chamado.status === 'AGUARDANDO_ACEITE' && (
-          <div className="mt-4 rounded-lg border border-violet-100 bg-violet-50 p-3 text-sm text-violet-900 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
-            O síndico indicou você para este chamado. Aceite ou recuse a indicação.
-          </div>
-        )}
-
-        {chamado.status !== 'CONCLUIDO' && chamado.status !== 'RECUSADO' && chamado.status !== 'RECUSADO_PELO_PRESTADOR' && (
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-            {podeCandidatar && (
-              <button
-                onClick={() => void candidatar()}
-                className="btn-primary"
-                disabled={candidatarChamado.isPending || candidaturasQuery.data?.some((x) => x.prestadorId === usuario.id)}
-              >
-                <Briefcase className="h-4 w-4" />
-                {candidaturasQuery.data?.some((x) => x.prestadorId === usuario.id)
-                  ? 'Candidatura enviada'
-                  : candidatarChamado.isPending
-                    ? 'Enviando candidatura…'
-                    : 'Quero atender este chamado'}
-              </button>
-            )}
-            {podeResponderIndicacao && (
-              <>
-                <button
-                  onClick={() => void responderIndicacao(true)}
-                  className="btn-primary"
-                  disabled={responderAtribuicao.isPending}
-                >
-                  <CircleCheck className="h-4 w-4" /> Aceitar indicação
-                </button>
-                <button
-                  onClick={() => void responderIndicacao(false)}
-                  className="btn bg-red-600 text-white hover:bg-red-700"
-                  disabled={responderAtribuicao.isPending}
-                >
-                  Recusar indicação
-                </button>
-              </>
-            )}
-            {podeAprovar && (
-              <button onClick={abrirAprovacao} className="btn-primary">
-                <Briefcase className="h-4 w-4" /> Aprovar e Liberar Chamado
-              </button>
-            )}
-            {podeRecusar && (
-              <button
-                onClick={() => {
-                  setMotivoRecusa('');
-                  setModalRecusar(true);
-                }}
-                className="btn bg-red-600 text-white hover:bg-red-700"
-              >
-                Recusar chamado
-              </button>
-            )}
-            {podeIniciar && (
-              <>
-                <button
-                  onClick={() => void iniciar()}
-                  className="btn-primary"
-                  disabled={iniciarChamado.isPending || orcamentosPendentes > 0}
-                  title={
-                    orcamentosPendentes > 0
-                      ? podeDecidirOrcamentos
-                        ? 'Aprove ou rejeite os orçamentos pendentes antes de iniciar.'
-                        : 'Aguardando aprovação do síndico.'
-                      : undefined
-                  }
-                >
-                  <Play className="h-4 w-4" />{' '}
-                  {iniciarChamado.isPending ? 'Iniciando…' : 'Iniciar atendimento'}
-                </button>
-                {orcamentos.length === 0 && (
-                  <span className="self-center text-xs text-amber-700 dark:text-amber-300">
-                    Sem orçamento enviado
-                  </span>
-                )}
-              </>
-            )}
-            {podeConcluir && (
-              <button onClick={() => setModalConcluir(true)} className="btn-secondary">
-                <Hammer className="h-4 w-4" /> Concluir chamado
-              </button>
-            )}
-          </div>
-        )}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium tabular-nums text-subtle">#{chamado.id}</span>
+        <h1 className="page-title mr-1">{chamado.titulo}</h1>
+        <StatusBadge status={chamado.status} />
+        <PrioridadeBadge
+          prioridade={chamado.prioridade}
+          sugestao={chamado.classificacao?.prioridadeSugerida}
+        />
       </div>
 
-      {podeGerenciarOrcamentos && (
-        <div className="card">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-semibold text-ink">
-              <Briefcase className="h-4 w-4" /> Orçamentos
-            </h2>
-            {podeEnviarOrcamento && c.status === 'REVISADO' && (
-              <button onClick={abrirNovoOrcamento} className="btn-secondary !px-2 !py-1 text-xs">
-                <Plus className="h-3 w-3" /> Enviar orçamento
-              </button>
+      {/* No celular o painel (etapa e ações) vem antes do conteúdo. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:order-2">
+          <div className="card">
+            <h2 className="card-title mb-3">Andamento</h2>
+            <EtapaFluxo status={chamado.status} />
+
+            {erroAcao && (
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                {erroAcao}
+              </div>
+            )}
+
+            {chamado.status !== 'CONCLUIDO' && chamado.status !== 'RECUSADO' && chamado.status !== 'RECUSADO_PELO_PRESTADOR' && (
+              <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4 empty:hidden">
+                {podeCandidatar && (
+                  <button
+                    onClick={() => void candidatar()}
+                    className="btn-primary"
+                    disabled={candidatarChamado.isPending || candidaturasQuery.data?.some((x) => x.prestadorId === usuario.id)}
+                  >
+                    <BriefcaseIcon className="h-4 w-4" />
+                    {candidaturasQuery.data?.some((x) => x.prestadorId === usuario.id)
+                      ? 'Candidatura enviada'
+                      : candidatarChamado.isPending
+                        ? 'Enviando candidatura…'
+                        : 'Quero atender este chamado'}
+                  </button>
+                )}
+                {podeResponderIndicacao && (
+                  <>
+                    <button
+                      onClick={() => void responderIndicacao(true)}
+                      className="btn-primary"
+                      disabled={responderAtribuicao.isPending}
+                    >
+                      <CheckCircleIcon className="h-4 w-4" /> Aceitar indicação
+                    </button>
+                    <button
+                      onClick={() => void responderIndicacao(false)}
+                      className="btn-danger"
+                      disabled={responderAtribuicao.isPending}
+                    >
+                      Recusar indicação
+                    </button>
+                  </>
+                )}
+                {podeAprovar && (
+                  <button onClick={abrirAprovacao} className="btn-primary">
+                    <BriefcaseIcon className="h-4 w-4" /> Aprovar e Liberar Chamado
+                  </button>
+                )}
+                {podeRecusar && (
+                  <button
+                    onClick={() => {
+                      setMotivoRecusa('');
+                      setModalRecusar(true);
+                    }}
+                    className="btn-danger"
+                  >
+                    Recusar chamado
+                  </button>
+                )}
+                {podeIniciar && (
+                  <>
+                    <button
+                      onClick={() => void iniciar()}
+                      className="btn-primary"
+                      disabled={iniciarChamado.isPending || orcamentosPendentes > 0}
+                      title={
+                        orcamentosPendentes > 0
+                          ? podeDecidirOrcamentos
+                            ? 'Aprove ou rejeite os orçamentos pendentes antes de iniciar.'
+                            : 'Aguardando aprovação do síndico.'
+                          : undefined
+                      }
+                    >
+                      <PlayIcon className="h-4 w-4" />{' '}
+                      {iniciarChamado.isPending ? 'Iniciando…' : 'Iniciar atendimento'}
+                    </button>
+                    {orcamentos.length === 0 && (
+                      <span className="text-center text-xs text-amber-700 dark:text-amber-300">
+                        Sem orçamento enviado
+                      </span>
+                    )}
+                  </>
+                )}
+                {podeConcluir && (
+                  <button onClick={() => setModalConcluir(true)} className="btn-secondary">
+                    <HammerIcon className="h-4 w-4" /> Concluir chamado
+                  </button>
+                )}
+              </div>
             )}
           </div>
-          {podeDecidirOrcamentos && orcamentosPendentes > 0 && (
-            <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-              {orcamentosPendentes} orçamento(s) pendente(s). Aprove ou rejeite antes de iniciar o atendimento.
+
+          <dl className="card space-y-3 text-sm">
+            {[
+              ['Categoria', categoriaLabel[chamado.categoria]],
+              [
+                'Local',
+                [chamado.local.predio, chamado.local.andar, chamado.local.sala]
+                  .filter(Boolean)
+                  .join(' · '),
+              ],
+              ['Condômino', nomeUsuario(chamado.criadoPorId)],
+              [
+                'Prestador',
+                chamado.prestadorId ? nomeUsuario(chamado.prestadorId) : 'Não atribuído',
+              ],
+              ['Aberto', formatarData(chamado.criadoEm)],
+              ['Atualizado', formatarData(chamado.atualizadoEm)],
+            ].map(([rotulo, valor]) => (
+              <div key={rotulo} className="flex justify-between gap-4">
+                <dt className="shrink-0 text-muted">{rotulo}</dt>
+                <dd className="text-right font-medium text-ink-strong">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+
+        <div className="min-w-0 space-y-4">
+          <div className="card">
+            <h2 className="card-title">Descrição</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-ink">
+              {chamado.descricao}
+            </p>
+
+            {chamado.foto && (
+              <div className="mt-4">
+                <img
+                  src={chamado.foto.startsWith('data:') ? chamado.foto : `data:image/jpeg;base64,${chamado.foto}`}
+                  alt="Foto do chamado"
+                  className="max-h-72 w-full rounded-lg border border-line object-cover"
+                />
+              </div>
+            )}
+            {chamado.classificacao && sugestao && (
+              <div className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SparkleIcon className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+                  <span className="text-sm font-semibold text-brand-700 dark:text-brand-300">
+                    {chamado.classificacao.origem === 'IA'
+                      ? 'Gerado por IA'
+                      : chamado.classificacao.origem === 'REGRAS'
+                        ? 'Sugestão por regras'
+                        : 'Sugestão automática'}
+                  </span>
+                  <PrioridadeBadge
+                    prioridade={chamado.classificacao.prioridadeSugerida}
+                  />
+                  <span className="text-xs text-muted">
+                    {chamado.classificacao.pontuacao}/100
+                  </span>
+                  {typeof chamado.classificacao.confianca === 'number' && (
+                    <span className="text-xs text-muted">
+                      confiança {Math.round(chamado.classificacao.confianca * 100)}%
+                    </span>
+                  )}
+                </div>
+                {sugestao.motivos.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {sugestao.motivos.map((motivo) => (
+                      <li
+                        key={motivo}
+                        className="rounded bg-surface px-2 py-0.5 text-[11px] text-muted ring-1 ring-line"
+                      >
+                        {motivo}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {sugestao.justificativa && (
+                  <p className="mt-2 text-xs text-muted">
+                    {sugestao.justificativa}
+                  </p>
+                )}
+                <p className="mt-2 text-[11px] text-muted">
+                  Sugestão do sistema. A prioridade final é definida pelo síndico na
+                  aprovação.
+                </p>
+              </div>
+            )}
+
+            {!chamado.classificacao && (
+              <div
+                className="mt-4 rounded-lg border border-brand-100 bg-brand-50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10"
+                aria-live="polite"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <SparkleIcon className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+                  <span className="text-sm font-semibold text-brand-700 dark:text-brand-300">
+                    Calculando criticidade…
+                  </span>
+                  <CircleNotchIcon className="h-4 w-4 animate-spin text-brand-600 dark:text-brand-400" />
+                </div>
+                <p className="mt-2 text-xs text-muted">
+                  O chamado já foi criado. A sugestão aparece automaticamente em
+                  instantes.
+                </p>
+              </div>
+            )}
+            {chamado.solucao && (
+              <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+                <h2 className="flex items-center gap-1 text-sm font-semibold">
+                  <CheckCircleIcon className="h-4 w-4" /> Solução aplicada
+                </h2>
+                <p className="mt-1 text-sm">{chamado.solucao.descricao}</p>
+                <p className="mt-2 text-xs font-medium">
+                  Materiais: {chamado.solucao.materiais}
+                </p>
+              </div>
+            )}
+            {ehGestao(usuario.role) &&
+              chamado.status === 'REVISADO' &&
+              !chamado.prestadorId && (
+                <section className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-4 dark:border-brand-500/30 dark:bg-brand-500/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-semibold text-ink-strong">Prestadores interessados</h2>
+                      <p className="text-sm text-muted">
+                        Selecione quem ficará responsável pelo atendimento.
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300">
+                      {candidaturasQuery.data?.length ?? 0} candidatura(s)
+                    </span>
+                  </div>
+                  {candidaturasQuery.isPending ? (
+                    <p className="mt-3 text-sm text-muted">Carregando candidaturas…</p>
+                  ) : candidaturasQuery.isError ? (
+                    <p className="mt-3 text-sm text-red-600 dark:text-red-400">
+                      {mensagemDeErro(candidaturasQuery.error, 'Não foi possível carregar as candidaturas.')}
+                    </p>
+                  ) : candidaturasQuery.data?.length ? (
+                    <ul className="mt-3 space-y-2">
+                      {candidaturasQuery.data.map((candidatura) => (
+                        <li key={candidatura.prestadorId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
+                          <div>
+                            <div className="font-medium text-ink">
+                              {nomeUsuario(candidatura.prestadorId)}
+                            </div>
+                            <div className="text-xs text-muted">
+                              Candidatou-se em {formatarData(candidatura.criadoEm)}
+                            </div>
+                          </div>
+                          <button
+                            className="btn-primary"
+                            onClick={() => void selecionarCandidato(candidatura.prestadorId)}
+                            disabled={aprovarCandidatura.isPending}
+                          >
+                            <CheckCircleIcon className="h-4 w-4" /> Selecionar prestador
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-muted">Ainda não há prestadores interessados.</p>
+                  )}
+                </section>
+              )}
+
+            {usuario.role === 'PRESTADOR' && chamado.status === 'AGUARDANDO_ACEITE' && (
+              <div className="mt-4 rounded-lg border border-violet-100 bg-violet-50 p-3 text-sm text-violet-900 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
+                O síndico indicou você para este chamado. Aceite ou recuse a indicação.
+              </div>
+            )}
+          </div>
+
+          {podeGerenciarOrcamentos && (
+            <div className="card">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="card-title flex items-center gap-2">
+                  <BriefcaseIcon className="h-4 w-4" /> Orçamentos
+                </h2>
+                {podeEnviarOrcamento && c.status === 'REVISADO' && (
+                  <button onClick={abrirNovoOrcamento} className="btn-secondary !px-2 !py-1 text-xs">
+                    <PlusIcon className="h-3 w-3" /> Enviar orçamento
+                  </button>
+                )}
+              </div>
+              {podeDecidirOrcamentos && orcamentosPendentes > 0 && (
+                <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                  {orcamentosPendentes} orçamento(s) pendente(s). Aprove ou rejeite antes de iniciar o atendimento.
+                </div>
+              )}
+              {orcamentosQuery.isPending ? (
+                <p className="text-sm text-muted">Carregando orçamentos…</p>
+              ) : orcamentos.length === 0 ? (
+                <p className="text-sm text-muted">Nenhum orçamento enviado.</p>
+              ) : (
+                <div className="space-y-2">
+                  {orcamentos.map((o) => (
+                    <div key={o.id} className="rounded-lg border border-line p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-ink">{o.descricao}</span>
+                            <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusOrcamentoColor[o.status]}`}>
+                              {statusOrcamentoLabel[o.status]}
+                            </span>
+                          </div>
+                          <div className="text-xs text-muted">
+                            {nomeUsuario(o.prestadorId)} · {formatarData(o.criadoEm)}
+                            {o.aprovadoPorId ? ` · Decidido por ${nomeUsuario(o.aprovadoPorId)}` : ''}
+                          </div>
+                        </div>
+                        <div className="font-semibold">{formatarMoeda(o.valorCentavos)}</div>
+                      </div>
+                      {o.motivoRejeicao && (
+                        <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+                          Motivo: {o.motivoRejeicao}
+                        </div>
+                      )}
+                      {podeDecidirOrcamentos && o.status === 'PENDENTE' && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button onClick={() => void aprovarOrcamentoAcao(o.id)} className="btn-primary !px-2 !py-1 text-xs" disabled={aprovarOrcamento.isPending}>
+                            Aprovar
+                          </button>
+                          <button onClick={() => abrirRejeitarOrcamento(o.id)} className="btn-secondary !px-2 !py-1 text-xs">
+                            Rejeitar
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
-          {orcamentosQuery.isPending ? (
-            <p className="text-sm text-muted">Carregando orçamentos…</p>
-          ) : orcamentos.length === 0 ? (
-            <p className="text-sm text-muted">Nenhum orçamento enviado.</p>
-          ) : (
-            <div className="space-y-2">
-              {orcamentos.map((o) => (
-                <div key={o.id} className="rounded-lg border border-line p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-ink">{o.descricao}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusOrcamentoColor[o.status]}`}>
-                          {statusOrcamentoLabel[o.status]}
-                        </span>
+
+          <div className="card">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="card-title flex items-center gap-2">
+                <ReceiptIcon className="h-4 w-4" /> Custos e notas fiscais
+              </h2>
+              {podeGerenciarDespesas && chamado.status === 'EM_ANDAMENTO' && (
+                <button onClick={abrirNovaDespesa} className="btn-secondary !px-2 !py-1 text-xs">
+                  <PlusIcon className="h-3 w-3" /> Adicionar despesa
+                </button>
+              )}
+            </div>
+            <div className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+              <div className="rounded-lg bg-surface-muted p-2">
+                <div className="text-xs text-muted">Total</div>
+                <div className="font-semibold">{formatarMoeda(resumo.totalCentavos)}</div>
+              </div>
+              <div className="rounded-lg bg-emerald-50 p-2 dark:bg-emerald-500/10">
+                <div className="text-xs text-muted">Aprovado</div>
+                <div className="font-semibold text-emerald-700 dark:text-emerald-300">{formatarMoeda(resumo.aprovadoCentavos)}</div>
+              </div>
+              <div className="rounded-lg bg-amber-50 p-2 dark:bg-amber-500/10">
+                <div className="text-xs text-muted">Pendente</div>
+                <div className="font-semibold text-amber-700 dark:text-amber-300">{formatarMoeda(resumo.pendenteCentavos)}</div>
+              </div>
+              <div className="rounded-lg bg-red-50 p-2 dark:bg-red-500/10">
+                <div className="text-xs text-muted">Rejeitado</div>
+                <div className="font-semibold text-red-700 dark:text-red-300">{formatarMoeda(resumo.rejeitadoCentavos)}</div>
+              </div>
+            </div>
+            {usuario.role === 'CONDOMINO' ? (
+              <p className="text-xs text-muted">Apenas o total aprovado é exibido.</p>
+            ) : despesas.length === 0 ? (
+              <p className="text-sm text-muted">Nenhuma despesa lançada.</p>
+            ) : (
+              <div className="space-y-2">
+                {despesas.map((d) => (
+                  <div key={d.id} className="rounded-lg border border-line p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-ink">{d.descricao}</span>
+                          <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusDespesaColor[d.status]}`}>
+                            {statusDespesaLabel[d.status]}
+                          </span>
+                        </div>
+                        <div className="text-xs text-muted">
+                          {categoriaDespesaLabel[d.categoria]}
+                          {d.fornecedor ? ` · ${d.fornecedor}` : ''}
+                          {d.numeroNota ? ` · NF ${d.numeroNota}` : ''}
+                        </div>
                       </div>
-                      <div className="text-xs text-muted">
-                        {nomeUsuario(o.prestadorId)} · {formatarData(o.criadoEm)}
-                        {o.aprovadoPorId ? ` · Decidido por ${nomeUsuario(o.aprovadoPorId)}` : ''}
+                      <div className="text-right">
+                        <div className="font-semibold">{formatarMoeda(d.valorCentavos)}</div>
+                        <div className="text-xs text-muted">{d.anexos.length} anexo(s)</div>
                       </div>
                     </div>
-                    <div className="font-semibold">{formatarMoeda(o.valorCentavos)}</div>
-                  </div>
-                  {o.motivoRejeicao && (
-                    <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
-                      Motivo: {o.motivoRejeicao}
-                    </div>
-                  )}
-                  {podeDecidirOrcamentos && o.status === 'PENDENTE' && (
+                    {d.motivoRejeicao && (
+                      <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+                        Motivo: {d.motivoRejeicao}
+                      </div>
+                    )}
+                    {d.anexos.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {d.anexos.map((a) => (
+                          <div key={a.id} className="flex flex-wrap items-center gap-2 rounded bg-surface-muted px-2 py-1 text-xs text-muted">
+                            <FileTextIcon className="h-3 w-3 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate">
+                              {a.tipoDocumentoFiscal ? tipoDocumentoFiscalLabel[a.tipoDocumentoFiscal as keyof typeof tipoDocumentoFiscalLabel] : tipoAnexoLabel[a.tipo]} · {a.nomeArquivo}
+                            </span>
+                            {a.valorTotalCentavos != null && (
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  a.valorTotalCentavos === d.valorCentavos
+                                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
+                                    : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
+                                }`}
+                              >
+                                OCR {formatarMoeda(a.valorTotalCentavos)}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void abrirAnexo(c.id, d.id, a.id)}
+                              className="font-medium text-brand-700 hover:underline"
+                            >
+                              Visualizar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void baixarAnexo(c.id, d.id, a.id)}
+                              className="font-medium text-brand-700 hover:underline"
+                            >
+                              Baixar
+                            </button>
+                            {podeGerenciarDespesas && d.status === 'PENDENTE' && (
+                              <button
+                                type="button"
+                                onClick={() => abrirCorrigirOcr(d.id, a, d.valorCentavos)}
+                                className="font-medium text-brand-700 hover:underline"
+                              >
+                                Corrigir valor
+                              </button>
+                            )}
+                            {podeGerenciarDespesas && ['image/jpeg', 'image/jpg', 'image/png'].includes(a.mimeType) && (
+                              <AnaliseOcrAnexo chamadoId={c.id} despesaId={d.id} anexoId={a.id} />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button onClick={() => void aprovarOrcamentoAcao(o.id)} className="btn-primary !px-2 !py-1 text-xs" disabled={aprovarOrcamento.isPending}>
-                        Aprovar
-                      </button>
-                      <button onClick={() => abrirRejeitarOrcamento(o.id)} className="btn-secondary !px-2 !py-1 text-xs">
-                        Rejeitar
-                      </button>
+                      {podeAprovarDespesas && d.status === 'PENDENTE' && (
+                        <>
+                          <button onClick={() => void aprovarDespesaAcao(d.id)} className="btn-primary !px-2 !py-1 text-xs" disabled={aprovarDespesa.isPending}>
+                            Aprovar
+                          </button>
+                          <button onClick={() => abrirRejeitar(d.id)} className="btn-secondary !px-2 !py-1 text-xs">
+                            Rejeitar
+                          </button>
+                        </>
+                      )}
+                      {podeGerenciarDespesas && d.status === 'PENDENTE' && (
+                        <button onClick={() => void removerDespesaAcao(d.id)} className="btn-secondary !px-2 !py-1 text-xs text-red-600 dark:text-red-400" disabled={removerDespesa.isPending}>
+                          <TrashIcon className="h-3 w-3" /> Remover
+                        </button>
+                      )}
                     </div>
-                  )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card">
+            <h2 className="card-title mb-3">Histórico</h2>
+            <div className="space-y-3">
+              {chamado.historico.map((h) => (
+                <div key={h.id} className="flex items-start gap-3">
+                  <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
+                  <div className="text-sm">
+                    <span className="font-medium text-ink">
+                      {nomeUsuario(h.usuarioId)}
+                    </span>
+                    <span className="text-muted">
+                      {h.de
+                        ? ` alterou de ${statusLabel[h.de]} para ${statusLabel[h.para]}`
+                        : ' abriu o chamado'}
+                    </span>
+                    {h.observacao && (
+                      <div className="mt-0.5 text-xs italic text-muted">
+                        {h.observacao}
+                      </div>
+                    )}
+                    <div className="text-xs text-muted">
+                      {formatarData(h.dataHora)}
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
-          )}
-        </div>
-      )}
-
-      <div className="card">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-semibold text-ink">
-            <Receipt className="h-4 w-4" /> Custos e notas fiscais
-          </h2>
-          {podeGerenciarDespesas && chamado.status === 'EM_ANDAMENTO' && (
-            <button onClick={abrirNovaDespesa} className="btn-secondary !px-2 !py-1 text-xs">
-              <Plus className="h-3 w-3" /> Adicionar despesa
-            </button>
-          )}
-        </div>
-        <div className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-          <div className="rounded-lg bg-surface-muted p-2">
-            <div className="text-xs text-muted">Total</div>
-            <div className="font-semibold">{formatarMoeda(resumo.totalCentavos)}</div>
           </div>
-          <div className="rounded-lg bg-emerald-50 p-2 dark:bg-emerald-500/10">
-            <div className="text-xs text-muted">Aprovado</div>
-            <div className="font-semibold text-emerald-700 dark:text-emerald-300">{formatarMoeda(resumo.aprovadoCentavos)}</div>
-          </div>
-          <div className="rounded-lg bg-amber-50 p-2 dark:bg-amber-500/10">
-            <div className="text-xs text-muted">Pendente</div>
-            <div className="font-semibold text-amber-700 dark:text-amber-300">{formatarMoeda(resumo.pendenteCentavos)}</div>
-          </div>
-          <div className="rounded-lg bg-red-50 p-2 dark:bg-red-500/10">
-            <div className="text-xs text-muted">Rejeitado</div>
-            <div className="font-semibold text-red-700 dark:text-red-300">{formatarMoeda(resumo.rejeitadoCentavos)}</div>
-          </div>
-        </div>
-        {usuario.role === 'CONDOMINO' ? (
-          <p className="text-xs text-muted">Apenas o total aprovado é exibido.</p>
-        ) : despesas.length === 0 ? (
-          <p className="text-sm text-muted">Nenhuma despesa lançada.</p>
-        ) : (
-          <div className="space-y-2">
-            {despesas.map((d) => (
-              <div key={d.id} className="rounded-lg border border-line p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-ink">{d.descricao}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusDespesaColor[d.status]}`}>
-                        {statusDespesaLabel[d.status]}
-                      </span>
-                    </div>
-                    <div className="text-xs text-muted">
-                      {categoriaDespesaLabel[d.categoria]}
-                      {d.fornecedor ? ` · ${d.fornecedor}` : ''}
-                      {d.numeroNota ? ` · NF ${d.numeroNota}` : ''}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-semibold">{formatarMoeda(d.valorCentavos)}</div>
-                    <div className="text-xs text-muted">{d.anexos.length} anexo(s)</div>
-                  </div>
-                </div>
-                {d.motivoRejeicao && (
-                  <div className="mt-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
-                    Motivo: {d.motivoRejeicao}
-                  </div>
-                )}
-                {d.anexos.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {d.anexos.map((a) => (
-                      <div key={a.id} className="flex flex-wrap items-center gap-2 rounded bg-surface-muted px-2 py-1 text-xs text-muted">
-                        <FileText className="h-3 w-3 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">
-                          {a.tipoDocumentoFiscal ? tipoDocumentoFiscalLabel[a.tipoDocumentoFiscal as keyof typeof tipoDocumentoFiscalLabel] : tipoAnexoLabel[a.tipo]} · {a.nomeArquivo}
-                        </span>
-                        {a.valorTotalCentavos != null && (
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                              a.valorTotalCentavos === d.valorCentavos
-                                ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
-                                : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
-                            }`}
-                          >
-                            OCR {formatarMoeda(a.valorTotalCentavos)}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void abrirAnexo(c.id, d.id, a.id)}
-                          className="font-medium text-brand-700 hover:underline"
-                        >
-                          Visualizar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void baixarAnexo(c.id, d.id, a.id)}
-                          className="font-medium text-brand-700 hover:underline"
-                        >
-                          Baixar
-                        </button>
-                        {podeGerenciarDespesas && d.status === 'PENDENTE' && (
-                          <button
-                            type="button"
-                            onClick={() => abrirCorrigirOcr(d.id, a, d.valorCentavos)}
-                            className="font-medium text-brand-700 hover:underline"
-                          >
-                            Corrigir valor
-                          </button>
-                        )}
-                        {podeGerenciarDespesas && ['image/jpeg', 'image/jpg', 'image/png'].includes(a.mimeType) && (
-                          <AnaliseOcrAnexo chamadoId={c.id} despesaId={d.id} anexoId={a.id} />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {podeAprovarDespesas && d.status === 'PENDENTE' && (
-                    <>
-                      <button onClick={() => void aprovarDespesaAcao(d.id)} className="btn-primary !px-2 !py-1 text-xs" disabled={aprovarDespesa.isPending}>
-                        Aprovar
-                      </button>
-                      <button onClick={() => abrirRejeitar(d.id)} className="btn-secondary !px-2 !py-1 text-xs">
-                        Rejeitar
-                      </button>
-                    </>
-                  )}
-                  {podeGerenciarDespesas && d.status === 'PENDENTE' && (
-                    <button onClick={() => void removerDespesaAcao(d.id)} className="btn-secondary !px-2 !py-1 text-xs text-red-600 dark:text-red-400" disabled={removerDespesa.isPending}>
-                      <Trash2 className="h-3 w-3" /> Remover
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="card">
-        <h2 className="mb-3 font-semibold text-ink">Histórico</h2>
-        <div className="space-y-3">
-          {chamado.historico.map((h) => (
-            <div key={h.id} className="flex items-start gap-3">
-              <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
-              <div className="text-sm">
-                <span className="font-medium text-ink">
-                  {nomeUsuario(h.usuarioId)}
-                </span>
-                <span className="text-muted">
-                  {h.de
-                    ? ` alterou de ${statusLabel[h.de]} para ${statusLabel[h.para]}`
-                    : ' abriu o chamado'}
-                </span>
-                {h.observacao && (
-                  <div className="mt-0.5 text-xs italic text-muted">
-                    {h.observacao}
-                  </div>
-                )}
-                <div className="text-xs text-muted">
-                  {formatarData(h.dataHora)}
-                </div>
-              </div>
-            </div>
-          ))}
         </div>
       </div>
 
