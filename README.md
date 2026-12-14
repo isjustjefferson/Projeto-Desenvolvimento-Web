@@ -28,14 +28,14 @@ O frontend apresenta os dois caminhos de atribuição: o prestador pode se candi
 | :--- | :--- |
 | **Condômino** | Entra no condomínio por código de convite, abre chamados e acompanha apenas os próprios. |
 | **Prestador de Serviços** | Solicita entrada em um condomínio, consulta chamados abertos da sua especialidade, pode se candidatar e vê os chamados atribuídos a ele; inicia, lança despesas e conclui. Pode ser profissional autônomo (CPF) ou empresa (CNPJ). |
-| **Síndico** | Gestor do condomínio. Faz a triagem, escolhe prestadores interessados, responde a indicações, aprova ou rejeita despesas, abre chamados, acessa os relatórios, aprova solicitações de entrada e gera tokens de redefinição de senha. |
-| **Administrador** | Cria condomínios, compartilha o código de convite e define ou troca o gestor de cada condomínio. Também usa a área técnica de cadastros. |
+| **Síndico** | Gestor do condomínio. Faz a triagem, escolhe prestadores interessados, responde a indicações, aprova ou rejeita despesas, abre chamados, acessa os relatórios, vê o código de convite do condomínio, aprova solicitações de entrada, cadastra condôminos e prestadores e gera tokens de redefinição de senha. |
+| **Administrador** | Cria condomínios, compartilha o código de convite e define ou troca o gestor de cada condomínio. Também usa a área técnica de cadastros: cria usuários de qualquer perfil, altera cargos e edita o detalhe de condôminos e prestadores. |
 
 Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 
 ### Entrada em condomínio e recuperação de senha
 
-- **Multi-condomínio:** o cadastro cria a conta sem vínculo. O condômino usa o **código de convite** do condomínio; o prestador escolhe o condomínio em uma lista pública e envia uma solicitação. O síndico aprova e define a função (`CONDOMINO` ou `PRESTADOR`). Cada usuário pertence a **um condomínio** (o administrador não tem vínculo).
+- **Multi-condomínio:** o cadastro cria a conta sem vínculo. O condômino usa o **código de convite** do condomínio; o prestador escolhe o condomínio em uma lista pública e envia uma solicitação. A entrada só pode ser pedida com o cargo que a conta já tem, e o síndico apenas aprova ou recusa. Contas criadas pelo cadastro público começam como condômino; para entrar como prestador, o administrador altera o cargo antes. Cada usuário pertence a **um condomínio** (o administrador não tem vínculo).
 - **Gestor:** o administrador define o síndico de cada condomínio. Só pode haver um gestor ativo por condomínio.
 - **Senha:** o síndico ou o administrador gera um token de redefinição para o usuário. O usuário informa o token e a nova senha em “Esqueci a senha”. O envio automático por e-mail segue indisponível.
 
@@ -50,13 +50,13 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 - Login, cadastro e gestão da própria conta (dados, foto, exclusão). A recuperação de senha usa um token gerado pelo síndico ou administrador; o envio automático por e-mail continua indisponível.
 - **Entrada em condomínio:** condômino por código de convite e prestador por solicitação; a tela mostra o status pendente/recusado e um aviso para usuários sem vínculo.
 - **Gestão de condomínios (administrador):** cadastro, código de convite e definição/troca do gestor.
-- **Solicitações de entrada (síndico):** aprovação com atribuição de função/especialidade/setor, recusa e geração de token de redefinição de senha.
+- **Solicitações de entrada (síndico):** código de convite do condomínio com botão de copiar, aprovação (com especialidade ou setor) ou recusa e geração de token de redefinição de senha.
 - **Dashboard** com indicadores (abertos, concluídos, aguardando triagem, críticos pendentes), distribuição por status, prioridade e categoria, e a **fila de triagem do síndico** listando os chamados aguardando aprovação.
 - **Lista de chamados** com busca e filtros (status, prioridade, categoria e condômino), filtros compartilháveis pela URL, **alternância entre cards e lista compacta** e **paginação**. Prestadores têm abas para chamados disponíveis e atribuídos, com recorte por especialidade.
 - Abertura de chamado com foto; detalhe do chamado com triagem, atendimento, conclusão, histórico e despesas (lançamento, anexos, aprovação e rejeição).
 - Interface preparada para candidatura do prestador, seleção de candidatos pelo síndico e aceite ou recusa de indicações diretas. As rotas e os status intermediários ainda dependem do backend e do banco.
 - **Relatório de despesas** para o síndico.
-- Gestão técnica de usuários para o administrador; as ações de promoção de usuários aparecem somente para o síndico.
+- **Usuários:** o administrador cadastra qualquer perfil, altera cargos e edita o detalhe de condôminos e prestadores. O síndico cadastra condôminos e prestadores, já vinculados ao próprio condomínio. Quem vira prestador começa com o detalhe “Manutenção”.
 - Controle de acesso por perfil nas rotas e na interface; validação das respostas da API com Zod.
 - Componente de campo monetário com máscara de R$ (`CampoMoeda`).
 
@@ -314,13 +314,15 @@ Em produção, configure `NODE_ENV=production` no backend e sirva o frontend e o
 | POST | `/auth/forgot-password`, `/auth/reset-password` | Envio automático indisponível até configurar um canal seguro |
 | GET, PATCH, DELETE | `/me` | Autenticado |
 | GET | `/usuarios/resumo` | Autenticado |
-| GET, POST, PATCH, DELETE | `/usuarios`, `/usuarios/:id/role`, `/usuarios/:id` | Administrador |
+| GET, POST | `/usuarios` | Síndico (só o próprio condomínio; cria condômino ou prestador), Administrador |
+| PATCH, DELETE | `/usuarios/:id/role`, `/usuarios/:id/detalhe`, `/usuarios/:id` | Administrador |
 | POST | `/usuarios/:id/token-reset` | Síndico, Administrador |
 | GET | `/condominios/publicos` | Público |
+| GET | `/condominios/meu` | Síndico |
 | GET, POST | `/condominios` | Administrador |
 | PATCH | `/condominios/:id/gestor` | Administrador |
 | GET | `/solicitacoes/minha`, `/solicitacoes/pendentes` | Autenticado / Síndico |
-| POST | `/solicitacoes/entrar` | Autenticado sem vínculo |
+| POST | `/solicitacoes/entrar` | Autenticado sem vínculo, somente com o próprio cargo |
 | POST | `/solicitacoes/:id/aprovar`, `/solicitacoes/:id/recusar` | Síndico |
 | GET | `/chamados`, `/chamados/:id` | Autenticado (recorte por perfil) |
 | POST | `/chamados` | Condômino, Síndico, Administrador |
