@@ -28,9 +28,9 @@ export const statusDespesaLabel: Record<StatusDespesa, string> = {
 };
 
 export const statusDespesaColor: Record<StatusDespesa, string> = {
-  PENDENTE: 'bg-amber-500 text-white',
-  APROVADA: 'bg-emerald-500 text-white',
-  REJEITADA: 'bg-red-500 text-white',
+  PENDENTE: 'ring-1 ring-inset bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/25',
+  APROVADA: 'ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/25',
+  REJEITADA: 'ring-1 ring-inset bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/25',
 };
 
 export const statusOrcamentoLabel: Record<StatusOrcamento, string> = {
@@ -40,9 +40,9 @@ export const statusOrcamentoLabel: Record<StatusOrcamento, string> = {
 };
 
 export const statusOrcamentoColor: Record<StatusOrcamento, string> = {
-  PENDENTE: 'bg-amber-500 text-white',
-  APROVADO: 'bg-emerald-500 text-white',
-  REJEITADO: 'bg-red-500 text-white',
+  PENDENTE: 'ring-1 ring-inset bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/25',
+  APROVADO: 'ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/25',
+  REJEITADO: 'ring-1 ring-inset bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/25',
 };
 
 export const categoriaDespesaLabel: Record<CategoriaDespesa, string> = {
@@ -86,13 +86,13 @@ export const tipoDocumentoFiscalLabel: Record<
 };
 
 export const statusColor: Record<Status, string> = {
-  AGUARDANDO_APROVACAO: 'bg-amber-500 text-white',
-  REVISADO: 'bg-blue-500 text-white',
-  AGUARDANDO_ACEITE: 'bg-violet-500 text-white',
-  RECUSADO_PELO_PRESTADOR: 'bg-orange-500 text-white',
-  EM_ANDAMENTO: 'bg-indigo-500 text-white',
-  CONCLUIDO: 'bg-emerald-500 text-white',
-  RECUSADO: 'bg-red-500 text-white',
+  AGUARDANDO_APROVACAO: 'ring-1 ring-inset bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/25',
+  REVISADO: 'ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/25',
+  AGUARDANDO_ACEITE: 'ring-1 ring-inset bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/25',
+  RECUSADO_PELO_PRESTADOR: 'ring-1 ring-inset bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/25',
+  EM_ANDAMENTO: 'ring-1 ring-inset bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/25',
+  CONCLUIDO: 'ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/25',
+  RECUSADO: 'ring-1 ring-inset bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/25',
 };
 
 export const prioridadeLabel: Record<Prioridade, string> = {
@@ -103,10 +103,10 @@ export const prioridadeLabel: Record<Prioridade, string> = {
 };
 
 export const prioridadeColor: Record<Prioridade, string> = {
-  BAIXA: 'bg-emerald-500 text-white',
-  MEDIA: 'bg-yellow-500 text-yellow-950',
-  ALTA: 'bg-orange-500 text-white',
-  CRITICA: 'bg-red-500 text-white',
+  BAIXA: 'ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/25',
+  MEDIA: 'ring-1 ring-inset bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/25',
+  ALTA: 'ring-1 ring-inset bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/25',
+  CRITICA: 'ring-1 ring-inset bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/25',
 };
 
 export const roleLabel: Record<Role, string> = {
@@ -117,10 +117,10 @@ export const roleLabel: Record<Role, string> = {
 };
 
 export const roleColor: Record<Role, string> = {
-  CONDOMINO: 'bg-gray-500 text-white',
-  PRESTADOR: 'bg-blue-500 text-white',
-  SINDICO: 'bg-amber-500 text-white',
-  ADMINISTRADOR: 'bg-purple-500 text-white',
+  CONDOMINO: 'ring-1 ring-inset bg-surface-muted text-muted ring-line',
+  PRESTADOR: 'ring-1 ring-inset bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/25',
+  SINDICO: 'ring-1 ring-inset bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/25',
+  ADMINISTRADOR: 'ring-1 ring-inset bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/25',
 };
 
 export const categoriaLabel: Record<Categoria, string> = {
@@ -290,6 +290,53 @@ export function dataLocalIso(data: Date = new Date()): string {
   const mes = String(data.getMonth() + 1).padStart(2, '0');
   const dia = String(data.getDate()).padStart(2, '0');
   return `${data.getFullYear()}-${mes}-${dia}`;
+}
+
+export interface SugestaoClassificacao {
+  motivos: string[];
+  justificativa?: string | null;
+}
+
+export interface SugestaoVisivel {
+  motivos: string[];
+  justificativa?: string;
+}
+
+const LIMITE_MOTIVO_CHIP = 80;
+
+function chaveTexto(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function prepararSugestaoClassificacao({
+  motivos,
+  justificativa,
+}: SugestaoClassificacao): SugestaoVisivel {
+  const justificativaLimpa = justificativa?.trim() || undefined;
+  const chaveJustificativa = justificativaLimpa
+    ? chaveTexto(justificativaLimpa)
+    : '';
+  const vistos = new Set<string>();
+
+  return {
+    motivos: motivos
+      .map((motivo) => motivo.trim())
+      .filter((motivo) => {
+        if (!motivo) return false;
+        const chave = chaveTexto(motivo);
+        if (!chave || vistos.has(chave)) return false;
+        vistos.add(chave);
+        if (!chaveJustificativa) return true;
+        if (chave === chaveJustificativa) return false;
+        return motivo.length < LIMITE_MOTIVO_CHIP;
+      }),
+    justificativa: justificativaLimpa,
+  };
 }
 
 export interface Pagina<T> {

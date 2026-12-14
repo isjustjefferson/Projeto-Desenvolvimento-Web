@@ -1,4 +1,5 @@
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, type Relation } from 'typeorm';
+import { CondominioEntity } from './condominio.entity.js';
 import { LocalEntity } from './local.entity.js';
 import { UsuarioEntity } from './usuario.entity.js';
 import type { HistoricoEntity } from './historico.entity.js';
@@ -17,8 +18,8 @@ export class ChamadoEntity {
   @Column({ type: 'enum', enum: ['ELETRICA', 'HIDRAULICA', 'CLIMATIZACAO', 'MOBILIARIO', 'ESTRUTURAL', 'OUTROS'], name: 'categoria', nullable: false })
   categoria!: 'ELETRICA' | 'HIDRAULICA' | 'CLIMATIZACAO' | 'MOBILIARIO' | 'ESTRUTURAL' | 'OUTROS';
 
-  @Column({ type: 'enum', enum: ['AGUARDANDO_APROVACAO', 'REVISADO', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'], name: 'status', nullable: false, default: 'AGUARDANDO_APROVACAO' })
-  status!: 'AGUARDANDO_APROVACAO' | 'REVISADO' | 'EM_ANDAMENTO' | 'CONCLUIDO' | 'RECUSADO';
+  @Column({ type: 'enum', enum: ['AGUARDANDO_APROVACAO', 'REVISADO', 'AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR', 'EM_ANDAMENTO', 'CONCLUIDO', 'RECUSADO'], name: 'status', nullable: false, default: 'AGUARDANDO_APROVACAO' })
+  status!: 'AGUARDANDO_APROVACAO' | 'REVISADO' | 'AGUARDANDO_ACEITE' | 'RECUSADO_PELO_PRESTADOR' | 'EM_ANDAMENTO' | 'CONCLUIDO' | 'RECUSADO';
 
   @Column({ type: 'enum', enum: ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'], name: 'prioridade', nullable: true })
   prioridade!: 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA' | null;
@@ -29,6 +30,13 @@ export class ChamadoEntity {
   @ManyToOne(() => LocalEntity)
   @JoinColumn({ name: 'local_id' })
   local!: LocalEntity;
+
+  @Column({ type: 'integer', name: 'condominio_id', nullable: false })
+  condominioId!: number;
+
+  @ManyToOne(() => CondominioEntity)
+  @JoinColumn({ name: 'condominio_id' })
+  condominio!: CondominioEntity;
 
   @Column({ type: 'integer', name: 'criado_por_id', nullable: false })
   criadoPorId!: number;

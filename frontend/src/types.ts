@@ -19,6 +19,10 @@ import type {
   orcamentoSchema,
   paginacaoSchema,
   resumoChamadosSchema,
+  condominioSchema,
+  condominioPublicoSchema,
+  solicitacaoEntradaSchema,
+  solicitacaoStatusSchema,
 } from './api/schemas';
 
 // Os tipos de payload vêm dos schemas Zod (fonte única da verdade e validação
@@ -62,6 +66,14 @@ export type Paginacao = z.infer<typeof paginacaoSchema>;
 
 export type ResumoChamados = z.infer<typeof resumoChamadosSchema>;
 
+export type StatusSolicitacao = z.infer<typeof solicitacaoStatusSchema>;
+
+export type Condominio = z.infer<typeof condominioSchema>;
+
+export type CondominioPublico = z.infer<typeof condominioPublicoSchema>;
+
+export type SolicitacaoEntrada = z.infer<typeof solicitacaoEntradaSchema>;
+
 export interface PaginaChamados {
   chamados: Chamado[];
   paginacao: Paginacao;
@@ -72,6 +84,7 @@ export interface AuthState {
   carregando: boolean;
   login: (email: string, senha: string) => Promise<AuthResult>;
   registrar: (dados: NovoCadastro) => Promise<AuthResult>;
+  recarregar: () => Promise<void>;
   atualizarConta: (dados: { nome?: string; foto?: string }) => Promise<AuthResult>;
   excluirConta: () => Promise<AuthResult>;
   sair: () => Promise<AuthResult>;
@@ -80,7 +93,7 @@ export interface AuthState {
 export interface NovoCadastro {
   nome: string;
   email: string;
-  unidade: string;
+  unidade?: string;
   senha: string;
 }
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Prioridade, Status } from '../types';
 import {
   prioridadeColor,
@@ -6,14 +7,20 @@ import {
   statusLabel,
 } from '../helpers';
 
-export function StatusBadge({ status }: { status: Status }) {
+// Selo suave com ponto colorido; a cor vem de quem chama (ver helpers.ts).
+export function Selo({ cor, children }: { cor: string; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusColor[status]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ${cor}`}
     >
-      {statusLabel[status]}
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+      {children}
     </span>
   );
+}
+
+export function StatusBadge({ status }: { status: Status }) {
+  return <Selo cor={statusColor[status]}>{statusLabel[status]}</Selo>;
 }
 
 export function PrioridadeBadge({
@@ -26,18 +33,10 @@ export function PrioridadeBadge({
   const exibir = prioridade ?? sugestao;
   if (!exibir) {
     return (
-      <span className="inline-flex items-center rounded-full bg-gray-500 px-2.5 py-0.5 text-xs font-semibold text-white">
+      <Selo cor="ring-1 ring-inset bg-surface-muted text-muted ring-line">
         Sem prioridade
-      </span>
+      </Selo>
     );
   }
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${prioridadeColor[exibir]} ${
-        !prioridade && sugestao ? 'opacity-90' : ''
-      }`}
-    >
-      {prioridadeLabel[exibir]}
-    </span>
-  );
+  return <Selo cor={prioridadeColor[exibir]}>{prioridadeLabel[exibir]}</Selo>;
 }

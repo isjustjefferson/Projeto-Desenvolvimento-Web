@@ -50,4 +50,16 @@ BEGIN
             ADD CONSTRAINT tokens_reset_usuario_fk
                 FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE;
     END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chamado_candidaturas_chamado_fk') THEN
+        ALTER TABLE chamado_candidaturas
+            ADD CONSTRAINT chamado_candidaturas_chamado_fk
+                FOREIGN KEY (chamado_id) REFERENCES chamados (id) ON DELETE CASCADE;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chamado_candidaturas_prestador_fk') THEN
+        ALTER TABLE chamado_candidaturas
+            ADD CONSTRAINT chamado_candidaturas_prestador_fk
+                FOREIGN KEY (prestador_id) REFERENCES usuarios (id) ON DELETE RESTRICT;
+    END IF;
 END $$;

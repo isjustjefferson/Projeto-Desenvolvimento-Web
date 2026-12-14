@@ -22,7 +22,7 @@ export function ConfirmDialog({
 
   return (
     <Modal open={open} onClose={aoCancelar} title={titulo}>
-      <p className="text-sm text-gray-600">{mensagem}</p>
+      <p className="text-sm text-ink">{mensagem}</p>
       <div className="mt-5 flex justify-end gap-2">
         <button
           onClick={aoCancelar}

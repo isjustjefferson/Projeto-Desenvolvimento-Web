@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ConflictException, HttpException, HttpStatus, Inject, Injectable,
+  BadRequestException, ConflictException, HttpException, HttpStatus, Inject, Injectable, Logger,
   NotFoundException, ServiceUnavailableException, UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -62,6 +62,8 @@ export interface TrabalhoOcr {
 
 @Injectable()
 export class OcrTrabalhosService {
+  private readonly logger = new Logger(OcrTrabalhosService.name);
+
   constructor(
     @Inject('DATA_SOURCE') private readonly db: DataSource,
     private readonly chamados: ChamadosService,
@@ -73,13 +75,15 @@ export class OcrTrabalhosService {
     if (!tiposImagemOcr.includes(anexo.mimeType)) {
       throw new BadRequestException('O OCR do computador aceita imagens JPEG e PNG.');
     }
-    await this.db.query(
-      `INSERT INTO trabalhos_ocr (anexo_id) VALUES ($1)
+    const [enfileirado] = await this.db.query<{ id: number }[]>(
+      `WITH enfileirado AS (INSERT INTO trabalhos_ocr (anexo_id) VALUES ($1)
        ON CONFLICT (anexo_id) DO UPDATE SET estado = 'PENDENTE', tentativas = 0,
          reserva = NULL, reserva_ate = NULL, resultado = NULL, atualizado_em = now()
-       WHERE trabalhos_ocr.estado = 'FALHOU'`,
+       WHERE trabalhos_ocr.estado = 'FALHOU' RETURNING id)
+       SELECT id FROM enfileirado`,
       [anexoId],
     );
+    if (enfileirado) this.logger.log({ evento: 'ocr_enfileirado', trabalhoId: enfileirado.id });
     return this.consultar(chamadoId, despesaId, anexoId, usuario);
   }
 
@@ -102,7 +106,7 @@ export class OcrTrabalhosService {
     await this.chamados.validarLancamentoDespesa(chamadoId, usuario);
     const { imagem, mime } = decodificarImagem(mimeType, conteudo);
     const hash = createHash('sha256').update(imagem).digest('hex');
-    return this.db.transaction(async (conexao) => {
+    const { resposta, enfileirado } = await this.db.transaction(async (conexao) => {
       // Serializa os pedidos do mesmo usuário para aplicar a cota sem corridas.
       await conexao.query('SELECT pg_advisory_xact_lock($1, $2)', [namespaceRascunhos, usuario.id]);
       await this.limparExpirados(conexao);
@@ -115,7 +119,7 @@ export class OcrTrabalhosService {
       );
       if (existente && (existente.estado !== 'FALHOU' || existente.tentativas >= tentativasMaximas)) {
         const { id, estado, resultado } = existente;
-        return { habilitado: true, trabalho: { id, estado, resultado } };
+        return { resposta: { habilitado: true, trabalho: { id, estado, resultado } }, enfileirado: false };
       }
       const [{ ativos }] = await conexao.query<{ ativos: number }[]>(
         `SELECT count(*)::integer AS ativos FROM trabalhos_ocr
@@ -143,8 +147,10 @@ export class OcrTrabalhosService {
            RETURNING id, estado, resultado`,
           [chamadoId, usuario.id, hash, mime, imagem],
         );
-      return { habilitado: true, trabalho };
+      return { resposta: { habilitado: true, trabalho }, enfileirado: true };
     });
+    if (enfileirado) this.logger.log({ evento: 'ocr_enfileirado', trabalhoId: resposta.trabalho.id });
+    return resposta;
   }
 
   async consultarRascunho(chamadoId: number, trabalhoId: number, usuario: UsuarioInterno) {
@@ -166,14 +172,18 @@ export class OcrTrabalhosService {
   async reservar(token: string | undefined) {
     this.autenticarWorker(token);
     await this.limparExpirados(this.db);
-    await this.db.query(
-      `UPDATE trabalhos_ocr
+    const esgotados = await this.db.query<{ id: number }[]>(
+      `WITH esgotados AS (UPDATE trabalhos_ocr
           SET estado = 'FALHOU', reserva = NULL, reserva_ate = NULL, rascunho_imagem = NULL, atualizado_em = now()
-        WHERE estado = 'PROCESSANDO' AND reserva_ate <= now() AND tentativas >= $1`,
+        WHERE estado = 'PROCESSANDO' AND reserva_ate <= now() AND tentativas >= $1
+        RETURNING id) SELECT id FROM esgotados`,
       [tentativasMaximas],
     );
+    for (const { id } of esgotados) {
+      this.logger.warn({ evento: 'ocr_falhou', trabalhoId: id, motivo: 'reserva_expirada' });
+    }
     const [trabalho] = await this.db.query<{
-      id: number; reserva: string; mimeType: string; conteudo: string;
+      id: number; reserva: string; mimeType: string; conteudo: string; tentativas: number; idadeMs: number;
     }[]>(
       `WITH candidato AS (
          SELECT t.id FROM trabalhos_ocr t
@@ -186,14 +196,19 @@ export class OcrTrabalhosService {
            reserva_ate = LEAST(now() + interval '5 minutes', t.rascunho_expira_em),
            tentativas = tentativas + 1, atualizado_em = now()
          FROM candidato c WHERE t.id = c.id
-         RETURNING t.id, t.anexo_id, t.reserva, t.rascunho_mime_type, t.rascunho_imagem
+         RETURNING t.id, t.anexo_id, t.reserva, t.rascunho_mime_type, t.rascunho_imagem,
+                   t.tentativas, t.criado_em
        )
        SELECT r.id, r.reserva, COALESCE(a.mime_type, r.rascunho_mime_type) AS "mimeType",
-              encode(COALESCE(a.conteudo, r.rascunho_imagem), 'base64') AS conteudo
+              encode(COALESCE(a.conteudo, r.rascunho_imagem), 'base64') AS conteudo,
+              r.tentativas, (EXTRACT(EPOCH FROM now() - r.criado_em) * 1000)::double precision AS "idadeMs"
        FROM reservado r LEFT JOIN anexos_despesa a ON a.id = r.anexo_id`,
       [randomUUID(), tentativasMaximas],
     );
-    return { trabalho: trabalho ?? null };
+    if (!trabalho) return { trabalho: null };
+    const { tentativas, idadeMs, ...dadosWorker } = trabalho;
+    this.logger.log({ evento: 'ocr_reservado', trabalhoId: trabalho.id, tentativa: tentativas, idadeMs: Math.round(idadeMs) });
+    return { trabalho: dadosWorker };
   }
 
   async finalizar(token: string | undefined, id: number, reserva: string, resultado: ResultadoOcr | null) {
@@ -208,6 +223,8 @@ export class OcrTrabalhosService {
       [id, reserva, resultado ? 'CONCLUIDO' : 'FALHOU', resultado ? JSON.stringify(resultado) : null],
     );
     if (!atualizado) throw new ConflictException('A reserva expirou ou já foi usada.');
+    if (resultado) this.logger.log({ evento: 'ocr_concluido', trabalhoId: id });
+    else this.logger.warn({ evento: 'ocr_falhou', trabalhoId: id, motivo: 'falha_no_processamento' });
     return { ok: true };
   }
 

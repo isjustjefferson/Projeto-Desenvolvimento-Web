@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Inbox, LayoutGrid, List, Plus, Search } from 'lucide-react';
+import {
+  GridFourIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  TrayIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { useChamados } from '../hooks/useChamados';
 import { useDiretorio } from '../hooks/useUsuarios';
@@ -15,7 +21,8 @@ import {
   prestadorSemEspecialidade,
 } from '../rbac';
 import { categoriaLabel, prioridadeLabel, statusLabel } from '../helpers';
-import { ChamadoCard, ChamadoLinha } from '../components/ChamadoItem';
+import { ChamadoCabecalho, ChamadoCard, ChamadoLinha } from '../components/ChamadoItem';
+import { Carregando } from '../components/Carregando';
 import { EmptyState } from '../components/EmptyState';
 import { Paginacao } from '../components/Paginacao';
 import type { Categoria, Prioridade, Status } from '../types';
@@ -24,9 +31,9 @@ const LIMITES_POR_PAGINA = [6, 12, 24] as const;
 type LimitePorPagina = (typeof LIMITES_POR_PAGINA)[number];
 const POR_PAGINA: LimitePorPagina = 6;
 
-const opcoesVisualizacao: { valor: Visualizacao; rotulo: string; icone: typeof List }[] = [
-  { valor: 'cards', rotulo: 'Visualização em cards', icone: LayoutGrid },
-  { valor: 'lista', rotulo: 'Visualização em lista', icone: List },
+const opcoesVisualizacao: { valor: Visualizacao; rotulo: string; icone: typeof ListIcon }[] = [
+  { valor: 'cards', rotulo: 'Visualização em cards', icone: GridFourIcon },
+  { valor: 'lista', rotulo: 'Visualização em lista', icone: ListIcon },
 ];
 
 export function ChamadosLista() {
@@ -132,25 +139,60 @@ export function ChamadosLista() {
     [usuarios],
   );
 
+  const abas: { valor: 'disponiveis' | 'meus'; rotulo: string }[] | null =
+    usuario?.role === 'PRESTADOR'
+      ? [
+          { valor: 'disponiveis', rotulo: 'Disponíveis' },
+          { valor: 'meus', rotulo: 'Meus Chamados Atribuídos' },
+        ]
+      : ehGestao(usuario?.role)
+        ? [
+            { valor: 'disponiveis', rotulo: 'Todos os chamados' },
+            { valor: 'meus', rotulo: 'Meus chamados' },
+          ]
+        : null;
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link
-            to="/"
-            className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-brand-700"
-          >
-            <ArrowLeft className="h-4 w-4" /> Voltar ao Dashboard
-          </Link>
-          <h1 className="text-2xl font-bold text-gray-900">Chamados</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="page-title">Chamados</h1>
+          <p className="mt-1 text-sm text-muted">
             {usuario?.role === 'CONDOMINO' && 'Seus chamados de manutenção'}
             {ehGestao(usuario?.role) && 'Seus chamados e chamados da edificação'}
             {usuario?.role === 'PRESTADOR' && 'Chamados em aberto e atribuídos a você'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+        {podeCriar && (
+          <Link to="/chamados/novo" className="btn-primary">
+            <PlusIcon className="h-4 w-4" /> Novo Chamado
+          </Link>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {abas ? (
+          <div className="inline-flex max-w-full gap-1 rounded-lg border border-line bg-surface-muted p-1">
+            {abas.map(({ valor, rotulo }) => (
+              <button
+                key={valor}
+                onClick={() => setAba(valor)}
+                aria-pressed={aba === valor}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                  aba === valor
+                    ? 'bg-surface text-ink-strong shadow-card'
+                    : 'text-muted hover:text-ink-strong'
+                }`}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-1.5 text-xs text-muted">
             <span className="hidden sm:inline">Por página</span>
             <select
               aria-label="Itens por página"
@@ -170,7 +212,7 @@ export function ChamadosLista() {
           <div
             role="group"
             aria-label="Modo de visualização"
-            className="flex gap-1 rounded-lg border border-gray-200 bg-white p-1"
+            className="flex gap-1 rounded-lg border border-line bg-surface-muted p-1"
           >
             {opcoesVisualizacao.map(({ valor, rotulo, icone: Icone }) => (
               <button
@@ -181,74 +223,19 @@ export function ChamadosLista() {
                 title={rotulo}
                 className={`rounded-md p-1.5 transition ${
                   visualizacao === valor
-                    ? 'bg-brand-600 text-white'
-                    : 'text-gray-500 hover:bg-gray-100'
+                    ? 'bg-surface text-brand-600 shadow-card dark:text-brand-400'
+                    : 'text-muted hover:text-ink-strong'
                 }`}
               >
                 <Icone className="h-4 w-4" />
               </button>
             ))}
           </div>
-          {podeCriar && (
-            <Link to="/chamados/novo" className="btn-primary">
-              <Plus className="h-4 w-4" /> Novo Chamado
-            </Link>
-          )}
         </div>
       </div>
 
-      {usuario?.role === 'PRESTADOR' && (
-        <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-1">
-          <button
-            onClick={() => setAba('disponiveis')}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-              aba === 'disponiveis'
-                ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Disponíveis
-          </button>
-          <button
-            onClick={() => setAba('meus')}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-              aba === 'meus'
-                ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Meus Chamados Atribuídos
-          </button>
-        </div>
-      )}
-
-      {ehGestao(usuario?.role) && (
-        <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-1">
-          <button
-            onClick={() => setAba('disponiveis')}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-              aba === 'disponiveis'
-                ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Todos os chamados
-          </button>
-          <button
-            onClick={() => setAba('meus')}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-              aba === 'meus'
-                ? 'bg-brand-600 text-white'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Meus chamados
-          </button>
-        </div>
-      )}
-
       {minhaCategoria && aba === 'disponiveis' && (
-        <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">
+        <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
           <input
             type="checkbox"
             className="h-4 w-4 accent-brand-600"
@@ -262,16 +249,16 @@ export function ChamadosLista() {
       )}
 
       {semEspecialidade && (
-        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           Sua especialidade não está definida. Você vê todos os chamados em
           aberto, mas sem o atalho por especialidade — fale com o administrador
           para defini-la.
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-        <div className="relative sm:col-span-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+      <div className="grid grid-cols-2 gap-2 lg:flex">
+        <div className="relative col-span-2 lg:min-w-0 lg:flex-1">
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             className="input pl-9"
             placeholder="Buscar por título ou local"
@@ -280,7 +267,7 @@ export function ChamadosLista() {
           />
         </div>
         <select
-          className="input"
+          className="input lg:!w-auto lg:max-w-[13rem]"
           value={filtroStatus}
           onChange={(e) => setFiltroStatus(e.target.value)}
         >
@@ -290,7 +277,7 @@ export function ChamadosLista() {
           ))}
         </select>
         <select
-          className="input"
+          className="input lg:!w-auto lg:max-w-[13rem]"
           value={filtroPrioridade}
           onChange={(e) => setFiltroPrioridade(e.target.value)}
         >
@@ -300,7 +287,7 @@ export function ChamadosLista() {
           ))}
         </select>
         <select
-          className="input"
+          className="input lg:!w-auto lg:max-w-[13rem]"
           value={filtroCategoria}
           onChange={(e) => setFiltroCategoria(e.target.value)}
         >
@@ -311,7 +298,7 @@ export function ChamadosLista() {
         </select>
         {ehGestao(usuario?.role) && (
           <select
-            className="input"
+            className="input lg:!w-auto lg:max-w-[13rem]"
             value={filtroCondomino}
             onChange={(e) => setFiltroCondomino(e.target.value)}
           >
@@ -324,9 +311,7 @@ export function ChamadosLista() {
       </div>
 
       {isPending ? (
-        <div className="card py-12 text-center text-gray-500">
-          Carregando chamados…
-        </div>
+        <Carregando texto="Carregando chamados…" />
       ) : error ? (
         <div className="card py-12 text-center text-red-500">
           {mensagemDeErro(error, 'Não foi possível carregar os chamados.')}
@@ -334,7 +319,7 @@ export function ChamadosLista() {
       ) : chamados.length === 0 ? (
         <div className="card">
           <EmptyState
-            icon={Inbox}
+            icon={TrayIcon}
             titulo={
               usuario?.role === 'PRESTADOR' && aba === 'disponiveis'
                 ? 'Nenhum chamado disponível'
@@ -365,7 +350,7 @@ export function ChamadosLista() {
                 </button>
               ) : ehGestao(usuario?.role) && aba === 'meus' ? undefined : podeCriar ? (
                 <Link to="/chamados/novo" className="btn-primary">
-                  <Plus className="h-4 w-4" /> Abrir chamado
+                  <PlusIcon className="h-4 w-4" /> Abrir chamado
                 </Link>
               ) : undefined
             }
@@ -374,13 +359,14 @@ export function ChamadosLista() {
       ) : (
         <>
           {visualizacao === 'cards' ? (
-            <div className="space-y-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {chamados.map((c) => (
                 <ChamadoCard key={c.id} chamado={c} nomeUsuario={nomeUsuario} />
               ))}
             </div>
           ) : (
-            <div className="card !p-0 divide-y divide-gray-100 overflow-hidden">
+            <div className="card !p-0 divide-y divide-line overflow-hidden">
+              <ChamadoCabecalho />
               {chamados.map((c) => (
                 <ChamadoLinha key={c.id} chamado={c} />
               ))}

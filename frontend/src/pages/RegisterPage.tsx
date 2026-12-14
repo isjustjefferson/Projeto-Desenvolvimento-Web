@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Mail, User, Home, KeyRound } from 'lucide-react';
+import {
+  EnvelopeIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  HouseIcon,
+  KeyIcon,
+  UserIcon,
+} from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { AuthShell } from '../components/AuthShell';
 
@@ -25,14 +32,19 @@ export function RegisterPage() {
       return;
     }
     setEnviando(true);
-    const res = await registrar({ nome, email, unidade, senha });
+    const res = await registrar({
+      nome,
+      email,
+      unidade: unidade.trim() || undefined,
+      senha,
+    });
     setEnviando(false);
     if (!res.ok) {
       setErro(res.erro || 'Não foi possível criar a conta.');
       return;
     }
-    toast.success('Conta criada com sucesso! Bem-vindo.');
-    navigate('/', { replace: true });
+    toast.success('Conta criada! Agora solicite entrada em um condomínio.');
+    navigate('/entrar', { replace: true });
   };
 
   const inputProps = (value: string, set: (v: string) => void) => ({
@@ -43,11 +55,11 @@ export function RegisterPage() {
   return (
     <AuthShell
       titulo="Criar conta"
-      subtitulo="Cadastre-se como Condômino"
+      subtitulo="Cadastre-se e depois solicite entrada no seu condomínio"
     >
       <form onSubmit={enviar} className="space-y-4">
         {erro && (
-          <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {erro}
           </div>
         )}
@@ -57,7 +69,7 @@ export function RegisterPage() {
             Nome completo
           </label>
           <div className="relative">
-            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <UserIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-nome"
               className="input pl-9"
@@ -73,7 +85,7 @@ export function RegisterPage() {
             E-mail
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <EnvelopeIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-email"
               type="email"
@@ -88,15 +100,14 @@ export function RegisterPage() {
 
         <div>
           <label className="label" htmlFor="reg-unidade">
-            Unidade / Bloco
+            Unidade / Bloco (opcional)
           </label>
           <div className="relative">
-            <Home className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <HouseIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-unidade"
               className="input pl-9"
               placeholder="Ex.: Bloco A, Ap 204"
-              required
               {...inputProps(unidade, setUnidade)}
             />
           </div>
@@ -107,7 +118,7 @@ export function RegisterPage() {
             Senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <KeyIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-senha"
               type={mostrarSenha ? 'text' : 'password'}
@@ -120,14 +131,14 @@ export function RegisterPage() {
             />
             <button
               type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-600"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
               onClick={() => setMostrarSenha((v) => !v)}
               aria-label="Mostrar senha"
             >
               {mostrarSenha ? (
-                <EyeOff className="h-4 w-4" />
+                <EyeSlashIcon className="h-4 w-4" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <EyeIcon className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -138,7 +149,7 @@ export function RegisterPage() {
             Confirmar senha
           </label>
           <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <KeyIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="reg-confirmar"
               type={mostrarSenha ? 'text' : 'password'}
@@ -155,7 +166,7 @@ export function RegisterPage() {
           {enviando ? 'Criando conta…' : 'Criar conta'}
         </button>
 
-        <p className="text-center text-sm text-gray-600">
+        <p className="text-center text-sm text-muted">
           Já tem conta?{' '}
           <Link
             to="/login"

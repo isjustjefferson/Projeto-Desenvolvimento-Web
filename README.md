@@ -26,12 +26,19 @@ O frontend apresenta os dois caminhos de atribuição: o prestador pode se candi
 
 | Perfil | O que pode fazer |
 | :--- | :--- |
-| **Condômino** | Abre chamados e acompanha apenas os próprios. |
-| **Prestador de Serviços** | Consulta chamados abertos da sua especialidade, pode se candidatar e vê os chamados atribuídos a ele; inicia, lança despesas e conclui. Pode ser profissional autônomo (CPF) ou empresa (CNPJ). |
-| **Síndico** | Faz a triagem, escolhe prestadores interessados, responde a indicações, aprova ou rejeita despesas, abre chamados e acessa os relatórios. Também pode promover usuários pela interface. |
-| **Administrador** | Usa a área técnica para gerenciar cadastros; não participa da operação diária dos chamados nem promove usuários pela interface. A segregação completa ainda depende de ajustes no backend e no banco. |
+| **Condômino** | Entra no condomínio por código de convite, abre chamados e acompanha apenas os próprios. |
+| **Prestador de Serviços** | Solicita entrada em um condomínio, consulta chamados abertos da sua especialidade, pode se candidatar e vê os chamados atribuídos a ele; inicia, lança despesas e conclui. Pode ser profissional autônomo (CPF) ou empresa (CNPJ). |
+| **Síndico** | Gestor do condomínio. Faz a triagem, escolhe prestadores interessados, responde a indicações, aprova ou rejeita despesas, abre chamados, acessa os relatórios, aprova solicitações de entrada e gera tokens de redefinição de senha. |
+| **Administrador** | Cria condomínios, compartilha o código de convite e define ou troca o gestor de cada condomínio. Também usa a área técnica de cadastros. |
 
 Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
+
+### Entrada em condomínio e recuperação de senha
+
+- **Multi-condomínio:** o cadastro cria a conta sem vínculo. O condômino usa o **código de convite** do condomínio; o prestador escolhe o condomínio em uma lista pública e envia uma solicitação. O síndico aprova e define a função (`CONDOMINO` ou `PRESTADOR`). Cada usuário pertence a **um condomínio** (o administrador não tem vínculo).
+- **Gestor:** o administrador define o síndico de cada condomínio. Só pode haver um gestor ativo por condomínio.
+- **Senha:** o síndico ou o administrador gera um token de redefinição para o usuário. O usuário informa o token e a nova senha em “Esqueci a senha”. O envio automático por e-mail segue indisponível.
+
 
 > **Atenção:** no banco de dados, o enum `papel` ainda usa os nomes antigos (`SOLICITANTE`, `TECNICO`, `GESTOR`), assim como a coluna `tecnico_id`. A conversão para os nomes novos é feita em `backend/src/database/mappers/papel.mapper.ts` até a migração do enum.
 
@@ -40,7 +47,10 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 ## O que já está implementado
 
 ### Frontend (`frontend/`)
-- Login, cadastro e gestão da própria conta (dados, foto, exclusão). A recuperação automática aguarda um canal seguro de entrega.
+- Login, cadastro e gestão da própria conta (dados, foto, exclusão). A recuperação de senha usa um token gerado pelo síndico ou administrador; o envio automático por e-mail continua indisponível.
+- **Entrada em condomínio:** condômino por código de convite e prestador por solicitação; a tela mostra o status pendente/recusado e um aviso para usuários sem vínculo.
+- **Gestão de condomínios (administrador):** cadastro, código de convite e definição/troca do gestor.
+- **Solicitações de entrada (síndico):** aprovação com atribuição de função/especialidade/setor, recusa e geração de token de redefinição de senha.
 - **Dashboard** com indicadores (abertos, concluídos, aguardando triagem, críticos pendentes), distribuição por status, prioridade e categoria, e a **fila de triagem do síndico** listando os chamados aguardando aprovação.
 - **Lista de chamados** com busca e filtros (status, prioridade, categoria e condômino), filtros compartilháveis pela URL, **alternância entre cards e lista compacta** e **paginação**. Prestadores têm abas para chamados disponíveis e atribuídos, com recorte por especialidade.
 - Abertura de chamado com foto; detalhe do chamado com triagem, atendimento, conclusão, histórico e despesas (lançamento, anexos, aprovação e rejeição).
@@ -54,13 +64,15 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 - API REST em NestJS sob o prefixo `/api`, com validação global dos dados de entrada.
 - Autenticação e autorização por perfil (guards `AuthGuard` e `RolesGuard`).
 - Regras de negócio do fluxo de chamados, histórico de movimentações e bloqueio de conclusão com despesas pendentes.
-- Sugestão automática de criticidade na abertura (classificador por regras e palavras-chave).
+- **Isolamento por condomínio:** chamados são filtrados pelo condomínio do usuário; a abertura exige vínculo e prestadores só atuam no próprio condomínio.
+- Sugestão automática de criticidade na abertura: classificador por regras e palavras-chave, com sugestão complementar opcional por IA via FastAPI e Ollama local. Sem IA, a classificação por regras continua sendo usada.
 - Despesas e anexos com aprovação/rejeição; relatório de despesas.
 - Integração com **PostgreSQL via TypeORM** (entidades, repositórios e mappers). A migração dos serviços para o banco está em andamento, e parte dos dados ainda passa pela camada em memória (`StoreService`).
 
 ### Banco de dados (`db/`)
 - Modelo de dados completo (minimundo, conceitual, lógico e físico) em [`db/modelo-de-dados.md`](db/modelo-de-dados.md).
 - DDL em SQL separado por etapa (tipos, tabelas, chaves estrangeiras, CHECK da RN04, índices), incluindo despesas e anexos.
+- Migração de condomínios e solicitações de entrada em [`db/15_condominios.sql`](db/15_condominios.sql), com código de convite, vínculo do usuário e isolamento dos chamados.
 - Script de provisionamento: [`db/scripts/iniciar-banco.ps1`](db/scripts/iniciar-banco.ps1).
 
 ### QA (`qa/`)
@@ -93,8 +105,8 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 | Código | Requisito | Situação |
 | :--- | :--- | :--- |
 | RNF01 | Interface mobile-first e responsiva | ✅ Implementado |
-| RNF02 | Rota `/health` e logs estruturados | 🟡 Parcial: `/health` existe; faltam os logs estruturados |
-| RNF03 | Testes automatizados em CI/CD a cada Pull Request | 🟡 Parcial: testes unitários e e2e existem; o pipeline de CI ainda não foi configurado |
+| RNF02 | Rota de saúde e logs estruturados | ✅ Validado na demo com `GET /api/health`, logs HTTP em JSON e eventos da fila PaddleOCR |
+| RNF03 | Testes automatizados e deploy condicionado ao CI | ✅ GitHub Actions executa verificações em pushes e pull requests. O deploy automático após o CI foi validado no Render. |
 
 Os arquivos de backlog (`BACKLOG.md`, `BACKLOG_2.md` e `BACKLOG_3.md`) são documentos locais e estão ignorados pelo Git.
 
@@ -107,6 +119,7 @@ Os arquivos de backlog (`BACKLOG.md`, `BACKLOG_2.md` e `BACKLOG_3.md`) são docu
 | Frontend | React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, React Router, Zod |
 | Backend | Node.js, NestJS, TypeScript, class-validator, bcrypt |
 | Banco de dados | PostgreSQL, TypeORM |
+| IA local | FastAPI, Ollama, Cloudflare Tunnel |
 | Testes | Vitest e Testing Library (frontend), Vitest e Supertest (backend), Postman, Playwright |
 
 A SPA React usa a API NestJS. O ambiente local pode executar a API em um processo ou separar Chamados e Financeiro em dois processos. O código fica no mesmo repositório.
@@ -117,6 +130,7 @@ A SPA React usa a API NestJS. O ambiente local pode executar a API em um process
 .
 ├── backend/    API NestJS (src/)
 ├── frontend/   SPA React + Vite
+├── ia-service/ API FastAPI que consulta o Ollama local
 ├── db/         Modelo de dados, DDL e script de provisionamento
 ├── qa/         Testes de backend/frontend, fixtures, configurações, Postman e plano de testes
 └── README.md   Documentação do projeto
@@ -137,7 +151,7 @@ Invoke-RestMethod http://127.0.0.1:3000/api/health
 Invoke-RestMethod http://127.0.0.1:3001/api/health
 ```
 
-Os dois health checks devem retornar `status: ok` e `database: up`. Um retorno `503` com `schema: incomplete` indica que falta uma migração de sessão ou da fila OCR. Em um volume novo, o Compose aplica os scripts de `db/` automaticamente.
+Os dois health checks devem retornar `status: ok` e `database: up`. Um retorno `503` com `schema: incomplete` indica que falta uma estrutura obrigatória de sessões, OCR, aceite, candidaturas ou condomínios. Em um volume novo, o Compose aplica os scripts de `db/` automaticamente.
 
 Para testar a interface, instale as dependências do frontend com Node.js 24.15 ou superior na série 24 e abra `http://127.0.0.1:5173`. O proxy do Vite encaminha `/api` para Chamados na porta 3000.
 
@@ -148,11 +162,11 @@ npm --prefix frontend run dev -- --host 127.0.0.1
 
 Em modo separado, Chamados encaminha as rotas de orçamentos, despesas e relatórios ao Financeiro. O Financeiro exige o token da comunicação interna e aplica as permissões de cada operação. A abertura e a consulta de chamados continuam disponíveis se o Financeiro parar. O início e a conclusão ficam bloqueados enquanto o Financeiro estiver indisponível. Chamados e Financeiro ainda usam o mesmo PostgreSQL local nesta etapa, porque as tabelas financeiras têm chaves estrangeiras para chamados e usuários e as transições consultam as pendências no banco atual. A migração para um banco do Financeiro depende da substituição dessas dependências por contratos entre os serviços.
 
-Se o volume local já existir, aplique as migrações de OCR e de sessões antes de atualizar os serviços. Em seguida, execute novamente o comando de subida do Compose.
+Se o volume local já existir, aplique as migrações antes de atualizar os serviços. Em seguida, execute novamente o comando de subida do Compose.
 
 ```powershell
 docker compose -p predial-local up -d --wait postgres-chamados
-Get-Content -Raw db/11_trabalhos_ocr.sql,db/12_sessoes_autenticacao.sql,db/13_ocr_rascunho.sql |
+Get-Content -Raw db/11_trabalhos_ocr.sql,db/12_sessoes_autenticacao.sql,db/13_ocr_rascunho.sql,db/14_migracao_status_aceite.sql,db/15_condominios.sql,db/16_chamado_candidaturas.sql |
   docker compose -p predial-local exec -T postgres-chamados psql -U chamados_local -d chamados -v ON_ERROR_STOP=1 --single-transaction -f -
 ```
 
@@ -174,7 +188,55 @@ As análises iniciadas no formulário expiram após 30 minutos. O arquivo tempor
 
 Na primeira execução, o PaddleOCR baixa os modelos e usa o cache local de `ocr-worker`. Se já tiver os modelos do protótipo baixados, defina `OCR_MODELOS_DIR` com o caminho para a pasta `official_models` antes de iniciar o worker.
 
-Para atualizar a versão publicada, aplique as migrações de OCR e sessão, incluindo `db/13_ocr_rascunho.sql`, antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
+Para atualizar a versão publicada, aplique as migrações pendentes seguindo o [guia do banco na nuvem](db/DEPLOY_NUVEM_SUPABASE.md) antes de publicar o backend e depois o frontend. Configure o token no ambiente da API. Rode o worker com `--url` apontando para a origem HTTPS da API. O computador faz conexões de saída e pode ficar atrás do roteador residencial.
+
+### Criticidade com IA (FastAPI + Ollama, opcional)
+
+A classificação por IA fica em um serviço FastAPI separado em `ia-service/`. O backend chama uma API HTTP autenticada; a API fala com o Ollama local. O backend não envia dados para serviços pagos, tenta novamente uma vez em falhas transitórias e mantém o classificador por regras como fallback.
+
+No `backend/.env`:
+
+```ini
+CRITICIDADE_IA_HABILITADA=true
+CRITICIDADE_IA_URL=https://ia.exemplo.com/v1/criticidade
+CRITICIDADE_IA_TOKEN=mesmo-token-configurado-na-api
+CRITICIDADE_IA_TIMEOUT_MS=30000
+CRITICIDADE_IA_TENTATIVAS=2
+```
+
+Com `CRITICIDADE_IA_HABILITADA=false` (padrão do `.env.example`), nenhuma chamada externa é feita. Localmente, sem Cloudflare, use `CRITICIDADE_IA_URL=http://127.0.0.1:8000/v1/criticidade`. A primeira classificação pode levar de 20 a 30 segundos; depois de aquecida, fica em torno de 5 segundos. Por isso, use `CRITICIDADE_IA_TIMEOUT_MS=30000`. No Docker Compose, defina essas mesmas variáveis no ambiente antes de subir os serviços, porque o padrão do `compose.yaml` ainda é `7000`.
+
+Na máquina que executa o Ollama, prepare o serviço:
+
+```powershell
+py -3.11 -m venv ia-service/.venv
+.\ia-service\.venv\Scripts\python.exe -m pip install -r ia-service/requirements.txt
+```
+
+Crie `ia-service/.env.local` (ignorado pelo Git) com:
+
+```ini
+CRITICIDADE_IA_TOKEN=troque-por-um-token-longo-e-aleatorio
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen2.5:3b-instruct
+OLLAMA_TIMEOUT_MS=30000
+```
+
+Inicie a API:
+
+```powershell
+.\ia-service\iniciar-local.ps1
+```
+
+O Ollama deve escutar apenas em `127.0.0.1:11434`. Para expor a FastAPI com HTTPS, configure um túnel nomeado do Cloudflare conforme `ia-service/cloudflared.example.yml`, sem expor a porta do Ollama.
+
+Para validar a API configurada no backend:
+
+```powershell
+npm --prefix backend run verificar:ia
+```
+
+O teste faz uma classificação real e pode demorar na primeira execução enquanto o modelo é carregado na memória.
 
 ### Sem Docker
 
@@ -215,6 +277,8 @@ No Compose de desenvolvimento e nos testes automatizados, estas contas de teste 
 | Ricardo Síndico | `ricardo@predial.com` | Síndico |
 | Tiago TI | `tiago@predial.com` | Administrador |
 
+No seed de demonstração, o condomínio **Condomínio Jardim** usa o código de convite `JARDIM2026`. O administrador (`tiago@predial.com`) não pertence a nenhum condomínio.
+
 ### Testes
 
 Os arquivos e configurações de testes ficam em [`qa/`](qa/README.md). Após instalar as dependências do backend e do frontend, execute a partir da raiz do repositório:
@@ -238,10 +302,18 @@ Em produção, configure `NODE_ENV=production` no backend e sirva o frontend e o
 | :--- | :--- | :--- |
 | GET | `/health` | Público |
 | POST | `/auth/login`, `/auth/register`, `/auth/logout` | Sessão |
-| POST | `/auth/forgot-password`, `/auth/reset-password` | Recuperação indisponível até configurar um canal seguro |
+| POST | `/auth/redefinir-senha` | Público (token gerado por síndico/administrador) |
+| POST | `/auth/forgot-password`, `/auth/reset-password` | Envio automático indisponível até configurar um canal seguro |
 | GET, PATCH, DELETE | `/me` | Autenticado |
 | GET | `/usuarios/resumo` | Autenticado |
 | GET, POST, PATCH, DELETE | `/usuarios`, `/usuarios/:id/role`, `/usuarios/:id` | Administrador |
+| POST | `/usuarios/:id/token-reset` | Síndico, Administrador |
+| GET | `/condominios/publicos` | Público |
+| GET, POST | `/condominios` | Administrador |
+| PATCH | `/condominios/:id/gestor` | Administrador |
+| GET | `/solicitacoes/minha`, `/solicitacoes/pendentes` | Autenticado / Síndico |
+| POST | `/solicitacoes/entrar` | Autenticado sem vínculo |
+| POST | `/solicitacoes/:id/aprovar`, `/solicitacoes/:id/recusar` | Síndico |
 | GET | `/chamados`, `/chamados/:id` | Autenticado (recorte por perfil) |
 | POST | `/chamados` | Condômino, Síndico, Administrador |
 | POST | `/chamados/:id/aprovar` | Síndico, Administrador |
@@ -279,6 +351,7 @@ O frontend também espera os status `AGUARDANDO_ACEITE` e `RECUSADO_PELO_PRESTAD
 | **Elton Santos** | Arquitetura e Infra | [@Elton-dev01](https://github.com/Elton-dev01) |
 | **Enderson Carvalho** | Desenvolvedor Fullstack | [@EndersonCarvalh0](https://github.com/EndersonCarvalh0) |
 | **Jefferson Felipe** | DBA | [@isjustjefferson](https://github.com/isjustjefferson) |
+| **Ricardo Fragoso** | Desenvolvedor | [@TheCardo](https://github.com/TheCardo) |
 | **Vinícius Castro** | Desenvolvedor Frontend | [@vinicastro](https://github.com/vinicastro) |
 
 ---

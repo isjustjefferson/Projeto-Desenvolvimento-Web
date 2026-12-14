@@ -9,6 +9,11 @@ services:
       DB_PASSWORD: chamados_local
       DB_NAME: chamados
       OCR_WORKER_TOKEN: "${OCR_WORKER_TOKEN:-}"
+      CRITICIDADE_IA_HABILITADA: "${CRITICIDADE_IA_HABILITADA:-false}"
+      CRITICIDADE_IA_URL: "${CRITICIDADE_IA_URL:-}"
+      CRITICIDADE_IA_TOKEN: "${CRITICIDADE_IA_TOKEN:-}"
+      CRITICIDADE_IA_TIMEOUT_MS: "${CRITICIDADE_IA_TIMEOUT_MS:-7000}"
+      CRITICIDADE_IA_TENTATIVAS: "${CRITICIDADE_IA_TENTATIVAS:-2}"
     depends_on:
       postgres-chamados:
         condition: service_healthy

@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { ImagePlus, Trash2, X, Camera } from 'lucide-react';
+import {
+  CameraIcon,
+  ImageSquareIcon,
+  TrashIcon,
+  XIcon,
+} from './icones';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from './Modal';
 import { comprimirImagem } from '../imagem';
@@ -98,7 +103,7 @@ export function ContaModal({
                 className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600"
                 aria-label="Remover foto"
               >
-                <X className="h-4 w-4" />
+                <XIcon className="h-4 w-4" />
               </button>
             </div>
           ) : (
@@ -112,7 +117,7 @@ export function ContaModal({
           )}
 
           <label className="btn-secondary cursor-pointer !px-3 !py-1.5 text-sm">
-            <ImagePlus className="h-4 w-4" />
+            <ImageSquareIcon className="h-4 w-4" />
             {foto ? 'Trocar foto' : 'Inserir foto'}
             <input type="file" accept="image/*" className="hidden" onChange={onArquivo} />
           </label>
@@ -122,7 +127,7 @@ export function ContaModal({
         <div>
           <label className="label">Nome completo</label>
           <div className="flex items-center gap-2">
-            <Camera className="h-4 w-4 text-gray-400" />
+            <CameraIcon className="h-4 w-4 text-muted" />
             <input
               className="input"
               value={nome}
@@ -132,15 +137,15 @@ export function ContaModal({
           </div>
         </div>
 
-        <div className="text-sm text-gray-500">
-          E-mail: <span className="text-gray-700">{usuario.email}</span>
-          <span className="ml-2 rounded-full bg-gray-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+        <div className="text-sm text-muted">
+          E-mail: <span className="text-ink">{usuario.email}</span>
+          <span className="ml-2 rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset bg-surface-muted text-muted ring-line">
             {roleLabel[usuario.role]}
           </span>
         </div>
 
         {erro && (
-          <div className="rounded-lg bg-red-500 px-3 py-2 text-sm text-white">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {erro}
           </div>
         )}
@@ -156,14 +161,14 @@ export function ContaModal({
       </form>
 
       {/* Zona de perigo */}
-      <div className="mt-4 border-t border-gray-200 pt-4">
+      <div className="mt-4 border-t border-line pt-4">
         {!confirmar ? (
           <button
             type="button"
             onClick={() => setConfirmar(true)}
-            className="btn w-full !px-3 !py-2 border border-red-300 text-red-600 hover:bg-red-500 hover:text-white hover:border-red-500"
+            className="btn w-full !px-3 !py-2 border border-red-300 text-red-600 hover:bg-red-500 hover:text-white hover:border-red-500 dark:border-red-500/30 dark:text-red-300"
           >
-            <Trash2 className="h-4 w-4" /> Apagar conta
+            <TrashIcon className="h-4 w-4" /> Apagar conta
           </button>
         ) : (
           <div className="rounded-lg bg-red-500 p-3 text-white">
@@ -175,7 +180,7 @@ export function ContaModal({
               <button
                 type="button"
                 onClick={() => setConfirmar(false)}
-                className="btn bg-white text-gray-700 hover:bg-gray-100"
+                className="btn bg-surface text-ink hover:bg-surface-muted"
               >
                 Cancelar
               </button>

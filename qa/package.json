@@ -10,6 +10,20 @@
     "test:e2e": "npm --prefix ./e2e run test",
     "test:e2e:headed": "npm --prefix ./e2e run test:headed",
     "test:e2e:ui": "npm --prefix ./e2e run test:ui",
-    "test:all": "npm run test && npm run test:e2e"
+    "test:postman": "node support/executar.mjs postman",
+    "test:postgres": "node support/executar.mjs postgres",
+    "typecheck:backend": "node ../backend/node_modules/typescript/bin/tsc -p backend/tsconfig.json --incremental false",
+    "typecheck:frontend": "node ../frontend/node_modules/typescript/bin/tsc -p frontend/tsconfig.json",
+    "typecheck:e2e": "node ../frontend/node_modules/typescript/bin/tsc -p e2e/tsconfig.json",
+    "coverage:backend": "npm --prefix ../backend run test:cov -- --coverage.reportOnFailure --reporter=default --reporter=junit --outputFile.junit=../qa/test-results/backend-unit.xml",
+    "coverage:api": "npm --prefix ../backend run test:e2e -- --coverage --coverage.reportOnFailure --reporter=default --reporter=junit --outputFile.junit=../qa/test-results/backend-api.xml",
+    "coverage:frontend": "vitest run --config frontend/vitest.config.mjs --coverage --coverage.reportOnFailure --reporter=default --reporter=junit --outputFile.junit=../qa/test-results/frontend.xml",
+    "test:all": "npm run test && npm run test:e2e && npm run test:postman && npm run test:postgres"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "29.1.1",
+    "newman": "6.2.3",
+    "vitest": "5.1.2"
   }
 }

@@ -16,10 +16,6 @@ export class DashboardPage {
     });
   }
 
-  async abrir() {
-    await this.page.goto('/');
-  }
-
   async aguardarCarregamento() {
     await this.titulo.waitFor({ state: 'visible', timeout: 15_000 });
   }

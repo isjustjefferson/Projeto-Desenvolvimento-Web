@@ -6,7 +6,24 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0"
     />
+    <meta name="color-scheme" content="light dark" />
     <title>Sistema de Gestão Predial</title>
+    <script>
+      (function () {
+        try {
+          var salvo = localStorage.getItem('predial.tema');
+          var valido = salvo === 'light' || salvo === 'dark';
+          var escuro =
+            salvo === 'dark' ||
+            (!valido &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', escuro);
+          document.documentElement.style.colorScheme = escuro
+            ? 'dark'
+            : 'light';
+        } catch (_) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

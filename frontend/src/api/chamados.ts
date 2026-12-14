@@ -150,3 +150,9 @@ export async function concluir(
   );
   return res.chamado;
 }
+
+
+export async function atribuir(id: number, prestadorId: number, prioridade?: Prioridade): Promise<Chamado> {
+  const res = await post(`/chamados/${id}/atribuir`, { prestadorId, ...(prioridade ? { prioridade } : {}) }, respostaChamadoSchema);
+  return res.chamado;
+}

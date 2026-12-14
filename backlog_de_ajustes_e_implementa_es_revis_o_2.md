@@ -26,8 +26,11 @@ Este documento reúne todos os novos pontos de melhoria, correções e funcional
 ## 🏗️ Arquitetura e Infra
 
 * [ ] **Pesquisa de viabilidade de APIs Fiscais vs. OCR:** Avaliar a disponibilidade, custos e restrições técnicas (como exigência de certificado digital A1/A3) das APIs de consulta de NF-e/NFC-e/NFS-e por chave de acesso, definindo a arquitetura de *fallback* para o motor de OCR/Visão Computacional.
-* [ ] **Monitoramento do banco em nuvem (Supabase):** Manter o acompanhamento da integração recém-migrada para o Supabase para garantir estabilidade nas novas operações de armazenamento de notas e anexos.
-  * [x] Health-check real de conectividade com o banco (`SELECT 1`) em `GET /api/health`.
+* [x] **CI/CD da demo:** GitHub Actions verifica o backend e o frontend. O Render publicou automaticamente os dois serviços após o CI aprovado no [teste do gatilho](https://github.com/isjustjefferson/Projeto-Desenvolvimento-Web/actions/runs/49287111412). A [execução do CI da migração de candidaturas](https://github.com/isjustjefferson/Projeto-Desenvolvimento-Web/actions/runs/49294949071) também passou.
+* [x] **Observabilidade básica:** A [rota `GET /api/health` da demo](https://projeto-desenvolvimento-web-33on.onrender.com/api/health) retornou `200` com PostgreSQL disponível e esquema pronto. O bloqueio por esquema incompleto foi observado no Render antes da aplicação da [migração de candidaturas](db/16_chamado_candidaturas.sql).
+  * [x] Logs HTTP em JSON no Render, com rota, status, duração e identificador da requisição. Os registros de `200` e `404` foram correlacionados com os respectivos cabeçalhos `X-Request-ID`.
+  * [x] Logs de enfileiramento, reserva e conclusão do PaddleOCR conferidos na reanálise da nota fictícia do [chamado #27](https://projeto-desenvolvimento-web-33on.onrender.com/chamados/27).
+* [ ] **Acompanhamento do banco em nuvem (Supabase):** Acompanhar a estabilidade das operações de notas e anexos ao longo do uso da demo.
 
 ## 🗄️ DBA (Banco de Dados)
 

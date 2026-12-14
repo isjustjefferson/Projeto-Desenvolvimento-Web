@@ -131,7 +131,9 @@ Tabelas normalizadas em 3ª Forma Normal:
 | `locais` | `id` (PK) | Normaliza `predio/andar/sala` evitando repetição |
 | `chamados` | `id` (PK) | `solucao_descricao`/`solucao_materiais` são opcionais. Só exigidos se `CONCLUIDO` |
 | `historicos` | `id` (PK) | Guarda `de_status` e `para_status` para manter histórico imutável; `observacao` registra o motivo quando `para_status = 'RECUSADO'` |
-| `tokens_reset` | `token` (PK) | Armazena tokens de recuperação |
+| `tokens_reset` | `id` (PK), `token` (UNIQUE) | Armazena tokens de recuperação (`expira_em`, `usado_em`, `criado_em`) |
+| `condominios` | `id` (PK), `codigo_convite` (UNIQUE) | Multi-condomínio. `codigo_convite` é usado pela entrada de condôminos |
+| `solicitacoes_entrada` | `id` (PK) | Pedido de entrada (`PENDENTE`/`APROVADA`/`RECUSADA`). Gestor aprova e atribui `CONDOMINO`/`PRESTADOR`. `condominio_id` em `usuarios`, `chamados` e `locais` isola os dados |
 
 ---
 
@@ -156,6 +158,12 @@ CREATE TYPE categoria   AS ENUM ('ELETRICA','HIDRAULICA','CLIMATIZACAO','MOBILIA
 | `historicos.chamado_id` → `chamados` | `CASCADE` | Histórico pertence ao chamado |
 | `historicos.usuario_id` → `usuarios` | `RESTRICT` | Não deixar histórico órfão |
 | `tokens_reset.usuario_id` → `usuarios` | `CASCADE` | Limpar tokens ao remover usuário |
+| `usuarios.condominio_id` → `condominios` | `RESTRICT` | Não excluir condomínio com usuários vinculados |
+| `chamados.condominio_id` → `condominios` | `RESTRICT` | Não excluir condomínio com chamados |
+| `locais.condominio_id` → `condominios` | `RESTRICT` | Não excluir condomínio com locais |
+| `solicitacoes_entrada.usuario_id` → `usuarios` | `CASCADE` | Pedido pertence ao usuário |
+| `solicitacoes_entrada.condominio_id` → `condominios` | `CASCADE` | Pedido pertence ao condomínio |
+| `solicitacoes_entrada.respondido_por_id` → `usuarios` | `SET NULL` | Manter o pedido mesmo se o gestor for removido |
 
 ### 5.3 Regra RN04
 
@@ -195,6 +203,17 @@ CREATE INDEX historicos_chamado_data_idx ON historicos (chamado_id, data_hora DE
 -- Outros
 CREATE INDEX tokens_reset_expira_idx ON tokens_reset (expira_em);
 CREATE INDEX usuarios_ativo_idx      ON usuarios (ativo);
+
+-- Multi-condomínio
+CREATE INDEX usuarios_condominio_idx ON usuarios (condominio_id);
+CREATE INDEX chamados_condominio_idx ON chamados (condominio_id);
+CREATE INDEX locais_condominio_idx   ON locais (condominio_id);
+CREATE INDEX solicitacoes_entrada_condominio_idx ON solicitacoes_entrada (condominio_id);
+CREATE INDEX solicitacoes_entrada_status_idx     ON solicitacoes_entrada (status);
+CREATE UNIQUE INDEX solicitacoes_entrada_pendente_unq
+    ON solicitacoes_entrada (usuario_id) WHERE status = 'PENDENTE';
+CREATE UNIQUE INDEX usuarios_gestor_unq
+    ON usuarios (condominio_id) WHERE papel = 'SINDICO' AND condominio_id IS NOT NULL;
 ```
 
 ### 5.5 Observações
@@ -221,5 +240,9 @@ Para provisionar o banco, veja [README.md](./README.md).
 7. `04_check_rn04.sql` → CHECK
 8. `05_indices.sql` → Índices principais
 9. `05b_indices_despesas.sql` → Índices de despesas
+10. `06_migracao_papel.sql` → ENUM `papel` (perfis novos)
+11. `15_condominios.sql` → `condominios`, `usuarios.condominio_id`, `solicitacoes_entrada` e `condominio_id` em `chamados`/`locais` (antes do seed)
+12. `07_seed_demo.sql` → seed de demonstração (condomínio `JARDIM2026`, contas, locais e chamados)
+13. `08_orcamentos.sql` a `14_migracao_status_aceite.sql` → evoluções posteriores
 
 **Validação realizada:** Schema testado em PostgreSQL 18 com todos os cenários (reexecução, CHECK, FKs, ENUMs e `setval`). Agora cobre também `despesas` e `anexos_despesa`, com `unidade`/`setor` em `usuarios` e `classificacao` JSONB em `chamados` para manter compatibilidade com o contrato atual.

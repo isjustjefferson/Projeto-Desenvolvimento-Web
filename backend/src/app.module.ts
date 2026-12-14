@@ -5,6 +5,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsuariosModule } from './usuarios/usuarios.module.js';
 import { ChamadosModule } from './chamados/chamados.module.js';
+import { CondominiosModule } from './condominios/condominios.module.js';
 import { FinanceiroModule } from './financeiro/financeiro.module.js';
 
 const modulosChamados = [
@@ -14,6 +15,7 @@ const modulosChamados = [
   AuthModule,
   UsuariosModule,
   ChamadosModule,
+  CondominiosModule,
 ];
 
 @Module({ imports: [...modulosChamados, FinanceiroModule] })

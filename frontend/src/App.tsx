@@ -11,13 +11,17 @@ import { NovoChamado } from './pages/NovoChamado';
 import { ChamadoDetalhe } from './pages/ChamadoDetalhe';
 import { Usuarios } from './pages/Usuarios';
 import { RelatoriosDespesas } from './pages/RelatoriosDespesas';
+import { EntrarPage } from './pages/EntrarPage';
+import { SolicitacoesPage } from './pages/SolicitacoesPage';
+import { CondominiosPage } from './pages/CondominiosPage';
 import { NotFound } from './pages/NotFound';
 import type { Role } from './types';
 
 function Carregando() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 text-gray-500">
-      Carregando…
+    <div role="status" className="flex min-h-screen items-center justify-center bg-canvas">
+      <span className="sr-only">Carregando…</span>
+      <span aria-hidden="true" className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-brand-600" />
     </div>
   );
 }
@@ -136,8 +140,32 @@ export default function App() {
         <Route
           path="usuarios"
           element={
-            <RequireRoles roles={['ADMINISTRADOR']}>
+            <RequireRoles roles={['SINDICO', 'ADMINISTRADOR']}>
               <Usuarios />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="entrar"
+          element={
+            <RequireRoles roles={['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR']}>
+              <EntrarPage />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="solicitacoes"
+          element={
+            <RequireRoles roles={['SINDICO']}>
+              <SolicitacoesPage />
+            </RequireRoles>
+          }
+        />
+        <Route
+          path="condominios"
+          element={
+            <RequireRoles roles={['ADMINISTRADOR']}>
+              <CondominiosPage />
             </RequireRoles>
           }
         />

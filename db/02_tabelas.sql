@@ -58,7 +58,19 @@ CREATE TABLE IF NOT EXISTS historicos (
 );
 
 CREATE TABLE IF NOT EXISTS tokens_reset (
-    token        varchar(128) PRIMARY KEY,
+    id           integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usuario_id   integer      NOT NULL,
-    expira_em    timestamptz  NOT NULL
+    token        varchar(128) NOT NULL,
+    expira_em    timestamptz  NOT NULL,
+    usado_em     timestamptz,
+    criado_em    timestamptz  NOT NULL DEFAULT now(),
+    CONSTRAINT tokens_reset_token_unq UNIQUE (token)
+);
+
+CREATE TABLE IF NOT EXISTS chamado_candidaturas (
+    id           integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chamado_id   integer      NOT NULL,
+    prestador_id integer      NOT NULL,
+    criado_em    timestamptz  NOT NULL DEFAULT now(),
+    CONSTRAINT chamado_candidaturas_unq UNIQUE (chamado_id, prestador_id)
 );

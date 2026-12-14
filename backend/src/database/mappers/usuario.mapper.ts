@@ -9,6 +9,7 @@ export function mapUsuarioToContrato(u: UsuarioEntity): UsuarioPublico {
     nome: u.nome,
     email: u.email,
     role: u.papel,
+    condominioId: u.condominioId ?? null,
     localizacao: u.localizacao ?? undefined,
     unidade: u.unidade ?? undefined,
     setor: u.setor ?? undefined,

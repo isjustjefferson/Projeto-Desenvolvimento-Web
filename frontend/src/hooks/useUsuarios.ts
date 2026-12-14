@@ -20,7 +20,7 @@ export function useUsuarios() {
   return useQuery({
     queryKey: chaves.usuarios,
     queryFn: usuariosApi.listar,
-    enabled: usuario ? pode(usuario.role, 'gerenciar_usuarios') : false,
+    enabled: usuario ? (pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')) : false,
   });
 }
 
@@ -42,14 +42,19 @@ export function useDiretorio(): Diretorio {
   });
 
   return useMemo(() => {
-    const usuarios = data ?? [];
+    const todos = data ?? [];
+    const visiveis = !usuario
+      ? todos
+      : usuario.role === 'ADMINISTRADOR'
+        ? todos
+        : todos.filter((u) => u.condominioId === usuario.condominioId);
     return {
-      usuarios,
-      prestadores: usuarios.filter((u) => u.role === 'PRESTADOR'),
+      usuarios: visiveis,
+      prestadores: visiveis.filter((u) => u.role === 'PRESTADOR'),
       nomeUsuario: (id: number | null | undefined) =>
-        id ? usuarios.find((u) => u.id === id)?.nome || '—' : '—',
+        id ? visiveis.find((u) => u.id === id)?.nome || '—' : '—',
     };
-  }, [data]);
+  }, [data, usuario]);
 }
 
 // O prefixo 'usuarios' cobre a lista da página E o resumo do diretório: uma
@@ -83,5 +88,20 @@ export function useExcluirUsuario() {
   return useMutation({
     mutationFn: (id: number) => usuariosApi.excluir(id),
     onSuccess: () => invalidarUsuarios(queryClient),
+  });
+}
+
+
+export function useDesvincularUsuario() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; forcar?: boolean }) => usuariosApi.desvincular(v.id, !!v.forcar),
+    onSuccess: () => invalidarUsuarios(queryClient),
+  });
+}
+
+export function useImpactoDesvinculacao() {
+  return useMutation({
+    mutationFn: (id: number) => usuariosApi.impactoDesvinculacao(id),
   });
 }

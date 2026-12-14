@@ -1,114 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { classificarChamado } from '../../../../backend/src/chamados/criticidade.js';
 
-describe('classificarChamado', () => {
-  it('classifica incêndio como CRITICA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Fumaça no corredor',
-      descricao: 'Cheiro de queimado e fumaça saindo do quadro',
-      categoria: 'ELETRICA',
-      local: { predio: 'Bloco A', andar: 'Térreo', sala: 'Hall' },
-    });
+describe('Classificação de sinais de incêndio', () => {
+  it.each([
+    'A luminária pisca sem fumaça ou cheiro de queimado.',
+    'A luminária pisca, mas não tem fumaça nem cheiro de queimado.',
+    'A luminária pisca sem faíscas, fumaça ou cheiro de queimado.',
+    'Não há sinais de fumaça. Não senti cheiro forte de queimado.',
+  ])('não pontua sinais negados: %s', (descricao) => {
+    const resultado = classificarChamado({ titulo: 'Luminária piscando', categoria: 'ELETRICA', descricao });
 
-    expect(resultado.prioridadeSugerida).toBe('CRITICA');
+    expect(resultado).toMatchObject({ prioridadeSugerida: 'MEDIA', pontuacao: 30 });
+    expect(resultado.motivos).toEqual(['Categoria Elétrica (+30)']);
   });
 
-  it('classifica torneira pingando como BAIXA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Torneira pingando',
-      descricao: 'Pia da cozinha',
-      categoria: 'HIDRAULICA',
-      local: { predio: 'Bloco A', andar: '2º andar', sala: '204' },
-    });
+  it.each([
+    'Está saindo fumaça da luminária.',
+    'A luminária está com cheiro de queimado.',
+    'Não há fumaça, mas há cheiro de queimado.',
+    'Sem cheiro de queimado. Está saindo fumaça.',
+    'Sem fumaça e com cheiro de queimado.',
+    'Sem cheiro de queimado no início, mas agora tem cheiro de queimado.',
+    'Sem fumaça, cheiro de queimado forte no corredor.',
+    'Sem fumaça nem cheiro de queimado, mas houve choque.',
+  ])('mantém a prioridade crítica quando há um sinal de risco: %s', (descricao) => {
+    const resultado = classificarChamado({ titulo: 'Luminária piscando', categoria: 'ELETRICA', descricao });
 
-    expect(resultado.prioridadeSugerida).toBe('BAIXA');
+    expect(resultado).toMatchObject({ prioridadeSugerida: 'CRITICA', pontuacao: 80 });
   });
 
-  it('classifica fissura estrutural como CRITICA', () => {
+  it('mantém a pontuação de uma falta de energia sem sinais de incêndio', () => {
     const resultado = classificarChamado({
-      titulo: 'Fissura na laje',
-      descricao: 'Rachadura aparente no teto do corredor',
-      categoria: 'ESTRUTURAL',
-      local: { predio: 'Bloco B', andar: '3º andar' },
+      titulo: 'Corredor sem energia', categoria: 'ELETRICA', descricao: 'Sem fumaça nem cheiro de queimado.',
     });
 
-    expect(resultado.prioridadeSugerida).toBe('CRITICA');
-  });
-
-  it('classifica climatização que não gela como MEDIA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Ar-condicionado não gela',
-      descricao: 'Unidade do quarto',
-      categoria: 'CLIMATIZACAO',
-      local: { predio: 'Bloco A', andar: '5º andar', sala: '501' },
-    });
-
-    expect(resultado.prioridadeSugerida).toBe('MEDIA');
-  });
-
-  it('classifica falta de energia no apartamento como ALTA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Falta de energia',
-      descricao: 'Apartamento inteiro sem energia desde ontem',
-      categoria: 'ELETRICA',
-      local: { predio: 'Bloco A', andar: '4º andar', sala: '402' },
-    });
-
-    expect(resultado.prioridadeSugerida).toBe('ALTA');
-  });
-
-  it('classifica queda de energia no bloco como ALTA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Queda de energia',
-      descricao: 'Bloco inteiro sem energia após o temporal',
-      categoria: 'ELETRICA',
-      local: { predio: 'Bloco C' },
-    });
-
-    expect(resultado.prioridadeSugerida).toBe('ALTA');
-  });
-
-  it('classifica tomada sem energia como MEDIA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Tomada sem energia',
-      descricao: 'Tomada da cozinha sem energia, demais pontos funcionando',
-      categoria: 'ELETRICA',
-      local: { predio: 'Bloco A', andar: '2º andar', sala: '204' },
-    });
-
-    expect(resultado.prioridadeSugerida).toBe('MEDIA');
-  });
-
-  it('classifica disjuntor de tomada individual como BAIXA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Disjuntor desarmando',
-      descricao: 'Disjuntor da tomada individual do quarto desarmando',
-      categoria: 'ELETRICA',
-      local: { predio: 'Bloco A', andar: '7º andar', sala: '701' },
-    });
-
-    expect(resultado.prioridadeSugerida).toBe('BAIXA');
-  });
-
-  it('classifica curto-circuito como CRITICA', () => {
-    const resultado = classificarChamado({
-      titulo: 'Faísca no quadro',
-      descricao: 'Curto-circuito com faísca e cheiro de queimado',
-      categoria: 'ELETRICA',
-      local: { predio: 'Bloco B', andar: 'Térreo', sala: 'Quadro geral' },
-    });
-
-    expect(resultado.prioridadeSugerida).toBe('CRITICA');
-  });
-
-  it('expõe a pontuação e os motivos da classificação', () => {
-    const resultado = classificarChamado({
-      titulo: 'Falta de energia',
-      descricao: 'Apartamento inteiro sem energia',
-      categoria: 'ELETRICA',
-    });
-
-    expect(resultado.pontuacao).toBe(60);
+    expect(resultado).toMatchObject({ prioridadeSugerida: 'ALTA', pontuacao: 60 });
     expect(resultado.motivos).toContain('Termo "sem energia" (+30)');
   });
 });

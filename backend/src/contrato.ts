@@ -6,6 +6,8 @@ export type Role = 'CONDOMINO' | 'PRESTADOR' | 'SINDICO' | 'ADMINISTRADOR';
 export type Status =
   | 'AGUARDANDO_APROVACAO'
   | 'REVISADO'
+  | 'AGUARDANDO_ACEITE'
+  | 'RECUSADO_PELO_PRESTADOR'
   | 'EM_ANDAMENTO'
   | 'CONCLUIDO'
   | 'RECUSADO';
@@ -31,6 +33,7 @@ export interface UsuarioPublico {
   nome: string;
   email: string;
   role: Role;
+  condominioId?: number | null;
   localizacao?: string;
   unidade?: string;
   especialidade?: string;
@@ -40,6 +43,43 @@ export interface UsuarioPublico {
   criadoEm?: string;
 }
 
+export type StatusSolicitacao = 'PENDENTE' | 'APROVADA' | 'RECUSADA';
+
+export interface Condominio {
+  id: number;
+  nome: string;
+  codigoConvite: string;
+  ativo: boolean;
+  criadoEm: string;
+}
+
+export interface SolicitacaoEntrada {
+  id: number;
+  usuarioId: number;
+  condominioId: number;
+  status: StatusSolicitacao;
+  papelSolicitado?: Role | null;
+  papelAtribuido?: Role | null;
+  respondidoPorId?: number | null;
+  criadoEm: string;
+  respondidoEm?: string | null;
+  usuario?: { id: number; nome: string; email: string };
+  condominio?: { id: number; nome: string };
+}
+
+export type TipoEntrada = 'CONDOMINO' | 'PRESTADOR';
+
+export interface EntrarCondominioInput {
+  tipo: TipoEntrada;
+  codigoConvite?: string;
+  condominioId?: number;
+}
+
+export interface NovoCondominioInput {
+  nome: string;
+  codigoConvite?: string;
+}
+
 // Resumo exposto a qualquer usuário autenticado: suficiente para exibir nomes
 // e montar a lista de prestadores, sem dados sensíveis (e-mail, setor, etc.).
 export interface UsuarioResumo {
@@ -47,6 +87,7 @@ export interface UsuarioResumo {
   nome: string;
   role: Role;
   especialidade?: string;
+  condominioId?: number | null;
 }
 
 export interface Solucao {
@@ -63,10 +104,25 @@ export interface Historico {
   observacao?: string;
 }
 
+export interface CandidaturaChamado {
+  prestadorId: number;
+  criadoEm: string;
+}
+
 export interface Classificacao {
   prioridadeSugerida: Prioridade;
   pontuacao: number;
   motivos: string[];
+  origem?: 'REGRAS' | 'IA';
+  confianca?: number;
+  modelo?: string;
+  justificativa?: string;
+  fallback?: boolean;
+  classificacaoRegras?: {
+    prioridadeSugerida: Prioridade;
+    pontuacao: number;
+    motivos: string[];
+  };
 }
 
 export type CategoriaDespesa =
@@ -161,6 +217,7 @@ export interface ResumoFinanceiro {
 
 export interface Chamado {
   id: number;
+  condominioId?: number | null;
   titulo: string;
   descricao: string;
   categoria: Categoria;

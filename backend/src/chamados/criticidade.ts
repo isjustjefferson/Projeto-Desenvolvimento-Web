@@ -28,6 +28,7 @@ const ROTULO_CATEGORIA: Record<Categoria, string> = {
 interface GrupoTermos {
   termos: string[];
   pontos: number;
+  considerarNegacao?: boolean;
 }
 
 interface TermoCompilado {
@@ -38,6 +39,7 @@ interface TermoCompilado {
 interface GrupoCompilado {
   termos: TermoCompilado[];
   pontos: number;
+  considerarNegacao?: boolean;
 }
 
 const GRUPOS: GrupoTermos[] = [
@@ -51,6 +53,7 @@ const GRUPOS: GrupoTermos[] = [
       'queimado',
     ],
     pontos: 50,
+    considerarNegacao: true,
   },
   { termos: ['vazamento de gás', 'cheiro de gás', 'gás'], pontos: 50 },
   {
@@ -139,8 +142,21 @@ function criarRegex(termo: string): RegExp {
   return new RegExp(`(^|[^a-z0-9])${escapado}($|[^a-z0-9])`);
 }
 
+// Limita a negação aos sinais listados na mesma oração. Uma afirmação
+// posterior, como "mas há cheiro de queimado", continua sendo avaliada.
+const SINAL_EM_LISTA = '(?:cheiro(?:\\s+forte)?\\s+de\\s+queimado|fumaca|faiscas?|chamas?|fogo|incendio|explosao|queimado)\\b';
+const CONJUNCAO = '\\s+(?:ou|nem|e)\\s+';
+const SINAIS_NEGADOS = new RegExp(
+  `\\b(?:sem|ausencia\\s+de|nao\\s+(?:ha|tem|existe|sai|senti|vi|percebi))\\s+`
+    + `(?:sinais\\s+de\\s+)?(?:nem\\s+)?${SINAL_EM_LISTA}`
+    + `(?:(?:\\s*,\\s*${SINAL_EM_LISTA})+(?=${CONJUNCAO}${SINAL_EM_LISTA}))?`
+    + `(?:${CONJUNCAO}${SINAL_EM_LISTA})*`,
+  'g',
+);
+
 const GRUPOS_COMPILADOS: GrupoCompilado[] = GRUPOS.map((grupo) => ({
   pontos: grupo.pontos,
+  considerarNegacao: grupo.considerarNegacao,
   termos: grupo.termos.map((termo) => ({
     texto: termo,
     regex: criarRegex(normalizar(termo)),
@@ -167,8 +183,9 @@ export function classificarChamado(entrada: EntradaCriticidade): Classificacao {
       entrada.local?.predio ?? '',
       entrada.local?.andar ?? '',
       entrada.local?.sala ?? '',
-    ].join(' '),
+    ].join('. '),
   );
+  const textoSemSinaisNegados = texto.replace(SINAIS_NEGADOS, ' ');
 
   let pontuacao = base;
   const motivos = [
@@ -179,7 +196,8 @@ export function classificarChamado(entrada: EntradaCriticidade): Classificacao {
   ];
 
   for (const grupo of GRUPOS_COMPILADOS) {
-    const encontrado = grupo.termos.find((termo) => termo.regex.test(texto));
+    const textoDoGrupo = grupo.considerarNegacao ? textoSemSinaisNegados : texto;
+    const encontrado = grupo.termos.find((termo) => termo.regex.test(textoDoGrupo));
     if (!encontrado) continue;
     pontuacao += grupo.pontos;
     motivos.push({

@@ -39,6 +39,12 @@ export class CriarUsuarioDto {
 }
 
 export class AlterarRoleDto {
-  @IsIn(ROLES, { message: 'Perfil inválido.' })
+  @IsIn(ROLES, { message: 'Perfil inv?lido.' })
   role!: Role;
+}
+
+export class DesvincularUsuarioDto {
+  @IsOptional()
+  @IsIn([true, false], { message: 'Valor de forcar inv?lido.' })
+  forcar?: boolean;
 }

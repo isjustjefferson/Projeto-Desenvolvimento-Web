@@ -31,7 +31,7 @@ export function AnaliseOcrAnexo({ chamadoId, despesaId, anexoId }: Props) {
     <div className="basis-full">
       <button
         type="button"
-        className="font-medium text-brand-700 hover:underline"
+        className="font-medium text-brand-700 hover:underline dark:text-brand-400"
         aria-expanded={aberto}
         onClick={() => setAberto((valor) => !valor)}
       >
@@ -45,7 +45,7 @@ export function AnaliseOcrAnexo({ chamadoId, despesaId, anexoId }: Props) {
           {consulta.data?.habilitado && (!trabalho || trabalho.estado === 'FALHOU') && (
             <button
               type="button"
-              className="font-medium text-brand-700 hover:underline"
+              className="font-medium text-brand-700 hover:underline dark:text-brand-400"
               disabled={solicitar.isPending}
               onClick={() => solicitar.mutate()}
             >

@@ -1,13 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Inbox,
-  Users,
-} from 'lucide-react';
+  CheckCircleIcon,
+  ClockIcon,
+  TrayIcon,
+  WarningIcon,
+} from '../components/icones';
 import { useChamados, useResumoChamados } from '../hooks/useChamados';
 import { useDiretorio } from '../hooks/useUsuarios';
 import { useAuth } from '../context/AuthContext';
@@ -21,15 +19,16 @@ import {
   categoriaLabel,
   formatarData,
   prioridadeLabel,
-  prioridadeColor,
   roleLabel,
   statusLabel,
   statusColor,
+  prioridadeColor,
   tempoRelativo,
 } from '../helpers';
 import { PrioridadeBadge, StatusBadge } from '../components/Badge';
 import { EmptyState } from '../components/EmptyState';
-import type { Prioridade, Status } from '../types';
+import { Carregando } from '../components/Carregando';
+import type { Chamado, Prioridade, Status } from '../types';
 
 const statuses: Status[] = [
   'AGUARDANDO_APROVACAO',
@@ -43,12 +42,101 @@ const statuses: Status[] = [
 
 const prioridades: Prioridade[] = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'];
 
-const prioridadeIconeCor: Record<Prioridade, string> = {
-  CRITICA: 'bg-red-500 text-white',
-  ALTA: 'bg-orange-500 text-white',
-  MEDIA: 'bg-yellow-400 text-gray-900',
-  BAIXA: 'bg-emerald-500 text-white',
-};
+// Lista do que depende de uma ação de quem está logado.
+function Pendencias({
+  id,
+  titulo,
+  total,
+  legenda,
+  verTodos,
+  chamados,
+  vazio,
+}: {
+  id: string;
+  titulo: string;
+  total: number;
+  legenda: string;
+  verTodos: string;
+  chamados: Chamado[];
+  vazio: string;
+}) {
+  return (
+    <section aria-labelledby={id} className="card !p-0 overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div>
+          <h2 id={id} className="card-title">
+            {titulo}
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">
+            <span className="font-semibold text-ink-strong">{total}</span> {legenda}
+          </p>
+        </div>
+        {total > 0 && (
+          <Link
+            to={verTodos}
+            className="shrink-0 text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"
+          >
+            Ver todos
+          </Link>
+        )}
+      </div>
+      <ul className="divide-y divide-line">
+        {chamados.map((c) => (
+          <li key={c.id}>
+            <Link
+              to={`/chamados/${c.id}`}
+              className="flex items-center gap-3 px-5 py-3 text-sm transition hover:bg-surface-muted/70"
+            >
+              <span className="shrink-0 text-xs tabular-nums text-subtle">#{c.id}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-ink-strong">{c.titulo}</span>
+                <span className="block truncate text-xs text-muted">
+                  {categoriaLabel[c.categoria]} · {tempoRelativo(c.criadoEm)}
+                </span>
+              </span>
+              <PrioridadeBadge
+                prioridade={c.prioridade}
+                sugestao={c.classificacao?.prioridadeSugerida}
+              />
+            </Link>
+          </li>
+        ))}
+        {total === 0 && <li className="px-5 py-4 text-sm text-muted">{vazio}</li>}
+      </ul>
+    </section>
+  );
+}
+
+// Linha clicável de uma distribuição: rótulo, quantidade e barra proporcional.
+function Barra({
+  rotulo,
+  valor,
+  maximo,
+  onClick,
+}: {
+  rotulo: ReactNode;
+  valor: number;
+  maximo: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="group w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-surface-muted"
+    >
+      <span className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+        <span className="text-ink">{rotulo}</span>
+        <span className="font-semibold tabular-nums text-ink-strong">{valor}</span>
+      </span>
+      <span className="block h-1.5 rounded-full bg-surface-muted group-hover:bg-line">
+        <span
+          className="block h-1.5 rounded-full bg-brand-500"
+          style={{ width: `${(valor / maximo) * 100}%` }}
+        />
+      </span>
+    </button>
+  );
+}
 
 export function Dashboard() {
   const { usuario } = useAuth();
@@ -72,6 +160,11 @@ export function Dashboard() {
     { enabled: podeVerTriagem },
   );
 
+  const indicacoesConsulta = useChamados(
+    { status: 'AGUARDANDO_ACEITE', ordem: 'asc', limite: 5 },
+    { enabled: usuario?.role === 'PRESTADOR' },
+  );
+
   const dados = resumoConsulta.data ?? {
     total: 0,
     abertos: 0,
@@ -93,9 +186,7 @@ export function Dashboard() {
 
   if (isPending) {
     return (
-      <div className="card py-12 text-center text-gray-500">
-        Carregando indicadores…
-      </div>
+      <Carregando texto="Carregando indicadores…" />
     );
   }
 
@@ -123,39 +214,45 @@ export function Dashboard() {
     {
       label: 'Total de Chamados Abertos',
       valor: dados.abertos,
-      icon: Inbox,
-      cor: 'bg-brand-500 text-white',
+      icon: TrayIcon,
+      cor: 'text-brand-600 dark:text-brand-400',
     },
     {
       label: 'Chamados Fechados / Concluídos',
       valor: dados.concluidos,
-      icon: CheckCircle2,
-      cor: 'bg-emerald-500 text-white',
+      icon: CheckCircleIcon,
+      cor: 'text-emerald-600 dark:text-emerald-400',
     },
     ...(podeVerTriagem
       ? [
           {
             label: 'Aguardando Triagem / Aprovação',
             valor: dados.triagem,
-            icon: Clock,
-            cor: 'bg-amber-500 text-white',
+            icon: ClockIcon,
+            cor: 'text-amber-600 dark:text-amber-400',
           },
         ]
       : []),
     {
       label: 'Críticas Pendentes',
       valor: dados.criticasPendentes,
-      icon: AlertTriangle,
-      cor: 'bg-red-500 text-white',
+      icon: WarningIcon,
+      cor: 'text-red-600 dark:text-red-400',
     },
   ];
-
-  const maxCategoria = Math.max(1, ...Object.values(dados.porCategoria));
 
   // Só oferece filtro/linha de status que o perfil realmente enxerga
   const statusDoPerfil = statuses.filter((s) =>
     statusVisiveisPorRole[usuario.role].includes(s),
   );
+
+  const comStatus = statusDoPerfil.filter((s) => (dados.porStatus[s] ?? 0) > 0);
+  const comPrioridade = prioridades.filter((p) => (dados.porPrioridadeAtiva[p] ?? 0) > 0);
+  const categorias = Object.entries(dados.porCategoria).filter(([, total]) => total > 0);
+  const maxStatus = Math.max(1, ...comStatus.map((s) => dados.porStatus[s] ?? 0));
+  const maxPrioridade = Math.max(1, ...comPrioridade.map((p) => dados.porPrioridadeAtiva[p] ?? 0));
+  const maxCategoria = Math.max(1, ...categorias.map(([, total]) => total));
+  const indicacoes = indicacoesConsulta.data?.chamados ?? [];
 
   const escopoLabel = (() => {
     if (usuario.role === 'CONDOMINO') {
@@ -168,229 +265,122 @@ export function Dashboard() {
   })();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard Geral</h1>
-        <p className="text-sm text-gray-500">
-          Painel do sistema · {usuario.nome} ({roleLabel[usuario.role]})
+        <h1 className="page-title">Dashboard Geral</h1>
+        <p className="mt-1 text-sm text-muted">
+          {usuario.nome} ({roleLabel[usuario.role]}) · {escopoLabel}
         </p>
-        <p className="mt-0.5 text-xs text-gray-400">{escopoLabel}</p>
       </div>
 
       {semEspecialidade && (
-        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           Sua especialidade não está definida. Você vê todos os chamados em
           aberto, mas sem o atalho por especialidade — fale com o administrador
           para defini-la.
         </div>
       )}
 
-      {/* Indicadores rápidos */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {podeVerTriagem && (
+        <Pendencias
+          id="titulo-fila-triagem"
+          titulo="Fila de Triagem do Síndico"
+          total={dados.triagem}
+          legenda="aguardando aprovação · mais antigos primeiro"
+          verTodos="/chamados?status=AGUARDANDO_APROVACAO"
+          chamados={filaTriagem.slice(0, 5)}
+          vazio="Nenhum chamado aguardando aprovação."
+        />
+      )}
+      {usuario.role === 'PRESTADOR' && (
+        <Pendencias
+          id="titulo-indicacoes"
+          titulo="Esperando sua resposta"
+          total={indicacoesConsulta.data?.paginacao.total ?? 0}
+          legenda="indicação(ões) para aceitar ou recusar"
+          verTodos="/chamados?status=AGUARDANDO_ACEITE"
+          chamados={indicacoes}
+          vazio="Nenhuma indicação pendente. Você está em dia."
+        />
+      )}
+
+      <div className={`grid grid-cols-2 gap-3 ${cards.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {cards.map((card) => {
           const Icon = card.icon;
           return (
             <div key={card.label} className="card !p-4">
-              <div className={`mb-2 inline-flex rounded-lg p-2 ${card.cor}`}>
-                <Icon className="h-5 w-5" />
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-xs font-medium leading-snug text-muted">{card.label}</div>
+                <Icon weight="duotone" className={`h-5 w-5 shrink-0 ${card.cor}`} aria-hidden="true" />
               </div>
-              <div className="text-3xl font-bold text-gray-900">
+              <div className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-ink-strong">
                 {card.valor}
-              </div>
-              <div className="mt-1 text-xs leading-snug text-gray-500">
-                {card.label}
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Chamados por prioridade (ativos) */}
-      <div>
-        <h2 className="mb-2 font-semibold text-gray-800">
-          Chamados por prioridade (ativos)
-        </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {prioridades.map((p) => (
-            <button
-              key={p}
-              onClick={() => navigate(`/chamados?prioridade=${encodeURIComponent(p)}`)}
-              className="card !p-4 text-left transition hover:border-brand-300 hover:shadow"
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className={`inline-flex rounded-lg p-2 ${prioridadeIconeCor[p]}`}
-                >
-                  <AlertTriangle className="h-4 w-4" />
-                </span>
-                <span className="text-2xl font-bold text-gray-900">
-                  {dados.porPrioridadeAtiva[p] ?? 0}
-                </span>
-              </div>
-              <div className="mt-2 text-xs text-gray-500">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${prioridadeColor[p]}`}
-                >
-                  {prioridadeLabel[p]}
-                </span>{' '}
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Gráficos */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="card">
-          <h2 className="mb-3 font-semibold text-gray-800">
-            Chamados por status
-          </h2>
-          <div className="space-y-2">
-            {statusDoPerfil.map((s) => (
-              <button
-                key={s}
-                onClick={() => navigate(`/chamados?status=${encodeURIComponent(s)}`)}
-                className="flex w-full items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-left transition hover:bg-gray-100"
-              >
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[s]}`}
-                >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <section aria-label="Chamados por status" className="card">
+          <h2 className="card-title mb-2">Chamados por status</h2>
+          {comStatus.map((s) => (
+            <Barra
+              key={s}
+              rotulo={
+                <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusColor[s]}`}>
                   {statusLabel[s]}
                 </span>
-                <span className="text-sm font-bold">
-                  {dados.porStatus[s] || 0}
+              }
+              valor={dados.porStatus[s] ?? 0}
+              maximo={maxStatus}
+              onClick={() => navigate(`/chamados?status=${encodeURIComponent(s)}`)}
+            />
+          ))}
+          {comStatus.length === 0 && <p className="text-sm text-muted">Nenhum chamado ainda.</p>}
+        </section>
+
+        <section aria-label="Chamados por prioridade (ativos)" className="card">
+          <h2 className="card-title mb-2">Prioridade (ativos)</h2>
+          {comPrioridade.map((p) => (
+            <Barra
+              key={p}
+              rotulo={
+                <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${prioridadeColor[p]}`}>
+                  {prioridadeLabel[p]}
                 </span>
-              </button>
-            ))}
-          </div>
-        </div>
+              }
+              valor={dados.porPrioridadeAtiva[p] ?? 0}
+              maximo={maxPrioridade}
+              onClick={() => navigate(`/chamados?prioridade=${encodeURIComponent(p)}`)}
+            />
+          ))}
+          {comPrioridade.length === 0 && <p className="text-sm text-muted">Nada pendente.</p>}
+        </section>
 
-        <div className="card">
-          <h2 className="mb-3 font-semibold text-gray-800">Por categoria</h2>
-          <div className="space-y-3">
-            {Object.entries(dados.porCategoria).map(([cat, total]) => (
-              <button
-                key={cat}
-                onClick={() => navigate(`/chamados?categoria=${encodeURIComponent(cat)}`)}
-                className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-brand-50/70"
-              >
-                <div className="mb-1 flex justify-between text-sm">
-                  <span className="text-gray-600 transition group-hover:text-brand-700">
-                    {categoriaLabel[cat as keyof typeof categoriaLabel]}
-                  </span>
-                  <span className="font-semibold">{total}</span>
-                </div>
-                <div className="h-2 rounded-full bg-gray-100">
-                  <div
-                    className="h-2 rounded-full bg-brand-500 transition group-hover:brightness-110"
-                    style={{ width: `${(total / maxCategoria) * 100}%` }}
-                  />
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className={`grid grid-cols-1 gap-6 ${podeVerTriagem ? 'lg:grid-cols-2' : ''}`}>
-        {podeVerTriagem && (
-          <section aria-labelledby="titulo-fila-triagem" className="card">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex rounded-lg bg-brand-500 p-2 text-white">
-                  <Users className="h-5 w-5" />
-                </span>
-                <div>
-                  <h2
-                    id="titulo-fila-triagem"
-                    className="font-semibold text-gray-800"
-                  >
-                    Fila de Triagem do Síndico
-                  </h2>
-                  <p className="text-xs text-gray-500">
-                    <span className="font-bold text-gray-900">
-                      {dados.triagem}
-                    </span>{' '}
-                    aguardando aprovação · mais antigos primeiro
-                  </p>
-                </div>
-              </div>
-              {dados.triagem > 0 && (
-                <Link
-                  to="/chamados?status=AGUARDANDO_APROVACAO"
-                  className="shrink-0 text-sm font-medium text-brand-700 hover:underline"
-                >
-                  Ver todos
-                </Link>
-              )}
-            </div>
-            <ul className="space-y-2">
-              {filaTriagem.slice(0, 5).map((c) => (
-                <li key={c.id}>
-                  <Link
-                    to={`/chamados/${c.id}`}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 px-3 py-2 text-sm transition hover:border-brand-300 hover:bg-gray-100"
-                  >
-                    <span className="min-w-0 truncate font-medium text-gray-700">
-                      #{c.id} {c.titulo}
-                    </span>
-                    <span className="shrink-0 text-xs text-gray-500">
-                      {categoriaLabel[c.categoria]} · {tempoRelativo(c.criadoEm)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              {dados.triagem === 0 && (
-                <li className="text-sm text-gray-400">
-                  Nenhum chamado aguardando aprovação.
-                </li>
-              )}
-            </ul>
-          </section>
-        )}
-
-        <div className="card">
-          <h2 className="mb-3 font-semibold text-gray-800">
-            Últimos chamados
-          </h2>
-          <p className="flex items-center gap-1 text-xs text-gray-500">
-            <Activity className="h-4 w-4" /> Resumo dos chamados mais recentes
-          </p>
-          <ul className="mt-3 space-y-2">
-            {listaChamados.slice(0, 4).map((c) => (
-              <li key={c.id}>
-                <Link
-                  to={`/chamados/${c.id}`}
-                  className="flex items-center justify-between rounded-lg border border-gray-100 px-3 py-2 text-sm transition hover:border-brand-300 hover:bg-gray-100"
-                >
-                  <span className="truncate font-medium text-gray-700">
-                    #{c.id} {c.titulo}
-                  </span>
-                  <span
-                    className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusColor[c.status]}`}
-                  >
-                    {statusLabel[c.status]}
-                  </span>
-                </Link>
-              </li>
-            ))}
-            {listaChamados.length === 0 && (
-              <li className="text-sm text-gray-400">
-                Nenhum chamado registrado.
-              </li>
-            )}
-          </ul>
-        </div>
+        <section aria-label="Por categoria" className="card">
+          <h2 className="card-title mb-2">Por categoria</h2>
+          {categorias.map(([cat, total]) => (
+            <Barra
+              key={cat}
+              rotulo={categoriaLabel[cat as keyof typeof categoriaLabel]}
+              valor={total}
+              maximo={maxCategoria}
+              onClick={() => navigate(`/chamados?categoria=${encodeURIComponent(cat)}`)}
+            />
+          ))}
+          {categorias.length === 0 && <p className="text-sm text-muted">Nenhum chamado ainda.</p>}
+        </section>
       </div>
 
       {/* Lista e Filtro de Chamados */}
       <div className="card !p-0 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
           <div>
-            <h2 className="font-semibold text-gray-800">
+            <h2 className="card-title">
               Lista e Filtro de Chamados
             </h2>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               {totalFiltrado} de {dados.total} chamados
             </p>
           </div>
@@ -399,7 +389,7 @@ export function Dashboard() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 border-b border-gray-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-3">
           <select
             className="input"
             value={filtroStatus}
@@ -442,7 +432,7 @@ export function Dashboard() {
         <div className="overflow-x-auto">
           <table className="tabela-responsiva w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50 text-xs uppercase tracking-wide text-gray-400">
+              <tr className="border-b border-line bg-surface-muted/60 text-[11px] uppercase tracking-[0.08em] text-muted">
                 <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Título</th>
                 <th className="px-4 py-3">Condômino</th>
@@ -456,23 +446,23 @@ export function Dashboard() {
               {listaChamados.map((c) => (
                 <tr
                   key={c.id}
-                  className="border-b border-gray-50 transition hover:bg-gray-100"
+                  className="border-b border-line transition hover:bg-surface-muted"
                 >
-                  <td data-label="ID" className="px-4 py-3 font-bold text-gray-400">
+                  <td data-label="ID" className="px-4 py-3 font-bold text-muted">
                     #{c.id}
                   </td>
                   <td data-label="Título" className="max-w-[220px] px-4 py-3">
                     <Link
                       to={`/chamados/${c.id}`}
-                      className="font-medium text-brand-700 hover:underline"
+                      className="font-medium text-ink-strong hover:text-brand-600 hover:underline dark:hover:text-brand-400"
                     >
                       {c.titulo}
                     </Link>
                   </td>
-                  <td data-label="Condômino" className="px-4 py-3 text-gray-600">
+                  <td data-label="Condômino" className="px-4 py-3 text-muted">
                     {nomeUsuario(c.criadoPorId)}
                   </td>
-                  <td data-label="Categoria" className="px-4 py-3 text-gray-600">
+                  <td data-label="Categoria" className="px-4 py-3 text-muted">
                     {categoriaLabel[c.categoria]}
                   </td>
                   <td data-label="Status" className="px-4 py-3">
@@ -481,7 +471,7 @@ export function Dashboard() {
                   <td data-label="Prioridade" className="px-4 py-3">
                     <PrioridadeBadge prioridade={c.prioridade} sugestao={c.classificacao?.prioridadeSugerida} />
                   </td>
-                  <td data-label="Data" className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">
+                  <td data-label="Data" className="whitespace-nowrap px-4 py-3 text-xs text-muted">
                     {formatarData(c.criadoEm)}
                   </td>
                 </tr>
@@ -490,7 +480,7 @@ export function Dashboard() {
                 <tr>
                   <td colSpan={7} className="px-4 py-4">
                     <EmptyState
-                      icon={Inbox}
+                      icon={TrayIcon}
                       titulo="Nenhum chamado por aqui"
                       descricao={
                         filtroStatus || filtroPrioridade

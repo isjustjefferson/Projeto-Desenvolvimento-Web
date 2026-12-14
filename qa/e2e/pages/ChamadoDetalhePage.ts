@@ -1,4 +1,4 @@
-import type { Page, Locator } from '@playwright/test';
+import { expect, type Page, type Locator } from '@playwright/test';
 
 /**
  * Page Object para a tela de detalhe de um chamado (/chamados/:id).
@@ -17,6 +17,7 @@ export class ChamadoDetalhePage {
   readonly botaoRecusar: Locator;
 
   // Ações do Prestador
+  readonly botaoAceitarIndicacao: Locator;
   readonly botaoIniciar: Locator;
   readonly botaoConcluir: Locator;
 
@@ -35,7 +36,7 @@ export class ChamadoDetalhePage {
     this.statusBadge = page
       .locator('span')
       .filter({
-        hasText: /^(Aguardando Aprovação|Revisado|Em Andamento|Concluído|Recusado)$/,
+        hasText: /^(Aguardando Aprovação|Aguardando aceite do prestador|Recusado pelo prestador|Revisado|Em Andamento|Concluído|Recusado)$/,
       })
       .first();
     this.mensagemSemPermissao = page.getByText(
@@ -50,6 +51,7 @@ export class ChamadoDetalhePage {
     this.botaoRecusar = page.getByRole('button', { name: /recusar chamado/i });
 
     // Prestador
+    this.botaoAceitarIndicacao = page.getByRole('button', { name: /^aceitar indicação$/i });
     this.botaoIniciar = page.getByRole('button', { name: /iniciar atendimento/i });
     this.botaoConcluir = page.getByRole('button', { name: /concluir chamado/i });
 
@@ -87,20 +89,10 @@ export class ChamadoDetalhePage {
 
     await modal.getByRole('button', { name: prioridade, exact: true }).click();
 
-    const selectPrest = modal.locator('select');
-    const optionValue = await selectPrest
-      .locator('option')
-      .evaluateAll((opts, alvo) => {
-        const achado = opts.find((o) =>
-          (o.textContent ?? '').toLowerCase().includes(alvo.toLowerCase()),
-        );
-        return achado ? (achado as HTMLOptionElement).value : '';
-      }, nomePrestador);
-
-    if (!optionValue) {
-      throw new Error(`Prestador "${nomePrestador}" não encontrado no select de aprovação.`);
-    }
-    await selectPrest.selectOption(optionValue);
+    const selectPrest = modal.getByRole('combobox');
+    const opcao = selectPrest.getByRole('option').filter({ hasText: nomePrestador });
+    await expect(opcao).toHaveCount(1);
+    await selectPrest.selectOption({ label: (await opcao.textContent())!.trim() });
 
     await modal.getByRole('button', { name: /aprovar e atribuir/i }).click();
     await modal.waitFor({ state: 'hidden' });
@@ -119,23 +111,22 @@ export class ChamadoDetalhePage {
     await modal.waitFor({ state: 'hidden' });
   }
 
-  /**
-   * Inicia o atendimento. Se não houver orçamento enviado, confirma o modal
-   * "Iniciar sem orçamento?".
-   */
-  async iniciarChamado() {
+  async aceitarIndicacao() {
+    await expect(this.statusBadge).toHaveText('Aguardando aceite do prestador');
+    await this.botaoAceitarIndicacao.click();
+    await expect(this.statusBadge).toHaveText('Revisado');
+  }
+
+  async iniciarChamado({ semOrcamento = false } = {}) {
     await this.botaoIniciar.click();
-    const modalSemOrcamento = this.modalPorTitulo(/iniciar sem orçamento/i);
-    const apareceu = await modalSemOrcamento
-      .waitFor({ state: 'visible', timeout: 2_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (apareceu) {
+    if (semOrcamento) {
+      const modalSemOrcamento = this.modalPorTitulo(/iniciar sem orçamento/i);
       await modalSemOrcamento
         .getByRole('button', { name: /iniciar mesmo assim/i })
         .click();
       await modalSemOrcamento.waitFor({ state: 'hidden' });
     }
+    await expect(this.statusBadge).toHaveText('Em Andamento');
   }
 
   /**

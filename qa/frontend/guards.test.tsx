@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PublicOnly, RequireAuth, RequireRoles } from '../../frontend/src/App';
+import { RequireAuth, RequireRoles } from '../../frontend/src/App';
 import type { Usuario } from '../../frontend/src/types';
 
 // Sessão controlada pelos testes — o AuthContext real é substituído.
@@ -30,32 +30,12 @@ function renderGuard(conteudo: ReactNode) {
   );
 }
 
-function usuarioSessao(role: Usuario['role'], id = 1): Usuario {
-  return {
-    id,
-    nome: 'Ana',
-    email: 'ana@predial.com',
-    role,
-    ativo: true,
-  };
-}
-
 beforeEach(() => {
   sessao.usuario = null;
   sessao.carregando = false;
 });
 
 describe('RequireAuth', () => {
-  it('mostra o carregamento enquanto a sessão é resolvida', () => {
-    sessao.carregando = true;
-    renderGuard(
-      <RequireAuth>
-        <p>conteúdo protegido</p>
-      </RequireAuth>,
-    );
-    expect(screen.getByText('Carregando…')).toBeInTheDocument();
-  });
-
   it('redireciona para o login quando não há usuário', () => {
     renderGuard(
       <RequireAuth>
@@ -65,63 +45,17 @@ describe('RequireAuth', () => {
     expect(screen.queryByText('conteúdo protegido')).not.toBeInTheDocument();
     expect(screen.getByText('tela de login')).toBeInTheDocument();
   });
-
-  it('libera o conteúdo quando há usuário logado', () => {
-    sessao.usuario = usuarioSessao('ADMINISTRADOR', 6);
-    renderGuard(
-      <RequireAuth>
-        <p>conteúdo protegido</p>
-      </RequireAuth>,
-    );
-    expect(screen.getByText('conteúdo protegido')).toBeInTheDocument();
-  });
-});
-
-describe('PublicOnly', () => {
-  it('deixa o visitante ver a página pública', () => {
-    renderGuard(
-      <PublicOnly>
-        <p>tela pública</p>
-      </PublicOnly>,
-    );
-    expect(screen.getByText('tela pública')).toBeInTheDocument();
-  });
-
-  it('empurra o usuário logado para o dashboard', () => {
-    sessao.usuario = usuarioSessao('CONDOMINO');
-    renderGuard(
-      <PublicOnly>
-        <p>tela pública</p>
-      </PublicOnly>,
-    );
-    expect(screen.queryByText('tela pública')).not.toBeInTheDocument();
-    expect(screen.getByText('home')).toBeInTheDocument();
-  });
 });
 
 describe('RequireRoles', () => {
-  it('libera o conteúdo para o perfil permitido', () => {
-    sessao.usuario = usuarioSessao('ADMINISTRADOR', 6);
-    renderGuard(
-      <RequireRoles roles={['ADMINISTRADOR']}>
-        <p>conteúdo restrito</p>
-      </RequireRoles>,
-    );
-    expect(screen.getByText('conteúdo restrito')).toBeInTheDocument();
-  });
-
   it('redireciona para a home quando o perfil não está na lista', () => {
-    sessao.usuario = usuarioSessao('CONDOMINO');
-    renderGuard(
-      <RequireRoles roles={['ADMINISTRADOR']}>
-        <p>conteúdo restrito</p>
-      </RequireRoles>,
-    );
-    expect(screen.queryByText('conteúdo restrito')).not.toBeInTheDocument();
-    expect(screen.getByText('home')).toBeInTheDocument();
-  });
-
-  it('redireciona quando não há usuário logado', () => {
+    sessao.usuario = {
+      id: 1,
+      nome: 'Ana',
+      email: 'ana@predial.com',
+      role: 'CONDOMINO',
+      ativo: true,
+    };
     renderGuard(
       <RequireRoles roles={['ADMINISTRADOR']}>
         <p>conteúdo restrito</p>

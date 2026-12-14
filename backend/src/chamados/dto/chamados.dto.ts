@@ -41,6 +41,8 @@ const PRIORIDADES: Prioridade[] = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'];
 const STATUS: Status[] = [
   'AGUARDANDO_APROVACAO',
   'REVISADO',
+  'AGUARDANDO_ACEITE',
+  'RECUSADO_PELO_PRESTADOR',
   'EM_ANDAMENTO',
   'CONCLUIDO',
   'RECUSADO',
@@ -123,6 +125,11 @@ export class RecusarChamadoDto {
   @IsNotEmpty({ message: 'Informe o motivo da recusa.' })
   @MaxLength(500)
   motivo!: string;
+}
+
+export class ResponderAtribuicaoDto {
+  @IsIn([true, false], { message: 'Informe se aceita a atribuição.' })
+  aceitar!: boolean;
 }
 
 export class CriarOrcamentoDto {
@@ -384,7 +391,16 @@ export class RejeitarDespesaDto {
 }
 
 export class CorrigirValorOcrDto {
-  @IsInt({ message: 'Valor inválido.' })
+  @IsInt({ message: 'Valor inv?lido.' })
   @Min(1, { message: 'Valor deve ser maior que zero.' })
   valorCentavos!: number;
+}
+
+export class AtribuirChamadoDto {
+  @IsInt({ message: 'Informe um prestador v?lido.' })
+  prestadorId!: number;
+
+  @IsOptional()
+  @IsIn(PRIORIDADES, { message: 'Prioridade inv?lida.' })
+  prioridade?: Prioridade;
 }

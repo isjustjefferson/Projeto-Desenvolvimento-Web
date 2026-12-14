@@ -1,12 +1,21 @@
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
+import { FiltroErroHttp, registrarRequisicoes } from './common/http-logging.js';
 
 // Fotos chegam como data URL (base64), que é maior que o limite padrão
 // do express.json (100kb). Usado tanto em main.ts quanto nos testes e2e.
 const LIMITE_CORPO = '40mb';
 
-export function configurarApp(app: NestExpressApplication): void {
+export function configurarApp(
+  app: NestExpressApplication,
+  servico = 'api',
+  autenticarServico?: (req: Request, res: Response, next: NextFunction) => void,
+): void {
+  app.use(registrarRequisicoes(servico));
+  if (autenticarServico) app.use(autenticarServico);
+  app.useGlobalFilters(new FiltroErroHttp(app.getHttpAdapter()));
+
   // Todos os endpoints ficam sob /api
   app.setGlobalPrefix('api');
 

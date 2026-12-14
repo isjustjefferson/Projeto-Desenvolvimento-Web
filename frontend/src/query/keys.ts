@@ -16,4 +16,8 @@ export const chaves = {
     ['relatorios', 'despesas', filtros] as const,
   usuarios: ['usuarios'] as const,
   diretorio: ['usuarios', 'resumo'] as const,
+  condominios: ['condominios'] as const,
+  condominiosPublicos: ['condominios', 'publicos'] as const,
+  minhaSolicitacao: ['solicitacoes', 'minha'] as const,
+  solicitacoesPendentes: ['solicitacoes', 'pendentes'] as const,
 };

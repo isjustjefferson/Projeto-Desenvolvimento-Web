@@ -1,7 +1,7 @@
 /**
  * CT-CHAM-03 ao CT-CHAM-08
  * Testes determinísticos e idempotentes do ciclo de vida completo de um chamado:
- * Condômino abre → Síndico aprova → Prestador inicia → Valida RN04 → Prestador conclui → Verifica histórico.
+ * Condômino abre → Síndico indica → Prestador aceita e inicia → Valida RN04 → Conclui → Verifica histórico.
  * Também cobre a recusa na triagem pelo Síndico (CT-CHAM-04).
  */
 import { test as baseTest } from '@playwright/test';
@@ -42,17 +42,17 @@ baseTest(
     await expect(detalhe.botaoAprovar).toBeVisible();
     await detalhe.aprovarChamado('Alta', USUARIOS.prestador.nome);
 
-    await expect(detalhe.statusBadge).toHaveText('Revisado');
-    await expect(page.getByText(/aprovado e liberado/i)).toBeVisible();
+    await expect(detalhe.statusBadge).toHaveText('Aguardando aceite do prestador');
+    await expect(detalhe.botaoAceitarIndicacao).toHaveCount(0);
     await sairUI(page);
 
-    // 3. Prestador (João) inicia atendimento (CT-CHAM-05)
+    // 3. Prestador (João) aceita a indicação e inicia o atendimento (CT-CHAM-05)
     await loginUI(page, USUARIOS.prestador);
     await detalhe.abrir(chamadoId);
-    await expect(detalhe.botaoIniciar).toBeVisible();
-    await detalhe.iniciarChamado();
-
-    await expect(detalhe.statusBadge).toHaveText('Em Andamento');
+    await expect(detalhe.statusBadge).toHaveText('Aguardando aceite do prestador');
+    await expect(detalhe.botaoIniciar).toHaveCount(0);
+    await detalhe.aceitarIndicacao();
+    await detalhe.iniciarChamado({ semOrcamento: true });
 
     // 4. Validação RN04 — Botão Concluir fica desabilitado sem solução e materiais (CT-CHAM-07)
     await detalhe.botaoConcluir.click();
@@ -87,7 +87,10 @@ baseTest(
     await expect(detalhe.secaoHistorico).toBeVisible();
     await expect(page.getByText(/abriu o chamado/i)).toBeVisible();
     await expect(
-      page.getByText(/alterou de Aguardando Aprovação para Revisado/i),
+      page.getByText(/alterou de Aguardando Aprovação para Aguardando aceite do prestador/i),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/alterou de Aguardando aceite do prestador para Revisado/i),
     ).toBeVisible();
     await expect(
       page.getByText(/alterou de Revisado para Em Andamento/i),

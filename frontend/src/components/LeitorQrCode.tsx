@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera } from 'lucide-react';
+import {
+  CameraIcon,
+} from './icones';
 import { lerQrCodeDeVideo } from '../qrcode';
 
 interface Props {
@@ -95,11 +97,11 @@ export function LeitorQrCode({ onLido, onFechar }: Props) {
   }, [suportado]);
 
   return (
-    <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+    <div className="space-y-2 rounded-lg border border-line bg-surface-muted p-3">
       {erro ? (
         <div
           role="alert"
-          className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
         >
           {erro}
         </div>
@@ -115,8 +117,8 @@ export function LeitorQrCode({ onLido, onFechar }: Props) {
             {/* Moldura de mira: só visual, não limita a área lida */}
             <div className="pointer-events-none absolute inset-6 rounded-lg border-2 border-white/80" />
           </div>
-          <p className="flex items-center gap-1.5 text-xs text-gray-600">
-            <Camera className="h-3.5 w-3.5 shrink-0" />
+          <p className="flex items-center gap-1.5 text-xs text-muted">
+            <CameraIcon className="h-3.5 w-3.5 shrink-0" />
             Aponte para o QR Code impresso na nota.
           </p>
         </>

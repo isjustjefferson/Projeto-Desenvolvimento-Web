@@ -1,0 +1,10 @@
+# Exemplo de configuração de túnel nomeado do Cloudflare.
+# Copie para %USERPROFILE%\.cloudflared\config.yml e substitua os placeholders.
+# Nunca commite o arquivo de credenciais do túnel.
+tunnel: SEU_TUNNEL_ID
+credentials-file: C:\Users\SEU_USUARIO\.cloudflared\SEU_TUNNEL_ID.json
+
+ingress:
+  - hostname: ia.exemplo.com
+    service: http://127.0.0.1:8000
+  - service: http_status:404

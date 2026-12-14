@@ -3,9 +3,10 @@ import base64
 import binascii
 import json
 import os
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
-from time import sleep
+from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -119,11 +120,19 @@ def analisar(modelo, arquivo):
     return {"itens": itens, "texto": "\n".join(ocr.get("rec_texts", []))[:40_000]}
 
 
+def registrar(evento, nivel="info", **dados):
+    print(json.dumps({
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "servico": "ocr-worker", "nivel": nivel, "evento": evento, **dados,
+    }), flush=True)
+
+
 def executar(api, intervalo):
-    print("Carregando PaddleOCR em CPU.", flush=True)
+    registrar("ocr_motor_carregando")
     modelo = carregar_motor()
-    print("Worker pronto.", flush=True)
+    registrar("ocr_worker_pronto")
     while True:
+        identificador = None
         try:
             trabalho = api.post("reservar", {})["trabalho"]
             if trabalho is None:
@@ -131,25 +140,34 @@ def executar(api, intervalo):
                 continue
 
             identificador = int(trabalho["id"])
+            inicio = monotonic()
+            registrar("ocr_processamento_iniciado", trabalhoId=identificador)
+            motivo = None
             try:
                 conteudo = "".join(trabalho["conteudo"].split())
                 arquivo = base64.b64decode(conteudo, validate=True)
                 resultado = analisar(modelo, arquivo)
             except (ValueError, TypeError, OSError, binascii.Error, RuntimeError, StopIteration) as erro:
-                print(f"Trabalho {identificador} não processado ({type(erro).__name__}).", flush=True)
+                motivo = type(erro).__name__
                 resultado = None
 
+            duracao_ms = round((monotonic() - inicio) * 1000)
             api.post(f"{identificador}/finalizar", {
                 "reserva": trabalho["reserva"], "resultado": resultado,
             })
-            print(f"Trabalho {identificador} enviado.", flush=True)
+            if motivo:
+                registrar("ocr_processamento_falhou", "warning", trabalhoId=identificador,
+                          duracaoMs=duracao_ms, motivo=motivo)
+            else:
+                registrar("ocr_processamento_concluido", trabalhoId=identificador, duracaoMs=duracao_ms)
         except HTTPError as erro:
             if erro.code in (401, 403):
-                raise SystemExit("A credencial do worker foi recusada pela API.") from None
-            print(f"API retornou HTTP {erro.code}. Vou tentar novamente.", flush=True)
+                registrar("ocr_credencial_recusada", "error", status=erro.code)
+                raise SystemExit(1) from None
+            registrar("ocr_api_falhou", "warning", trabalhoId=identificador, status=erro.code)
             sleep(intervalo)
-        except (URLError, TimeoutError, OSError, json.JSONDecodeError):
-            print("API indisponível. Vou tentar novamente.", flush=True)
+        except (URLError, TimeoutError, OSError, json.JSONDecodeError) as erro:
+            registrar("ocr_api_falhou", "warning", trabalhoId=identificador, motivo=type(erro).__name__)
             sleep(intervalo)
 
 
@@ -168,7 +186,7 @@ def main():
     try:
         executar(api, args.intervalo)
     except KeyboardInterrupt:
-        print("Worker encerrado.", flush=True)
+        registrar("ocr_worker_encerrado")
 
 
 if __name__ == "__main__":

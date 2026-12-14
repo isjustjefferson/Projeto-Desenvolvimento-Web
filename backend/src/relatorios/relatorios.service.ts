@@ -40,18 +40,29 @@ export class RelatoriosService {
     @Inject('DESPESA_REPO') private readonly repositorio: Repository<DespesaEntity>,
   ) {}
 
-  async despesas(_usuario: UsuarioInterno, filtros: FiltrosRelatorioDespesas) {
+  async despesas(usuario: UsuarioInterno, filtros: FiltrosRelatorioDespesas) {
     const emTeste = process.env.NODE_ENV === 'test' || !!process.env.VITEST;
     const chamados = new Map<number, { id: number; titulo: string }>();
     let despesas: Despesa[];
     if (emTeste) {
       despesas = this.store.getDespesas();
+      if (usuario.role !== 'ADMINISTRADOR') {
+        despesas = despesas.filter((d) => {
+          const chamado = this.store.getChamadoPorId(d.chamadoId);
+          return chamado?.condominioId === usuario.condominioId;
+        });
+      }
     } else {
-      const registros = await this.repositorio.createQueryBuilder('despesa')
+      const qb = this.repositorio.createQueryBuilder('despesa')
         .leftJoinAndSelect('despesa.anexos', 'anexo')
         .leftJoin('despesa.chamado', 'chamado')
-        .addSelect(['chamado.id', 'chamado.titulo'])
-        .getMany();
+        .addSelect(['chamado.id', 'chamado.titulo']);
+      if (usuario.role !== 'ADMINISTRADOR') {
+        qb.andWhere('chamado.condominioId = :condominioId', {
+          condominioId: usuario.condominioId ?? -1,
+        });
+      }
+      const registros = await qb.getMany();
       despesas = registros.map((despesa) => {
         if (despesa.chamado) chamados.set(despesa.chamadoId, despesa.chamado);
         return mapDespesaToContrato(despesa, false);

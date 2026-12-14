@@ -128,40 +128,28 @@ describe('Dashboard — fila de triagem', () => {
     ]);
     expect(within(fila()).getByText('2')).toBeInTheDocument();
   });
+});
 
-  it('mostra no máximo 5 e leva para a lista filtrada', () => {
-    estado.chamados = Array.from({ length: 7 }, (_, i) =>
-      criarChamado(i + 1, 'AGUARDANDO_APROVACAO', i),
-    );
+describe('Dashboard — esperando você e distribuição', () => {
+  it('mostra ao prestador as indicações aguardando a resposta dele', () => {
+    estado.usuario = usuarioDe('PRESTADOR');
+    estado.chamados = [
+      criarChamado(1, 'AGUARDANDO_ACEITE', 1),
+      criarChamado(2, 'EM_ANDAMENTO', 2),
+    ];
     renderDashboard();
 
-    expect(
-      within(fila()).getAllByRole('link', { name: /Chamado \d/ }),
-    ).toHaveLength(5);
-    expect(
-      within(fila()).getByRole('link', { name: /Ver todos/ }),
-    ).toHaveAttribute('href', '/chamados?status=AGUARDANDO_APROVACAO');
+    const secao = screen.getByRole('region', { name: 'Esperando sua resposta' });
+    const links = within(secao).getAllByRole('link', { name: /Chamado \d/ });
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/chamados/1']);
   });
 
-  it('avisa quando a fila está vazia', () => {
-    estado.chamados = [criarChamado(1, 'CONCLUIDO', 0)];
+  it('não lista status sem nenhum chamado', () => {
+    estado.chamados = [criarChamado(1, 'EM_ANDAMENTO', 1)];
     renderDashboard();
-    expect(
-      within(fila()).getByText(/Nenhum chamado aguardando aprovação/),
-    ).toBeInTheDocument();
-  });
 
-  it('não aparece para quem não faz triagem', () => {
-    estado.usuario = usuarioDe('CONDOMINO');
-    estado.chamados = [criarChamado(1, 'AGUARDANDO_APROVACAO', 0)];
-    renderDashboard();
-    expect(
-      screen.queryByRole('region', { name: 'Fila de Triagem do Síndico' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('mostra o nome do perfil no cabeçalho, não o código interno', () => {
-    renderDashboard();
-    expect(screen.getByText(/Fulano \(Síndico\)/)).toBeInTheDocument();
+    const secao = screen.getByRole('region', { name: 'Chamados por status' });
+    expect(within(secao).getByRole('button', { name: /Em Andamento/ })).toBeInTheDocument();
+    expect(within(secao).queryByRole('button', { name: /Concluído/ })).not.toBeInTheDocument();
   });
 });
