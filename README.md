@@ -351,6 +351,7 @@ O frontend também espera os status `AGUARDANDO_ACEITE` e `RECUSADO_PELO_PRESTAD
 | **Elton Santos** | Arquitetura e Infra | [@Elton-dev01](https://github.com/Elton-dev01) |
 | **Enderson Carvalho** | Desenvolvedor Fullstack | [@EndersonCarvalh0](https://github.com/EndersonCarvalh0) |
 | **Jefferson Felipe** | DBA | [@isjustjefferson](https://github.com/isjustjefferson) |
+| **Ricardo Fragoso** | Desenvolvedor | [@TheCardo](https://github.com/TheCardo) |
 | **Vinícius Castro** | Desenvolvedor Frontend | [@vinicastro](https://github.com/vinicastro) |
 
 ---
