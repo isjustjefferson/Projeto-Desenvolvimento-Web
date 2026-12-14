@@ -88,7 +88,7 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 | :--- | :--- | :--- |
 | RF01 | Cadastro e login segmentados por perfil | ✅ Implementado |
 | RF02 | Abertura de chamado com categoria, local e descrição | ✅ Implementado (com foto opcional) |
-| RF03 | Gestão de status do chamado | ✅ Implementado no backend com Aguardando aprovação, Revisado, Em andamento, Concluído e Recusado. Aguardando aceite do prestador e Recusado pelo prestador estão previstos no frontend e aguardam suporte do backend e banco. |
+| RF03 | Gestão de status do chamado | ✅ Implementado com Aguardando aprovação, Revisado, Aguardando aceite do prestador, Recusado pelo prestador, Em andamento, Concluído e Recusado. O fluxo de aceite possui suporte no frontend, backend e banco. |
 | RF04 | Histórico de movimentações (quem, o quê, quando) | ✅ Implementado |
 | RF05 | Dashboard com métricas de chamados | 🟡 Parcial: abertos, críticos pendentes e categorias. Faltam o MTTR e o ranking de locais |
 | RF06 | Busca e filtros por período, local, categoria, prestador, prioridade e status | 🟡 Parcial: todos disponíveis na API; a tela ainda não filtra por período, local e prestador |
@@ -106,7 +106,15 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 | :--- | :--- | :--- |
 | RNF01 | Interface mobile-first e responsiva | ✅ Implementado |
 | RNF02 | Rota de saúde e logs estruturados | ✅ Validado na demo com `GET /api/health`, logs HTTP em JSON e eventos da fila PaddleOCR |
-| RNF03 | Testes automatizados e deploy condicionado ao CI | ✅ GitHub Actions executa verificações em pushes e pull requests. O deploy automático após o CI foi validado no Render. |
+| RNF03 | Testes automatizados e deploy condicionado ao CI | ✅ GitHub Actions executa verificações em pushes e pull requests. API e frontend publicam pela `main` após o CI no Render. O classificador Python é atualizado manualmente. |
+
+### Entregas de arquitetura e infraestrutura
+
+- **Deploy da demo:** frontend, API e classificador de criticidade publicados no Render a partir da `main`. A API e o frontend aguardam o CI para novos deploys automáticos.
+- **Banco:** PostgreSQL gerenciado no Supabase, com migrações versionadas para sessões, OCR, aceite, condomínios e candidaturas. O health check verifica conexão e estruturas obrigatórias.
+- **Observabilidade:** logs HTTP estruturados e eventos de enfileiramento, reserva, conclusão e falha de OCR. O health check e os logs foram verificados na demo.
+- **PaddleOCR:** worker no computador do operador consome a fila da API. A leitura e o preenchimento de valor, fornecedor e descrição foram validados na demo publicada pela `main`.
+- **Classificador de IA:** serviço Python integrado à API para sugerir a criticidade dos chamados, com regras como alternativa quando a IA estiver indisponível. A sugestão foi validada na demo.
 
 Os arquivos de backlog (`BACKLOG.md`, `BACKLOG_2.md` e `BACKLOG_3.md`) são documentos locais e estão ignorados pelo Git.
 
