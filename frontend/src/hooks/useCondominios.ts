@@ -21,6 +21,14 @@ export function useCondominios(enabled = true) {
   });
 }
 
+export function useCondominioDoSindico(enabled = true) {
+  return useQuery({
+    queryKey: chaves.condominioDoSindico,
+    queryFn: condominiosApi.obterDoSindico,
+    enabled,
+  });
+}
+
 export function useCriarCondominio() {
   const qc = useQueryClient();
   return useMutation({

@@ -41,6 +41,15 @@ export async function alterarRole(id: number, role: Role): Promise<Usuario> {
   return res.usuario;
 }
 
+export async function editarDetalhe(id: number, detalhe: string): Promise<Usuario> {
+  const res = await patch(
+    `/usuarios/${id}/detalhe`,
+    { detalhe },
+    respostaUsuarioSchema,
+  );
+  return res.usuario;
+}
+
 export async function excluir(id: number): Promise<void> {
   await del(`/usuarios/${id}`, respostaOkSchema);
 }

@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 import type { Role } from '../../contrato.js';
@@ -41,6 +42,12 @@ export class CriarUsuarioDto {
 export class AlterarRoleDto {
   @IsIn(ROLES, { message: 'Perfil inv?lido.' })
   role!: Role;
+}
+
+export class EditarDetalheDto {
+  @IsString({ message: 'Informe o detalhe.' })
+  @MaxLength(120, { message: 'O detalhe deve ter no máximo 120 caracteres.' })
+  detalhe!: string;
 }
 
 export class DesvincularUsuarioDto {

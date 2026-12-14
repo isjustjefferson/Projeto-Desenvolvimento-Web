@@ -10,6 +10,7 @@ import {
 import bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import type { Repository } from 'typeorm';
+import { DETALHE_PADRAO_PRESTADOR, detalheAoMudarCargo } from '../common/detalhe.js';
 import type { UsuarioPublico, UsuarioResumo } from '../contrato.js';
 import { StoreService } from '../dados/store.service.js';
 import { ChamadoEntity } from '../database/entities/chamado.entity.js';
@@ -89,7 +90,8 @@ export class UsuariosService {
     };
   }
 
-  async criar(dados: CriarUsuarioDto): Promise<{ ok: true; usuario: UsuarioPublico }> {
+  async criar(dados: CriarUsuarioDto, autenticado?: UsuarioInterno): Promise<{ ok: true; usuario: UsuarioPublico }> {
+    const condominioId = this.condominioDoNovoUsuario(dados, autenticado);
     if (Buffer.byteLength(dados.senha, 'utf8') > 72) {
       throw new BadRequestException('A senha inicial deve ter no máximo 72 bytes.');
     }
@@ -102,8 +104,10 @@ export class UsuariosService {
         nome: dados.nome.trim(),
         email,
         role,
+        condominioId,
         especialidade: role === 'PRESTADOR' ? dados.especialidade?.trim() : undefined,
-        setor: role !== 'PRESTADOR' ? dados.setor?.trim() : undefined,
+        setor: role === 'PRESTADOR' ? DETALHE_PADRAO_PRESTADOR : dados.setor?.trim(),
+        unidade: role === 'PRESTADOR' ? DETALHE_PADRAO_PRESTADOR : undefined,
         ativo: true,
         criadoEm: new Date().toISOString(),
         senhaHash: await bcrypt.hash(dados.senha, SALT_ROUNDS),
@@ -119,13 +123,32 @@ export class UsuariosService {
       nome: dados.nome.trim(),
       email,
       papel: role,
+      condominioId,
       especialidade: role === 'PRESTADOR' ? (dados.especialidade?.trim() ?? null) : null,
-      setor: role !== 'PRESTADOR' ? (dados.setor?.trim() ?? null) : null,
+      setor: role === 'PRESTADOR' ? DETALHE_PADRAO_PRESTADOR : (dados.setor?.trim() ?? null),
+      unidade: role === 'PRESTADOR' ? DETALHE_PADRAO_PRESTADOR : null,
       ativo: true,
       senhaHash: await bcrypt.hash(dados.senha, SALT_ROUNDS),
     });
     const salvo = await this.usuarioRepo.save(entidade);
     return { ok: true, usuario: mapUsuarioToContrato(salvo) };
+  }
+
+  // O síndico só cadastra condômino e prestador, já no próprio condomínio (sem o
+  // vínculo o usuário sumiria da lista dele). O admin cadastra sem vínculo.
+  private condominioDoNovoUsuario(
+    dados: CriarUsuarioDto,
+    autenticado?: UsuarioInterno,
+  ): number | null {
+    if (autenticado?.role !== 'SINDICO') return null;
+    const role = dados.role ?? 'CONDOMINO';
+    if (role !== 'CONDOMINO' && role !== 'PRESTADOR') {
+      throw new ForbiddenException('Só o administrador cadastra síndicos e administradores.');
+    }
+    if (autenticado.condominioId == null) {
+      throw new ForbiddenException('Você ainda não está vinculado a um condomínio.');
+    }
+    return autenticado.condominioId;
   }
 
   async alterarRole(id: number, dados: AlterarRoleDto, autenticadoId: number): Promise<{ ok: true; usuario: UsuarioPublico }> {
@@ -135,7 +158,15 @@ export class UsuariosService {
       if (alvo.role === 'ADMINISTRADOR' && dados.role !== 'ADMINISTRADOR' && this.contarAdminsStore() <= 1) {
         throw new BadRequestException('Não é possível remover o último administrador.');
       }
-      const atualizado: UsuarioInterno = { ...alvo, role: dados.role };
+      const mudanca = detalheAoMudarCargo(alvo, dados.role);
+      const atualizado: UsuarioInterno = {
+        ...alvo,
+        role: dados.role,
+        ...(mudanca && {
+          unidade: mudanca.detalhe ?? undefined,
+          setor: mudanca.detalhe ?? undefined,
+        }),
+      };
       this.store.atualizarUsuario(atualizado);
       return { ok: true, usuario: this.paraPublico(atualizado) };
     }
@@ -146,9 +177,45 @@ export class UsuariosService {
       const admins = await this.usuarioRepo.count({ where: { papel: 'ADMINISTRADOR' } });
       if (admins <= 1) throw new BadRequestException('Não é possível remover o último administrador.');
     }
+    const mudanca = detalheAoMudarCargo(
+      { role: alvo.papel, unidade: alvo.unidade, setor: alvo.setor },
+      dados.role,
+    );
+    if (mudanca) {
+      alvo.unidade = mudanca.detalhe;
+      alvo.setor = mudanca.detalhe;
+    }
     alvo.papel = dados.role;
     const salvo = await this.usuarioRepo.save(alvo);
     return { ok: true, usuario: mapUsuarioToContrato(salvo) };
+  }
+
+  async editarDetalhe(id: number, texto: string): Promise<{ ok: true; usuario: UsuarioPublico }> {
+    if (this.usaStore()) {
+      const alvo = this.buscarStore(id);
+      const detalhe = this.normalizarDetalhe(alvo.role, texto);
+      const atualizado: UsuarioInterno = {
+        ...alvo,
+        unidade: detalhe ?? undefined,
+        setor: detalhe ?? undefined,
+      };
+      this.store.atualizarUsuario(atualizado);
+      return { ok: true, usuario: this.paraPublico(atualizado) };
+    }
+    const alvo = await this.usuarioRepo.findOne({ where: { id } });
+    if (!alvo) throw new NotFoundException('Usuário não encontrado.');
+    const detalhe = this.normalizarDetalhe(alvo.papel, texto);
+    alvo.unidade = detalhe;
+    alvo.setor = detalhe;
+    const salvo = await this.usuarioRepo.save(alvo);
+    return { ok: true, usuario: mapUsuarioToContrato(salvo) };
+  }
+
+  private normalizarDetalhe(role: string, texto: string): string | null {
+    if (role !== 'CONDOMINO' && role !== 'PRESTADOR') {
+      throw new BadRequestException('Só é possível editar o detalhe de condômino ou prestador.');
+    }
+    return texto.trim() || (role === 'PRESTADOR' ? DETALHE_PADRAO_PRESTADOR : null);
   }
 
   async excluir(id: number, autenticadoId: number): Promise<{ ok: true }> {

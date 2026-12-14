@@ -20,6 +20,11 @@ export async function listar(): Promise<Condominio[]> {
   return res.condominios;
 }
 
+export async function obterDoSindico(): Promise<Condominio> {
+  const res = await get('/condominios/meu', respostaCondominioSchema);
+  return res.condominio;
+}
+
 export async function criar(dados: {
   nome: string;
   codigoConvite?: string;

@@ -82,6 +82,16 @@ export function useAlterarCargo() {
   });
 }
 
+export function useEditarDetalhe() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (v: { id: number; detalhe: string }) =>
+      usuariosApi.editarDetalhe(v.id, v.detalhe),
+    onSuccess: () => invalidarUsuarios(queryClient),
+  });
+}
+
 export function useExcluirUsuario() {
   const queryClient = useQueryClient();
 

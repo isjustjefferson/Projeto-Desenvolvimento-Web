@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import {
   useAprovarSolicitacao,
+  useCondominioDoSindico,
   useRecusarSolicitacao,
   useSolicitacoesPendentes,
 } from '../hooks/useCondominios';
@@ -25,9 +26,8 @@ type PapelEntrada = Extract<Role, 'CONDOMINO' | 'PRESTADOR'>;
 function LinhaSolicitacao({ solicitacao }: { solicitacao: SolicitacaoEntrada }) {
   const aprovar = useAprovarSolicitacao();
   const recusar = useRecusarSolicitacao();
-  const [papel, setPapel] = useState<PapelEntrada>(
-    (solicitacao.papelSolicitado as PapelEntrada) ?? 'CONDOMINO',
-  );
+  // O cargo é o que a pessoa já tem (definido pelo admin): o síndico só aprova.
+  const papel = (solicitacao.papelSolicitado as PapelEntrada) ?? 'CONDOMINO';
   const [especialidade, setEspecialidade] = useState('');
   const [setor, setSetor] = useState('');
 
@@ -36,7 +36,8 @@ function LinhaSolicitacao({ solicitacao }: { solicitacao: SolicitacaoEntrada }) 
       await aprovar.mutateAsync({
         id: solicitacao.id,
         papel,
-        especialidade: papel === 'PRESTADOR' ? especialidade : undefined,
+        especialidade:
+          papel === 'PRESTADOR' ? especialidade.trim() || undefined : undefined,
         setor: setor || undefined,
       });
       toast.success(`Entrada aprovada como ${papel === 'PRESTADOR' ? 'Prestador' : 'Condômino'}.`);
@@ -73,40 +74,27 @@ function LinhaSolicitacao({ solicitacao }: { solicitacao: SolicitacaoEntrada }) 
         </span>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      {papel === 'PRESTADOR' ? (
         <div>
-          <label className="label">Atribuir cargo</label>
-          <select
+          <label className="label">Especialidade</label>
+          <input
             className="input"
-            value={papel}
-            onChange={(e) => setPapel(e.target.value as PapelEntrada)}
-          >
-            <option value="CONDOMINO">Condômino</option>
-            <option value="PRESTADOR">Prestador</option>
-          </select>
+            value={especialidade}
+            onChange={(e) => setEspecialidade(e.target.value)}
+            placeholder="Ex.: Elétrica"
+          />
         </div>
-        {papel === 'PRESTADOR' ? (
-          <div>
-            <label className="label">Especialidade</label>
-            <input
-              className="input"
-              value={especialidade}
-              onChange={(e) => setEspecialidade(e.target.value)}
-              placeholder="Ex.: Elétrica"
-            />
-          </div>
-        ) : (
-          <div>
-            <label className="label">Setor / unidade (opcional)</label>
-            <input
-              className="input"
-              value={setor}
-              onChange={(e) => setSetor(e.target.value)}
-              placeholder="Ex.: Bloco A, Ap 204"
-            />
-          </div>
-        )}
-      </div>
+      ) : (
+        <div>
+          <label className="label">Setor / unidade (opcional)</label>
+          <input
+            className="input"
+            value={setor}
+            onChange={(e) => setSetor(e.target.value)}
+            placeholder="Ex.: Bloco A, Ap 204"
+          />
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -133,6 +121,9 @@ export function SolicitacoesPage() {
   const pendentes = useSolicitacoesPendentes(usuario?.role === 'SINDICO');
   const { usuarios } = useDiretorio();
   const [usuarioId, setUsuarioId] = useState<number | undefined>();
+  const condominio = useCondominioDoSindico(
+    usuario?.role === 'SINDICO' && Boolean(usuario.condominioId),
+  ).data;
   const [token, setToken] = useState<string | null>(null);
   const [gerando, setGerando] = useState(false);
 
@@ -158,6 +149,15 @@ export function SolicitacoesPage() {
   }
 
   const lista = pendentes.data ?? [];
+
+  const copiarCodigo = async (codigo: string) => {
+    try {
+      await navigator.clipboard.writeText(codigo);
+      toast.success('Código copiado.');
+    } catch {
+      toast.error('Não foi possível copiar automaticamente.');
+    }
+  };
 
   const gerarToken = async () => {
     if (!usuarioId) {
@@ -194,9 +194,29 @@ export function SolicitacoesPage() {
           entrada
         </h1>
         <p className="text-sm text-muted">
-          Aprove moradores e prestadores e defina o cargo de cada um.
+          Aprove ou recuse a entrada de moradores e prestadores.
         </p>
       </div>
+
+      {condominio && (
+        <div className="card flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="label">Código do condomínio {condominio.nome}</p>
+            <code className="text-lg font-semibold tracking-widest text-ink-strong">
+              {condominio.codigoConvite}
+            </code>
+            <p className="text-xs text-muted">
+              Envie aos moradores para que peçam a entrada.
+            </p>
+          </div>
+          <button
+            onClick={() => void copiarCodigo(condominio.codigoConvite)}
+            className="btn-secondary"
+          >
+            <CopyIcon className="h-4 w-4" /> Copiar código
+          </button>
+        </div>
+      )}
 
       {pendentes.isError && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">

@@ -14,7 +14,7 @@ import { UsuarioAtual } from '../common/decorators/usuario-atual.decorator.js';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import type { UsuarioInterno } from '../dados/seed.js';
-import { AlterarRoleDto, CriarUsuarioDto, DesvincularUsuarioDto } from './dto/usuarios.dto.js';
+import { AlterarRoleDto, CriarUsuarioDto, DesvincularUsuarioDto, EditarDetalheDto } from './dto/usuarios.dto.js';
 import { UsuariosService } from './usuarios.service.js';
 
 @Controller('usuarios')
@@ -38,8 +38,12 @@ export class UsuariosController {
   }
 
   @Post()
-  criar(@Body() dto: CriarUsuarioDto) {
-    return this.usuarios.criar(dto);
+  @Roles('ADMINISTRADOR', 'SINDICO')
+  criar(
+    @Body() dto: CriarUsuarioDto,
+    @UsuarioAtual() autenticado: UsuarioInterno,
+  ) {
+    return this.usuarios.criar(dto, autenticado);
   }
 
   @Patch(':id/role')
@@ -49,6 +53,14 @@ export class UsuariosController {
     @UsuarioAtual() autenticado: UsuarioInterno,
   ) {
     return this.usuarios.alterarRole(id, dto, autenticado.id);
+  }
+
+  @Patch(':id/detalhe')
+  editarDetalhe(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: EditarDetalheDto,
+  ) {
+    return this.usuarios.editarDetalhe(id, dto.detalhe);
   }
 
   @Post(':id/token-reset')

@@ -70,6 +70,22 @@ export class CondominiosService {
     return { ok: true, condominios: condominios.map(paraContrato) };
   }
 
+  async obterDoSindico(
+    sindico: UsuarioInterno,
+  ): Promise<{ ok: true; condominio: Condominio }> {
+    const id = sindico.condominioId;
+    if (id != null) {
+      if (this.usaStore()) {
+        const condominio = this.store.getCondominioPorId(id);
+        if (condominio) return { ok: true, condominio };
+      } else {
+        const condominio = await this.condominioRepo.findOne({ where: { id } });
+        if (condominio) return { ok: true, condominio: paraContrato(condominio) };
+      }
+    }
+    throw new NotFoundException('Você ainda não está vinculado a um condomínio.');
+  }
+
   async criar(dto: CriarCondominioDto): Promise<{ ok: true; condominio: Condominio }> {
     const nome = dto.nome.trim();
     const codigo = (dto.codigoConvite?.trim() || gerarCodigoConvite()).toUpperCase();

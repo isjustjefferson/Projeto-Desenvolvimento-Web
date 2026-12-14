@@ -359,3 +359,6 @@ export function paginar<T>(itens: T[], pagina: number, porPagina: number): Pagin
     total: itens.length,
   };
 }
+
+// Detalhe exibido para o prestador que ainda não tem um (mesmo padrão do backend).
+export const DETALHE_PADRAO_PRESTADOR = 'Manutenção';

@@ -11,6 +11,8 @@ import {
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
+import { UsuarioAtual } from '../common/decorators/usuario-atual.decorator.js';
+import type { UsuarioInterno } from '../dados/seed.js';
 import { CondominiosService } from './condominios.service.js';
 import { CriarCondominioDto, DefinirGestorDto } from './dto/condominios.dto.js';
 
@@ -22,6 +24,14 @@ export class CondominiosController {
   @Get('publicos')
   listarPublicos() {
     return this.condominios.listarPublicos();
+  }
+
+  // O síndico precisa do código para convidar moradores; só vê o do próprio.
+  @Get('meu')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('SINDICO')
+  meu(@UsuarioAtual() autenticado: UsuarioInterno) {
+    return this.condominios.obterDoSindico(autenticado);
   }
 
   @Get()

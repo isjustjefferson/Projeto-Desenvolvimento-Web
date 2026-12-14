@@ -10,17 +10,17 @@ import {
 } from '../components/icones';
 import { useAuth } from '../context/AuthContext';
 import { mensagemDeErro } from '../api/client';
+import { roleLabel } from '../helpers';
 import {
   useCondominiosPublicos,
   useEntrarCondominio,
   useMinhaSolicitacao,
 } from '../hooks/useCondominios';
 
-type TipoEntrada = 'CONDOMINO' | 'PRESTADOR';
-
 export function EntrarPage() {
   const { usuario, recarregar } = useAuth();
-  const [tipo, setTipo] = useState<TipoEntrada>('CONDOMINO');
+  // Só se pede entrada com o cargo que o administrador atribuiu à conta.
+  const tipo = usuario?.role === 'PRESTADOR' ? 'PRESTADOR' : 'CONDOMINO';
   const [codigo, setCodigo] = useState('');
   const [condominioId, setCondominioId] = useState<number | undefined>();
   const [erro, setErro] = useState('');
@@ -72,6 +72,14 @@ export function EntrarPage() {
     );
   }
 
+  if (usuario.role === 'SINDICO') {
+    return (
+      <div className="card text-center text-muted">
+        O vínculo do síndico com o condomínio é definido pelo administrador.
+      </div>
+    );
+  }
+
   const solicitacao = minha.data;
 
   const enviar = async (e: React.FormEvent) => {
@@ -98,8 +106,8 @@ export function EntrarPage() {
           condomínio
         </h1>
         <p className="text-sm text-muted">
-          Escolha como você quer participar. O gestor do condomínio aprova a
-          solicitação e define seu cargo.
+          Você entra com o cargo atribuído à sua conta. O gestor do condomínio
+          aprova a solicitação.
         </p>
       </div>
 
@@ -137,30 +145,16 @@ export function EntrarPage() {
       )}
 
       <form onSubmit={enviar} className="card space-y-4">
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setTipo('CONDOMINO')}
-            className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-              tipo === 'CONDOMINO'
-                ? 'border-brand-500 bg-brand-500 text-white'
-                : 'border-line text-muted hover:bg-surface-muted'
-            }`}
-          >
-            <HouseIcon className="h-4 w-4" /> Condômino
-          </button>
-          <button
-            type="button"
-            onClick={() => setTipo('PRESTADOR')}
-            className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-              tipo === 'PRESTADOR'
-                ? 'border-brand-500 bg-brand-500 text-white'
-                : 'border-line text-muted hover:bg-surface-muted'
-            }`}
-          >
-            <WrenchIcon className="h-4 w-4" /> Prestador
-          </button>
-        </div>
+        <p className="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink">
+          {tipo === 'PRESTADOR' ? (
+            <WrenchIcon className="h-4 w-4" />
+          ) : (
+            <HouseIcon className="h-4 w-4" />
+          )}
+          <span>
+            Você vai entrar como <strong>{roleLabel[tipo]}</strong>
+          </span>
+        </p>
 
         {tipo === 'CONDOMINO' ? (
           <div>

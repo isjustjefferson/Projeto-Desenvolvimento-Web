@@ -20,18 +20,28 @@ import {
   useExcluirUsuario,
   useImpactoDesvinculacao,
   useDesvincularUsuario,
+  useEditarDetalhe,
   useUsuarios,
 } from '../hooks/useUsuarios';
 import { useAtribuirChamado } from '../hooks/useChamados';
 import { mensagemDeErro } from '../api/client';
 import { gerarTokenReset } from '../api/usuarios';
-import { roleColor, roleLabel, statusColor, statusLabel } from '../helpers';
+import {
+  DETALHE_PADRAO_PRESTADOR,
+  roleColor,
+  roleLabel,
+  statusColor,
+  statusLabel,
+} from '../helpers';
 import { pode } from '../rbac';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import type { Prioridade, Role, Usuario } from '../types';
 
 const roles: Role[] = ['CONDOMINO', 'PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
+
+// Cargos que o síndico pode cadastrar; o admin cadastra qualquer um.
+const cargosDoSindico: Role[] = ['CONDOMINO', 'PRESTADOR'];
 
 // Cargos que o admin pode atribuir a um condômino (o base "Condômino" é o padrão).
 const cargosPromoviveis: Role[] = ['PRESTADOR', 'SINDICO', 'ADMINISTRADOR'];
@@ -73,18 +83,28 @@ function textoConfirmacao(p: PedidoConfirmacao): {
   }
 }
 
+function detalheDe(u: Usuario): string {
+  return (
+    u.unidade ||
+    u.setor ||
+    (u.role === 'PRESTADOR' ? DETALHE_PADRAO_PRESTADOR : '')
+  );
+}
+
 function LinhaMorador({
   m,
   pedirConfirmacao,
   podePromover,
   podeDesvincular,
   aoGerarToken,
+  aoEditarDetalhe,
 }: {
   m: Usuario;
   pedirConfirmacao: (pedido: PedidoConfirmacao) => void;
   podePromover: boolean;
   podeDesvincular: boolean;
   aoGerarToken: (usuario: Usuario) => void;
+  aoEditarDetalhe?: (usuario: Usuario) => void;
 }) {
   const [novoCargo, setNovoCargo] = useState<Role>(
     m.role === 'CONDOMINO' ? 'PRESTADOR' : m.role,
@@ -137,7 +157,7 @@ function LinhaMorador({
         )}
       </td>
       <td data-label="Detalhe" className="px-4 py-3 text-muted">
-        {m.unidade || m.setor || '—'}
+        {detalheDe(m) || '—'}
       </td>
       <td data-label="Status" className="px-4 py-3">
         <span
@@ -180,6 +200,14 @@ function LinhaMorador({
               <UserPlusIcon className="h-3.5 w-3.5 rotate-180" /> Remover cargo
             </button>
           )}
+          {aoEditarDetalhe && (m.role === 'CONDOMINO' || m.role === 'PRESTADOR') && (
+            <button
+              onClick={() => aoEditarDetalhe(m)}
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-surface-muted"
+            >
+              Editar detalhe
+            </button>
+          )}
           <button
             onClick={() => aoGerarToken(m)}
             className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
@@ -220,6 +248,8 @@ export function Usuarios() {
   const desvincularUsuario = useDesvincularUsuario();
   const impactoDesvinculacao = useImpactoDesvinculacao();
   const atribuirChamado = useAtribuirChamado();
+  const editarDetalhe = useEditarDetalhe();
+  const [edicao, setEdicao] = useState<{ alvo: Usuario; detalhe: string } | null>(null);
   const { prestadores } = useDiretorio();
   const [modal, setModal] = useState(false);
   const [nome, setNome] = useState('');
@@ -245,6 +275,7 @@ export function Usuarios() {
     ? pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')
     : false;
   const podePromover = usuario ? pode(usuario.role, 'promover_usuarios') : false;
+  const podeEditarDetalhe = usuario ? pode(usuario.role, 'editar_detalhe') : false;
   const podeDesvincular = usuario ? (pode(usuario.role, 'gerenciar_usuarios') || pode(usuario.role, 'gerenciar_vinculos_condominio')) : false;
   const lista = usuariosQuery.data ?? [];
 
@@ -356,6 +387,19 @@ export function Usuarios() {
     }
   }
 
+  async function salvarDetalhe(e: React.FormEvent) {
+    e.preventDefault();
+    if (!edicao) return;
+    try {
+      await editarDetalhe.mutateAsync({ id: edicao.alvo.id, detalhe: edicao.detalhe });
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível salvar o detalhe.'));
+      return;
+    }
+    setEdicao(null);
+    toast.success('Detalhe atualizado.');
+  }
+
   async function adicionar(e: React.FormEvent) {
     e.preventDefault();
     if (!nome.trim()) return;
@@ -441,6 +485,11 @@ export function Usuarios() {
                     podePromover={podePromover}
                     podeDesvincular={podeDesvincular && u.id !== usuario?.id && (usuario?.role === 'ADMINISTRADOR' || (u.role !== 'SINDICO' && u.role !== 'ADMINISTRADOR'))}
                     aoGerarToken={(alvo) => void gerarToken(alvo)}
+                    aoEditarDetalhe={
+                      podeEditarDetalhe
+                        ? (alvo) => setEdicao({ alvo, detalhe: detalheDe(alvo) })
+                        : undefined
+                    }
                     pedirConfirmacao={(pedido) => setConfirmacao(pedido)}
                   />
                 ))
@@ -578,7 +627,7 @@ export function Usuarios() {
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
             >
-              {(podePromover ? roles : ['CONDOMINO' as Role]).map((r) => (
+              {(podePromover ? roles : cargosDoSindico).map((r) => (
                 <option key={r} value={r}>{roleLabel[r]}</option>
               ))}
             </select>
@@ -631,6 +680,35 @@ export function Usuarios() {
             {criarUsuario.isPending ? 'Criando…' : 'Criar usuário'}
           </button>
         </form>
+      </Modal>
+
+      <Modal
+        open={edicao !== null}
+        onClose={() => setEdicao(null)}
+        title="Editar detalhe"
+      >
+        {edicao && (
+          <form onSubmit={salvarDetalhe} className="space-y-4">
+            <div>
+              <label className="label" htmlFor="usuario-detalhe">Detalhe</label>
+              <input
+                id="usuario-detalhe"
+                className="input"
+                maxLength={120}
+                value={edicao.detalhe}
+                onChange={(e) => setEdicao({ ...edicao, detalhe: e.target.value })}
+              />
+              <p className="mt-1 text-xs text-muted">{edicao.alvo.nome}</p>
+            </div>
+            <button
+              type="submit"
+              className="btn-primary w-full"
+              disabled={editarDetalhe.isPending}
+            >
+              {editarDetalhe.isPending ? 'Salvando…' : 'Salvar'}
+            </button>
+          </form>
+        )}
       </Modal>
 
       <Modal

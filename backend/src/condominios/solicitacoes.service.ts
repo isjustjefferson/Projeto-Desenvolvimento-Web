@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Repository } from 'typeorm';
+import { DETALHE_PADRAO_PRESTADOR } from '../common/detalhe.js';
 import type { SolicitacaoEntrada, UsuarioPublico } from '../contrato.js';
 import { StoreService } from '../dados/store.service.js';
 import type { UsuarioInterno } from '../dados/seed.js';
@@ -57,6 +58,11 @@ export class SolicitacoesService {
   ): Promise<{ ok: true; solicitacao: SolicitacaoEntrada }> {
     if (usuario.condominioId != null) {
       throw new ConflictException('Você já participa de um condomínio.');
+    }
+    if (usuario.role !== dto.tipo) {
+      throw new ForbiddenException(
+        'Você só pode solicitar entrada com o cargo atribuído à sua conta. Se o cargo mudou há pouco, recarregue a página.',
+      );
     }
 
     if (this.usaStore()) {
@@ -172,13 +178,20 @@ export class SolicitacoesService {
         throw new ConflictException('Este usuário já participa de um condomínio.');
       }
 
+      this.validarCargo(usuario.role, dto.papel);
+      const detalhe =
+        dto.papel === 'PRESTADOR'
+          ? (usuario.unidade || usuario.setor || DETALHE_PADRAO_PRESTADOR)
+          : undefined;
+
       const atualizado: UsuarioInterno = {
         ...usuario,
         role: dto.papel,
         condominioId: solicitacao.condominioId,
         especialidade:
-          dto.papel === 'PRESTADOR' ? (dto.especialidade?.trim() ?? usuario.especialidade) : undefined,
-        setor: dto.setor?.trim() ?? usuario.setor,
+          dto.papel === 'PRESTADOR' ? (dto.especialidade?.trim() || usuario.especialidade) : undefined,
+        unidade: detalhe ?? usuario.unidade,
+        setor: detalhe ?? dto.setor?.trim() ?? usuario.setor,
       };
       this.store.atualizarUsuario(atualizado);
 
@@ -215,14 +228,21 @@ export class SolicitacoesService {
         throw new ConflictException('Este usuário já participa de um condomínio.');
       }
 
+      this.validarCargo(usuario.papel, dto.papel);
       usuario.papel = dto.papel;
       usuario.condominioId = solicitacao.condominioId;
       if (dto.papel === 'PRESTADOR') {
-        usuario.especialidade = dto.especialidade?.trim() ?? usuario.especialidade;
+        usuario.especialidade = dto.especialidade?.trim() || usuario.especialidade;
       } else {
         usuario.especialidade = null;
       }
-      if (dto.setor !== undefined) usuario.setor = dto.setor.trim();
+      if (dto.papel === 'PRESTADOR') {
+        const detalhe = usuario.unidade || usuario.setor || DETALHE_PADRAO_PRESTADOR;
+        usuario.unidade = detalhe;
+        usuario.setor = detalhe;
+      } else if (dto.setor !== undefined) {
+        usuario.setor = dto.setor.trim();
+      }
       const usuarioSalvo = await repoUsuario.save(usuario);
 
       solicitacao.status = 'APROVADA';
@@ -325,6 +345,14 @@ export class SolicitacoesService {
     }
     if (gestor.condominioId !== condominioId) {
       throw new ForbiddenException('Você não gerencia este condomínio.');
+    }
+  }
+
+  private validarCargo(atual: string, aprovado: string): void {
+    if (atual !== aprovado) {
+      throw new ConflictException(
+        'O cargo da conta é diferente do aprovado. Recuse o pedido e peça um novo.',
+      );
     }
   }
 
