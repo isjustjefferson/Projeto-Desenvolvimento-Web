@@ -11,6 +11,8 @@
 
 No Render, a API e o frontend acompanham a branch `development` e aguardam a aprovação das verificações do GitHub Actions antes do deploy automático. Antes de publicar mudanças de esquema, confira as migrações no Supabase. Após o deploy da API, verifique `/api/health`.
 
+Para validar o gatilho, confira em **Events** se o deploy automático foi iniciado após o CI e se a revisão publicada corresponde ao commit aprovado no GitHub.
+
 ## Banco de Dados
 
 O PostgreSQL é provisionado pelos scripts em [`../db/`](../db/README.md) (fonte da verdade, `synchronize: false`).
