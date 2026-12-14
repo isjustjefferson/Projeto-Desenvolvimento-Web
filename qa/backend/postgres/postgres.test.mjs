@@ -221,6 +221,26 @@ void test('a ordem documentada no guia do Supabase provisiona uma base nova', as
   assert.equal(stdout.trim(), '1');
 });
 
+void test('migração inicial vincula dados legados e preserva desvínculo na reaplicação', async () => {
+  const banco = 'qa_legado_condominio';
+  await postgres.criarBanco(banco);
+  await postgres.psql(banco, ['-f', '01_tipos.sql', '-f', '02_tabelas.sql']);
+  await postgres.psql(banco, ['-c', `
+    INSERT INTO usuarios (nome, email, papel, senha_hash)
+      VALUES ('Morador legado', 'legado@example.test', 'CONDOMINO', 'hash');
+    INSERT INTO locais (predio) VALUES ('Bloco legado');
+    INSERT INTO chamados (titulo, descricao, categoria, local_id, criado_por_id)
+      VALUES ('Chamado legado', 'Teste', 'ELETRICA', 1, 1);
+  `]);
+  await postgres.psql(banco, ['-f', '15_condominios.sql']);
+  const consulta = `SELECT u.condominio_id, l.condominio_id, c.condominio_id
+    FROM usuarios u CROSS JOIN locais l CROSS JOIN chamados c WHERE u.id = 1`;
+  assert.equal((await postgres.psql(banco, ['-Atc', consulta])).stdout.trim(), '1|1|1');
+  await postgres.psql(banco, ['-c', 'UPDATE usuarios SET condominio_id = NULL WHERE id = 1']);
+  await postgres.psql(banco, ['-f', '15_condominios.sql']);
+  assert.equal((await postgres.psql(banco, ['-Atc', consulta])).stdout.trim(), '|1|1');
+});
+
 void test('health sinaliza schema incompleto quando a migração de condomínios falta', async (t) => {
   const banco = 'qa_schema_incompleto';
   await postgres.criarBanco(banco);

@@ -29,7 +29,33 @@ CREATE TABLE IF NOT EXISTS condominios (
 
 -- 3) Vínculo do usuário com o condomínio.
 --    NULL para ADMINISTRADOR e para usuários com entrada ainda pendente.
-ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS condominio_id integer;
+-- O backfill de usuários só acontece na primeira criação da coluna. Na
+-- reaplicação, NULL também representa contas pendentes ou desvinculadas.
+DO $$
+DECLARE
+    v_condominio integer;
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_attribute
+        WHERE attrelid = 'public.usuarios'::regclass
+          AND attname = 'condominio_id' AND NOT attisdropped
+    ) THEN
+        ALTER TABLE usuarios ADD COLUMN condominio_id integer;
+
+        IF (EXISTS (SELECT 1 FROM chamados) OR EXISTS (SELECT 1 FROM locais)
+            OR EXISTS (SELECT 1 FROM usuarios WHERE papel <> 'ADMINISTRADOR'))
+           AND NOT EXISTS (SELECT 1 FROM condominios) THEN
+            INSERT INTO condominios (nome, codigo_convite)
+            VALUES ('Condomínio Principal', 'PRINCIPAL');
+        END IF;
+
+        SELECT min(id) INTO v_condominio FROM condominios;
+        IF v_condominio IS NOT NULL THEN
+            UPDATE usuarios SET condominio_id = v_condominio
+                WHERE condominio_id IS NULL AND papel <> 'ADMINISTRADOR';
+        END IF;
+    END IF;
+END $$;
 
 -- 4) Solicitações de entrada:
 --    - condômino: informa o código de convite;
@@ -86,8 +112,8 @@ BEGIN
 END $$;
 
 -- 7) Backfill para bancos existentes. Cria um condomínio padrão quando já há
---    dados e nenhum condomínio cadastrado, depois associa usuários não-admin,
---    chamados e locais. Banco novo (ainda sem dados) não cria nada aqui: o seed
+--    dados e nenhum condomínio cadastrado, depois associa chamados e locais.
+--    Os usuários legados foram associados na criação da coluna. Banco novo não cria nada aqui: o seed
 --    é quem insere o condomínio de demonstração.
 DO $$
 DECLARE
@@ -107,8 +133,6 @@ BEGIN
     SELECT min(id) INTO v_condominio FROM condominios;
 
     IF v_condominio IS NOT NULL THEN
-        UPDATE usuarios SET condominio_id = v_condominio
-            WHERE condominio_id IS NULL AND papel <> 'ADMINISTRADOR';
         UPDATE chamados SET condominio_id = v_condominio WHERE condominio_id IS NULL;
         UPDATE locais   SET condominio_id = v_condominio WHERE condominio_id IS NULL;
     END IF;
