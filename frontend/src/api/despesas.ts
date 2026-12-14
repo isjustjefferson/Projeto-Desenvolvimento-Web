@@ -1,7 +1,7 @@
 import type { Despesa } from '../types';
 import { z } from 'zod';
 import { del, get, patch, post } from './client';
-import { respostaDespesaSchema, respostaDespesasSchema } from './schemas';
+import { respostaDespesaSchema, respostaDespesasSchema, respostaOkSchema } from './schemas';
 
 export interface CriarDespesaInput {
   categoria: Despesa['categoria'];
@@ -130,8 +130,3 @@ export async function rejeitarDespesa(chamadoId: number, despesaId: number, moti
   const res = await post(`/chamados/${chamadoId}/despesas/${despesaId}/rejeitar`, { motivo }, respostaDespesaSchema);
   return res.despesa;
 }
-
-const respostaOkSchema = {
-  parse: (v: unknown) => v as { ok: true },
-  safeParse: (v: unknown) => ({ success: true, data: v as { ok: true } }),
-} as any;

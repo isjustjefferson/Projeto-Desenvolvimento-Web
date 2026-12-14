@@ -190,7 +190,7 @@ export function CondominiosPage() {
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="text-sm text-gray-600">
-                    Gestor atual: <strong>{usuarios.find((u) => u.role === 'SINDICO' && (u as any).condominioId === c.id)?.nome ?? 'Nenhum'}</strong>
+                    Gestor atual: <strong>{usuarios.find((u) => u.role === 'SINDICO' && u.condominioId === c.id)?.nome ?? 'Nenhum'}</strong>
                   </div>
                   <button
                     className="btn-secondary"
@@ -201,12 +201,12 @@ export function CondominiosPage() {
                   >
                     <UserCog className="h-4 w-4" /> Definir/trocar gestor
                   </button>
-                  {usuarios.find((u) => u.role === 'SINDICO' && (u as any).condominioId === c.id) && (
+                  {usuarios.find((u) => u.role === 'SINDICO' && u.condominioId === c.id) && (
                     <button
                       className="btn-secondary"
                       disabled={desvincular.isPending}
                       onClick={async () => {
-                        const gestor = usuarios.find((u) => u.role === 'SINDICO' && (u as any).condominioId === c.id);
+                        const gestor = usuarios.find((u) => u.role === 'SINDICO' && u.condominioId === c.id);
                         if (!gestor) return;
                         if (!window.confirm(`Remover ${gestor.nome} como gestor deste condom?nio?`)) return;
                         try {

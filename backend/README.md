@@ -7,6 +7,10 @@
 
   <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
 
+## Deploy da demo
+
+No Render, a API e o frontend acompanham a branch `development` e aguardam a aprovação das verificações do GitHub Actions antes do deploy automático. Antes de publicar mudanças de esquema, confira as migrações no Supabase. Após o deploy da API, verifique `/api/health`.
+
 ## Banco de Dados
 
 O PostgreSQL é provisionado pelos scripts em [`../db/`](../db/README.md) (fonte da verdade, `synchronize: false`).
