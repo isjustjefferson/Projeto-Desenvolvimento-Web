@@ -1,61 +1,29 @@
-# 🛡️ Diretório de Garantia da Qualidade (QA)
+# Garantia da qualidade
 
-**Responsável:** Arthur José ([@ArthurJoseV](https://github.com/ArthurJoseV))  
-**Projeto:** Sistema de Gestão de Chamados de Manutenção Predial  
-**Stack de Testes:** Vitest, Testing Library, Supertest, Playwright, Newman e PostgreSQL
+**Sistema de Gestão de Chamados de Manutenção Predial**\
+Responsável por QA · Arthur José ([@ArthurJoseV](https://github.com/ArthurJoseV))
 
----
+## Documentação da entrega
 
-## Escopo acadêmico
+| Documento | Uso |
+| --- | --- |
+| [Plano de testes](plano-de-testes.md) | Escopo, critérios, ambiente e responsabilidades |
+| [Casos de teste](Casos_de_Teste.xlsx) | Procedimentos, resultados e registros de origem nas abas Testes e Newman |
+| [Matriz de rastreabilidade](Matriz_de_Rastreabilidade.xlsx) | Relação entre requisitos, casos, automação e lacunas |
+| [Matriz de defeitos](Matriz_de_Defeitos.xlsx) | Reprodução, impacto, situação e evidências de cada ocorrência |
+| [Relatório final de QA](RELATORIO_FINAL_QA.md) | Resultados por suíte, cobertura, limitações e conteúdo para o slide |
 
-São **80 casos e verificações**. A seleção reúne 17 unitários de backend, 15 casos Supertest, 16 de interface, 10 jornadas Playwright, 16 verificações Newman e 6 integrações com PostgreSQL. Ao repetir as jornadas em três navegadores e o caso de tela pequena no perfil mobile, a rodada soma **101 execuções**.
+A seleção reúne 64 testes distintos e uma coleção com 16 asserções Newman. Os 43 cenários da planilha agrupam verificações por objetivo. Os códigos CT-001 a CT-043 identificam esses cenários. Os nomes originais dos scripts, inclusive os códigos utilizados pelo Playwright, aparecem no índice de evidências.
 
-## 📌 Estrutura do Diretório de QA
+## Organização da automação
 
-Este diretório centraliza todas as estratégias, artefatos, documentações e automações de testes do sistema:
+- [Backend](backend/) contém os testes unitários, Supertest, integrações com PostgreSQL, configurações e fixtures.
+- [Interface](frontend/) contém os testes de páginas, componentes, permissões e rotas em jsdom.
+- [Playwright](e2e/README.md) descreve os navegadores, os Page Objects e as jornadas.
+- [Postman](postman/README.md) descreve a coleção, a sequência de requisições e a execução pelo Newman.
+- [Suporte](support/) prepara e encerra os serviços locais. Os comandos de QA estão em [package.json](package.json).
 
-```text
-qa/
-├── README.md                      # Este guia geral de QA
-├── plano-de-testes.md             # Plano de Testes formal (matriz de rastreabilidade, massa de dados e casos de teste)
-├── package.json                   # Comandos para executar as suítes a partir de qa/
-├── backend/
-│   ├── unit/                      # Testes unitários, organizados pelos módulos do backend
-│   ├── e2e/                       # Testes de integração da API e helpers (Supertest)
-│   ├── postgres/                  # Integração com PostgreSQL descartável e migrações
-│   ├── tsconfig.json              # Configuração TypeScript dos testes do backend
-│   ├── vitest.config.mjs          # Configuração dos testes unitários
-│   └── vitest.config.e2e.mjs      # Configuração dos testes da API
-├── frontend/
-│   ├── components/                # Testes de componentes
-│   ├── pages/                     # Testes de páginas
-│   ├── *.test.ts(x)               # Testes de rotas protegidas e permissões
-│   ├── setupTests.ts              # Setup e limpeza do DOM
-│   ├── tsconfig.json              # Configuração TypeScript dos testes do frontend
-│   └── vitest.config.mjs          # Configuração Vitest + Testing Library
-├── postman/                       # Validação e testes de regressão de API
-│   ├── Gestao_Chamados.postman_collection.json
-│   ├── Local.postman_environment.json
-│   └── README.md                  # Instruções de execução no Postman e Newman
-├── e2e/                           # Playwright, fixtures, Page Objects e specs
-└── support/                       # Inicialização e limpeza do ambiente descartável
-```
-
----
-
-## 🎯 Entregas de QA no Projeto
-
-| Entrega | Ferramenta / Arquivo | Status | Descrição |
-| :--- | :--- | :---: | :--- |
-| **Plano de Testes** | [plano-de-testes.md](./plano-de-testes.md) | ✅ Atualizado (v2.2) | Mapeamento de RF01 a RF08, RN01 a RN05 e casos de teste detalhados |
-| **Testes de API** | [postman/](./postman/) | ✅ Automatizado | Newman com sessões por perfil, aceite do prestador, orçamentos, despesas e RN01–RN05 |
-| **Testes E2E (Web)** | [e2e/](./e2e/) | ✅ Automatizado | Suíte Playwright cobrindo autenticação, chamados, ciclo de vida, orçamentos/despesas, RBAC, dashboard e UI |
-| **Integração com banco** | [backend/postgres/](./backend/postgres/) | ⚠️ Com defeitos reproduzidos | Fluxo persistente, isolamento entre condomínios, health e migrações |
-| **Resultados e defeitos** | [RELATORIO_FINAL_QA.md](./RELATORIO_FINAL_QA.md) | ✅ Registrado | Execuções, cobertura, evidências e pendências |
-
----
-
-## 🚀 Como Executar os Testes
+## Como executar os testes
 
 ### Preparação
 
@@ -107,7 +75,7 @@ npm run coverage:api
 npm run coverage:frontend
 ```
 
-Os comandos existentes nas aplicações continuam disponíveis e apontam para os arquivos em `qa/`:
+Os comandos das aplicações também usam os arquivos de `qa/`.
 
 ```powershell
 # A partir da raiz do repositório.
@@ -127,4 +95,4 @@ Os testes Supertest usam o modo em memória e fixtures para integrações espec�
 | Newman JUnit e resumo JSON sem cabeçalhos e corpos de requisição | `qa/test-results/postman/` |
 | PostgreSQL JUnit e logs dos processos de QA | `qa/test-results/postgres/` |
 
-Esses diretórios ficam ignorados pelo Git. Consulte [Playwright](https://playwright.dev/docs/test-reporters) e [Vitest](https://vitest.dev/guide/coverage.html) para outros formatos de relatório.
+Os diretórios de evidência são locais e ignorados pelo Git. Os comandos geram novas saídas nos caminhos acima. O relatório final identifica a cópia da rodada acadêmica. Consulte [Playwright](https://playwright.dev/docs/test-reporters) e [Vitest](https://vitest.dev/guide/coverage.html) para outros formatos de relatório.
