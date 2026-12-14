@@ -49,13 +49,13 @@ describe("Chamados (e2e) — Triagem e indicação", () => {
 
     const recusado = await responderIndicacao(app, 3, 3, 201, false);
     expect(recusado.body.chamado).toMatchObject({
-      status: "RECUSADO_PELO_PRESTADOR",
+      status: "REVISADO",
       prestadorId: null,
     });
     expect(recusado.body.chamado.historico[0]).toMatchObject({
       usuarioId: 3,
       de: "AGUARDANDO_ACEITE",
-      para: "RECUSADO_PELO_PRESTADOR",
+      para: "REVISADO",
       observacao: "Prestador recusou a indicação.",
     });
 

@@ -594,6 +594,7 @@ export class ChamadosService {
         throw new BadRequestException('Apenas chamados revisados podem ser iniciados.');
       }
       this.validarDonoPrestador(chamado, autenticado);
+      this.validarTemPrestador(chamado.prestadorId);
       await this.validarSemOrcamentoPendente(id);
       return this.transicionar(chamado, autenticado, 'EM_ANDAMENTO');
     }
@@ -608,6 +609,7 @@ export class ChamadosService {
       );
     }
     this.validarDonoTecnicoContrato(mapChamadoToContrato(chamadoEnt as any), autenticado);
+    this.validarTemPrestador(chamadoEnt.tecnicoId);
     await this.validarSemOrcamentoPendente(id);
     const result = await this.transicionarRepo(chamadoEnt as any, autenticado, 'EM_ANDAMENTO');
     return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(mapChamadoToContrato(result as any), autenticado) };
@@ -969,6 +971,16 @@ export class ChamadosService {
       if (f.ate && criado > new Date(f.ate).getTime()) return false;
     }
     return true;
+  }
+
+  // Um chamado pode voltar a REVISADO sem prestador (recusa da indicação ou
+  // desvínculo); nesse estado ninguém inicia o atendimento, nem a gestão.
+  private validarTemPrestador(prestadorId?: number | null): void {
+    if (!prestadorId) {
+      throw new BadRequestException(
+        'Atribua um prestador antes de iniciar o atendimento.',
+      );
+    }
   }
 
   private validarDonoPrestador(c: Chamado, usuario: UsuarioInterno): void {
@@ -1946,16 +1958,16 @@ export class ChamadosService {
     id: number,
     usuario: UsuarioInterno,
   ): Promise<{ ok: true; candidaturas: CandidaturaChamado[] }> {
-    if (usuario.role !== 'SINDICO' && usuario.role !== 'ADMINISTRADOR') {
-      throw new ForbiddenException('Sem permissão para listar candidaturas.');
-    }
     const chamado = await this.buscarChamadoContrato(id, usuario);
     void chamado;
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
       return { ok: true, candidaturas: [] };
     }
     const lista = await this.candidaturaRepo.find({
-      where: { chamadoId: id },
+      where: {
+        chamadoId: id,
+        ...(usuario.role === 'PRESTADOR' ? { prestadorId: usuario.id } : {}),
+      },
       order: { criadoEm: 'ASC' },
     });
     return {
@@ -2064,42 +2076,42 @@ export class ChamadosService {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
       const chamado = this.buscar(id);
       if (chamado.status !== 'REVISADO' && chamado.status !== 'RECUSADO_PELO_PRESTADOR') {
-        throw new BadRequestException('Apenas chamados revisados ou recusados pelo prestador podem ser atribu?dos.');
+        throw new BadRequestException('Apenas chamados revisados ou recusados pelo prestador podem ser atribuídos.');
       }
       if (chamado.prestadorId) {
-        throw new BadRequestException('O chamado j? possui prestador atribu?do.');
+        throw new BadRequestException('O chamado já possui prestador atribuído.');
       }
       const prestador = this.store.getUsuarioInternoPorId(dados.prestadorId);
       if (!prestador || prestador.role !== 'PRESTADOR') {
-        throw new BadRequestException('Informe um prestador v?lido.');
+        throw new BadRequestException('Informe um prestador válido.');
       }
       if (!this.mesmoCondominio(prestador, autenticado) || !this.mesmoCondominio(chamado, autenticado)) {
-        throw new BadRequestException('Informe um prestador v?lido.');
+        throw new BadRequestException('Informe um prestador válido.');
       }
       const prioridade = dados.prioridade ?? chamado.prioridade ?? chamado.classificacao?.prioridadeSugerida ?? 'MEDIA';
-      return this.transicionar(chamado, autenticado, 'AGUARDANDO_ACEITE', `Prestador atribu?do pelo gestor. Prioridade: ${prioridade}.`, { prioridade, prestadorId: dados.prestadorId } as any);
+      return this.transicionar(chamado, autenticado, 'AGUARDANDO_ACEITE', `Prestador atribuído pelo gestor. Prioridade: ${prioridade}.`, { prioridade, prestadorId: dados.prestadorId } as any);
     }
 
     const chamadoEnt = await this.chamadoRepo.findOne({
       where: { id },
       relations: { local: true, criadoPor: true, tecnico: true, historicos: true },
     } as any);
-    if (!chamadoEnt) throw new NotFoundException('Chamado n?o encontrado.');
+    if (!chamadoEnt) throw new NotFoundException('Chamado não encontrado.');
     if (chamadoEnt.status !== 'REVISADO' && chamadoEnt.status !== 'RECUSADO_PELO_PRESTADOR') {
-      throw new BadRequestException('Apenas chamados revisados ou recusados pelo prestador podem ser atribu?dos.');
+      throw new BadRequestException('Apenas chamados revisados ou recusados pelo prestador podem ser atribuídos.');
     }
     if ((chamadoEnt as any).tecnicoId) {
-      throw new BadRequestException('O chamado j? possui prestador atribu?do.');
+      throw new BadRequestException('O chamado já possui prestador atribuído.');
     }
     const prestadorEnt = await this.usuarioRepo.findOne({ where: { id: dados.prestadorId } as any });
     if (!prestadorEnt || (prestadorEnt as any).papel !== 'PRESTADOR') {
-      throw new BadRequestException('Informe um prestador v?lido.');
+      throw new BadRequestException('Informe um prestador válido.');
     }
     if ((prestadorEnt as any).condominioId != null && (prestadorEnt as any).condominioId !== (chamadoEnt as any).condominioId) {
-      throw new BadRequestException('Informe um prestador v?lido.');
+      throw new BadRequestException('Informe um prestador válido.');
     }
     if (autenticado.role !== 'ADMINISTRADOR' && autenticado.condominioId != null && (chamadoEnt as any).condominioId !== autenticado.condominioId) {
-      throw new ForbiddenException('Acesso restrito ao condom?nio do chamado.');
+      throw new ForbiddenException('Acesso restrito ao condomínio do chamado.');
     }
     const chamadoContrato = mapChamadoToContrato(chamadoEnt as any);
     const prioridade = dados.prioridade ?? (chamadoContrato as any).prioridade ?? (chamadoContrato as any).classificacao?.prioridadeSugerida ?? 'MEDIA';
@@ -2107,7 +2119,7 @@ export class ChamadosService {
       chamadoEnt as any,
       autenticado,
       'AGUARDANDO_ACEITE',
-      `Prestador atribu?do pelo gestor. Prioridade: ${prioridade}.`,
+      `Prestador atribuído pelo gestor. Prioridade: ${prioridade}.`,
       { prioridade, tecnicoId: dados.prestadorId },
     );
     return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(mapChamadoToContrato(result as any), autenticado) };
@@ -2150,9 +2162,11 @@ export class ChamadosService {
       const result = await this.transicionarRepo(
         chamadoEnt as any,
         usuario,
-        'RECUSADO_PELO_PRESTADOR',
+        'REVISADO',
         'Prestador recusou a indicação.',
-        { tecnicoId: null },
+        // A relação carregada precisa ser limpa junto: se ficar, o TypeORM
+        // regrava o tecnico_id a partir dela.
+        { tecnicoId: null, tecnico: null },
       );
       return { ok: true, chamado: this.prepararChamadoParaRespostaContrato(mapChamadoToContrato(result as any), usuario) };
     }

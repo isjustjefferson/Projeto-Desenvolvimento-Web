@@ -319,7 +319,7 @@ export class UsuariosService {
       return { ok: true, usuario: this.paraPublico(alvo), chamadosAtivos: ativos.length, chamados: ativos.map((c) => ({ id: c.id, titulo: c.titulo, status: c.status })) };
     }
     const alvo = await this.usuarioRepo.findOne({ where: { id } });
-    if (!alvo) throw new NotFoundException('Usu?rio n?o encontrado.');
+    if (!alvo) throw new NotFoundException('Usuário não encontrado.');
     this.validarPodeGerenciarVinculo(autenticado, this.entidadeParaInterno(alvo));
     const chamadoRepo = this.chamadoRepo ?? this.usuarioRepo.manager.getRepository(ChamadoEntity);
     const ativos = await chamadoRepo.find({
@@ -347,7 +347,7 @@ export class UsuariosService {
       }
       const ativos = this.store.getChamados().filter((c) => c.prestadorId === alvo.id && this.ehChamadoAtivoPrestador(c.status));
       if (ativos.length > 0 && !forcar) {
-        throw new ConflictException({ message: 'O prestador possui chamados ativos. Confirme o desv?nculo para reabri-los.', codigo: 'DESVINCULO_COM_CHAMADOS_ATIVOS', chamadosAtivos: ativos.length, chamados: ativos.map((c) => ({ id: c.id, titulo: c.titulo, status: c.status })) } as any);
+        throw new ConflictException({ message: 'O prestador possui chamados ativos. Confirme o desvínculo para reabri-los.', codigo: 'DESVINCULO_COM_CHAMADOS_ATIVOS', chamadosAtivos: ativos.length, chamados: ativos.map((c) => ({ id: c.id, titulo: c.titulo, status: c.status })) } as any);
       }
       const agora = new Date().toISOString();
       const reabertos: { id: number; titulo: string; status: string }[] = [];
@@ -361,8 +361,8 @@ export class UsuariosService {
           para,
           dataHora: agora,
           observacao: de === 'EM_ANDAMENTO'
-            ? 'Chamado reaberto para triagem porque o prestador foi desvinculado do condom?nio durante a execu??o.'
-            : 'Chamado reaberto para triagem porque o prestador foi desvinculado do condom?nio antes do aceite.',
+            ? 'Chamado reaberto para triagem porque o prestador foi desvinculado do condomínio durante a execução.'
+            : 'Chamado reaberto para triagem porque o prestador foi desvinculado do condomínio antes do aceite.',
         };
         const atualizado = { ...chamado, status: para, prestadorId: null, atualizadoEm: agora, historico: [...(chamado.historico ?? []), historico] };
         this.store.salvarChamado(atualizado as any);
@@ -374,7 +374,7 @@ export class UsuariosService {
     }
 
     const alvo = await this.usuarioRepo.findOne({ where: { id } });
-    if (!alvo) throw new NotFoundException('Usu?rio n?o encontrado.');
+    if (!alvo) throw new NotFoundException('Usuário não encontrado.');
     this.validarPodeGerenciarVinculo(autenticado, this.entidadeParaInterno(alvo));
     if (alvo.condominioId == null) {
       return { ok: true, usuario: mapUsuarioToContrato(alvo), chamadosReabertos: 0, chamados: [] };
@@ -386,7 +386,7 @@ export class UsuariosService {
       const cRepo = manager.getRepository(ChamadoEntity);
       const hRepo = manager.getRepository(HistoricoEntity);
       const alvoTx = await usuarioRepo.findOne({ where: { id } });
-      if (!alvoTx) throw new NotFoundException('Usu?rio n?o encontrado.');
+      if (!alvoTx) throw new NotFoundException('Usuário não encontrado.');
       this.validarPodeGerenciarVinculo(autenticado, this.entidadeParaInterno(alvoTx));
 
       const ativosTx = await cRepo.find({
@@ -398,13 +398,13 @@ export class UsuariosService {
         order: { id: 'ASC' },
       });
       if (ativosTx.length > 0 && !forcar) {
-        throw new ConflictException({ message: 'O prestador possui chamados ativos. Confirme o desv?nculo para reabri-los.', codigo: 'DESVINCULO_COM_CHAMADOS_ATIVOS', chamadosAtivos: ativosTx.length, chamados: ativosTx.map((c: any) => ({ id: c.id, titulo: c.titulo, status: c.status })) } as any);
+        throw new ConflictException({ message: 'O prestador possui chamados ativos. Confirme o desvínculo para reabri-los.', codigo: 'DESVINCULO_COM_CHAMADOS_ATIVOS', chamadosAtivos: ativosTx.length, chamados: ativosTx.map((c: any) => ({ id: c.id, titulo: c.titulo, status: c.status })) } as any);
       }
 
       for (const chamado of ativosTx as any[]) {
         const de = chamado.status as string;
         chamado.status = 'REVISADO';
-        chamado.prestadorId = null;
+        chamado.tecnicoId = null;
         await cRepo.save(chamado);
         await hRepo.save(hRepo.create({
           chamadoId: chamado.id,
@@ -412,8 +412,8 @@ export class UsuariosService {
           deStatus: de as any,
           paraStatus: 'REVISADO' as any,
           observacao: de === 'EM_ANDAMENTO'
-            ? 'Chamado reaberto para triagem porque o prestador foi desvinculado do condom?nio durante a execu??o.'
-            : 'Chamado reaberto para triagem porque o prestador foi desvinculado do condom?nio antes do aceite.',
+            ? 'Chamado reaberto para triagem porque o prestador foi desvinculado do condomínio durante a execução.'
+            : 'Chamado reaberto para triagem porque o prestador foi desvinculado do condomínio antes do aceite.',
         }));
         reabertos.push({ id: chamado.id, titulo: chamado.titulo, status: 'REVISADO' });
       }
@@ -447,20 +447,20 @@ export class UsuariosService {
 
   private validarPodeGerenciarVinculo(autenticado: UsuarioInterno, alvo: UsuarioInterno): void {
     if (alvo.id === autenticado.id) {
-      throw new BadRequestException('Voc? n?o pode desvincular a pr?pria conta.');
+      throw new BadRequestException('Você não pode desvincular a própria conta.');
     }
     if (autenticado.role === 'ADMINISTRADOR') return;
     if (autenticado.role !== 'SINDICO') {
       throw new ForbiddenException('Acesso restrito ao gestor ou administrador.');
     }
     if (autenticado.condominioId == null || alvo.condominioId !== autenticado.condominioId) {
-      throw new ForbiddenException('Voc? s? pode gerenciar membros do seu condom?nio.');
+      throw new ForbiddenException('Você só pode gerenciar membros do seu condomínio.');
     }
     if (alvo.role === 'SINDICO' || alvo.role === 'ADMINISTRADOR') {
-      throw new ForbiddenException('O gestor n?o pode desvincular outro gestor ou administrador.');
+      throw new ForbiddenException('O gestor não pode desvincular outro gestor ou administrador.');
     }
     if (alvo.role !== 'CONDOMINO' && alvo.role !== 'PRESTADOR') {
-      throw new ForbiddenException('Perfil n?o permitido para desv?nculo.');
+      throw new ForbiddenException('Perfil não permitido para desvínculo.');
     }
   }
 private paraPublico({ senhaHash: _senha, ...usuario }: UsuarioInterno): UsuarioPublico {

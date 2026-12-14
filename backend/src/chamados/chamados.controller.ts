@@ -99,7 +99,7 @@ export class ChamadosController {
   }
 
   @Get(':id/candidaturas')
-  @Roles('SINDICO', 'ADMINISTRADOR')
+  @Roles('PRESTADOR', 'SINDICO', 'ADMINISTRADOR')
   listarCandidaturas(
     @Param('id', ParseIntPipe) id: number,
     @UsuarioAtual() usuario: UsuarioInterno,

@@ -391,16 +391,16 @@ export class RejeitarDespesaDto {
 }
 
 export class CorrigirValorOcrDto {
-  @IsInt({ message: 'Valor inv?lido.' })
+  @IsInt({ message: 'Valor inválido.' })
   @Min(1, { message: 'Valor deve ser maior que zero.' })
   valorCentavos!: number;
 }
 
 export class AtribuirChamadoDto {
-  @IsInt({ message: 'Informe um prestador v?lido.' })
+  @IsInt({ message: 'Informe um prestador válido.' })
   prestadorId!: number;
 
   @IsOptional()
-  @IsIn(PRIORIDADES, { message: 'Prioridade inv?lida.' })
+  @IsIn(PRIORIDADES, { message: 'Prioridade inválida.' })
   prioridade?: Prioridade;
 }

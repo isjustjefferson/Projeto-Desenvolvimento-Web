@@ -173,6 +173,42 @@ void test('ciclo financeiro e sessão sobrevivem ao reinício da API de Chamados
   assert.ok(despesas.despesas.some((item) => item.id === despesa.id && item.status === 'APROVADA'));
 });
 
+void test('recusa e desvínculo devolvem o chamado para candidatura no banco', async (t) => {
+  const banco = 'qa_reabertura';
+  await baseComSeed(banco);
+  const api = await apiDeTeste(t, banco);
+  const getUrl = () => api.url;
+  const morador = sessao(getUrl);
+  const sindico = sessao(getUrl);
+  const primeiro = sessao(getUrl);
+  const segundo = sessao(getUrl);
+  await morador.entrar('ana@predial.com');
+  await sindico.entrar('ricardo@predial.com');
+  const primeiroId = (await primeiro.entrar('joao@predial.com')).id;
+  const segundoId = (await segundo.entrar('marta@predial.com')).id;
+  const rota = await abrirChamado(morador, 'Chamado recusado pelo prestador');
+
+  await sindico.requisitar('POST', rota + '/aprovar', 201, { prioridade: 'ALTA', prestadorId: primeiroId });
+  await primeiro.requisitar('POST', rota + '/resposta-atribuicao', 201, { aceitar: false });
+  const recusado = (await sindico.requisitar('GET', rota, 200)).chamado;
+  assert.equal(recusado.status, 'REVISADO');
+  assert.equal(recusado.prestadorId ?? null, null);
+  await sindico.requisitar('POST', rota + '/iniciar', 400);
+
+  await segundo.requisitar('POST', rota + '/candidaturas', 201, {});
+  await primeiro.requisitar('POST', rota + '/candidaturas', 201, {});
+  const propria = await segundo.requisitar('GET', rota + '/candidaturas', 200);
+  assert.deepEqual(propria.candidaturas.map((c) => c.prestadorId), [segundoId]);
+  const todas = await sindico.requisitar('GET', rota + '/candidaturas', 200);
+  assert.equal(todas.candidaturas.length, 2);
+
+  await sindico.requisitar('POST', rota + '/candidaturas/' + segundoId + '/aprovar', 201);
+  await sindico.requisitar('POST', '/usuarios/' + segundoId + '/desvincular', 201, { forcar: true });
+  const reaberto = (await sindico.requisitar('GET', rota, 200)).chamado;
+  assert.equal(reaberto.status, 'REVISADO');
+  assert.equal(reaberto.prestadorId ?? null, null);
+});
+
 void test('gestores consultam somente seu condomínio e desvínculo atualiza a sessão', async (t) => {
   const banco = 'qa_condominios';
   await baseComSeed(banco);
