@@ -36,15 +36,34 @@ export class HealthController {
       if (!this.dataSource.isInitialized) {
         throw new Error('DataSource not initialized');
       }
-      const [schema] = await this.dataSource.query<{ sessoes: boolean; ocr: boolean }[]>(
+      const [schema] = await this.dataSource.query<{
+        sessoes: boolean;
+        ocr: boolean;
+        aceite: boolean;
+        condominios: boolean;
+      }[]>(
         `SELECT to_regclass('public.sessoes_autenticacao') IS NOT NULL AS sessoes,
                 EXISTS (
                   SELECT 1 FROM pg_attribute
                   WHERE attrelid = to_regclass('public.trabalhos_ocr')
                     AND attname = 'rascunho_expira_em' AND NOT attisdropped
-                ) AS ocr`,
+                ) AS ocr,
+                to_regclass('public.chamado_candidaturas') IS NOT NULL AND (
+                  SELECT count(*) = 2 FROM pg_enum
+                  WHERE enumtypid = to_regtype('public.status')
+                    AND enumlabel IN ('AGUARDANDO_ACEITE', 'RECUSADO_PELO_PRESTADOR')
+                ) AS aceite,
+                to_regclass('public.condominios') IS NOT NULL
+                  AND to_regclass('public.solicitacoes_entrada') IS NOT NULL
+                  AND (
+                    SELECT count(*) = 3 FROM pg_attribute
+                    WHERE attrelid IN (to_regclass('public.usuarios'),
+                                       to_regclass('public.chamados'),
+                                       to_regclass('public.locais'))
+                      AND attname = 'condominio_id' AND NOT attisdropped
+                  ) AS condominios`,
       );
-      schemaPronto = !!schema?.sessoes && !!schema.ocr;
+      schemaPronto = !!schema && schema.sessoes && schema.ocr && schema.aceite && schema.condominios;
     } catch {
       throw new HttpException(
         {
