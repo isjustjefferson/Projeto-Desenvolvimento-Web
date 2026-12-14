@@ -31,6 +31,7 @@ db/
 13_ocr_rascunho.sql            # análise de imagem antes de salvar a despesa
 14_migracao_status_aceite.sql  # AGUARDANDO_ACEITE e RECUSADO_PELO_PRESTADOR
 15_condominios.sql             # condomínios, vínculo do usuário e solicitações de entrada
+16_chamado_candidaturas.sql     # tabela e proteções de candidaturas para bancos existentes
 └── scripts/
     └── iniciar-banco.ps1          # Script de provisionamento
 ```
@@ -105,6 +106,7 @@ psql -U postgres -v ON_ERROR_STOP=1 -f db/11_trabalhos_ocr.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/12_sessoes_autenticacao.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/13_ocr_rascunho.sql
 psql -U postgres -v ON_ERROR_STOP=1 -f db/14_migracao_status_aceite.sql
+psql -U postgres -v ON_ERROR_STOP=1 -f db/16_chamado_candidaturas.sql
 ```
 
 > **Importante:** Sempre use `-v ON_ERROR_STOP=1`. Sem isso, o `psql` continua após erro e retorna sucesso.

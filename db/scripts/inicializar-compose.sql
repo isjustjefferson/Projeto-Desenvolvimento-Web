@@ -20,3 +20,4 @@ RESET predial.seed_local;
 \i /provisionamento/12_sessoes_autenticacao.sql
 \i /provisionamento/13_ocr_rascunho.sql
 \i /provisionamento/14_migracao_status_aceite.sql
+\i /provisionamento/16_chamado_candidaturas.sql

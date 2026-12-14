@@ -39,6 +39,7 @@ Invoke-Expression "$base db/04_check_rn04.sql"
 Invoke-Expression "$base db/05_indices.sql"
 Invoke-Expression "$base db/05b_indices_despesas.sql"
 Invoke-Expression "$base db/06_migracao_papel.sql"
+Invoke-Expression "$base db/15_condominios.sql"
 Invoke-Expression "$base db/07_seed_demo.sql"
 Invoke-Expression "$base db/08_orcamentos.sql"
 Invoke-Expression "$base db/09_nota_fiscal_ocr.sql"
@@ -47,9 +48,14 @@ Invoke-Expression "$base db/11_trabalhos_ocr.sql"
 Invoke-Expression "$base db/12_sessoes_autenticacao.sql"
 Invoke-Expression "$base db/13_ocr_rascunho.sql"
 Invoke-Expression "$base db/14_migracao_status_aceite.sql"
+Invoke-Expression "$base db/16_chamado_candidaturas.sql"
 ```
 
 Alternativa: rodar os mesmos arquivos no **SQL Editor** do Supabase, na mesma ordem, conferindo erros.
+
+### Atualizar um banco existente
+
+Em um banco que já tem as migrações anteriores, execute [`16_chamado_candidaturas.sql`](16_chamado_candidaturas.sql) antes de publicar a API. O script pode ser reaplicado e preserva os registros. Ele cria a tabela se estiver ausente e completa suas restrições, índices e proteção por linha. Depois da publicação, confirme que `/api/health` retorna `200`.
 
 ## 4) Preparar as credenciais da demo
 
@@ -72,7 +78,7 @@ O comando ativa as contas novas do seed e gera uma senha diferente por conta. Em
 ```sql
 SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename;
 -- Esperado incluir: usuarios, locais, chamados, historicos, tokens_reset, despesas,
--- anexos_despesa, orcamentos, trabalhos_ocr, sessoes_autenticacao
+-- anexos_despesa, orcamentos, trabalhos_ocr, sessoes_autenticacao, chamado_candidaturas
 SELECT count(*) FROM pg_constraint WHERE contype = 'f';
 SELECT count(*) FROM pg_constraint WHERE contype = 'c';
 SELECT enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'status' ORDER BY enumsortorder;
