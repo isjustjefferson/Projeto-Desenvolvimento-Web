@@ -105,8 +105,8 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 | Código | Requisito | Situação |
 | :--- | :--- | :--- |
 | RNF01 | Interface mobile-first e responsiva | ✅ Implementado |
-| RNF02 | Rota `/health` e logs estruturados | 🟡 Parcial: `/health` existe; faltam os logs estruturados |
-| RNF03 | Testes automatizados em CI/CD a cada Pull Request | 🟡 Parcial: testes unitários e e2e existem; o pipeline de CI ainda não foi configurado |
+| RNF02 | Rota de saúde e logs estruturados | ✅ Validado na demo com `GET /api/health`, logs HTTP em JSON e eventos da fila PaddleOCR |
+| RNF03 | Testes automatizados e deploy condicionado ao CI | ✅ GitHub Actions executa verificações em pushes e pull requests. O deploy automático após o CI foi validado no Render. |
 
 Os arquivos de backlog (`BACKLOG.md`, `BACKLOG_2.md` e `BACKLOG_3.md`) são documentos locais e estão ignorados pelo Git.
 
@@ -151,7 +151,7 @@ Invoke-RestMethod http://127.0.0.1:3000/api/health
 Invoke-RestMethod http://127.0.0.1:3001/api/health
 ```
 
-Os dois health checks devem retornar `status: ok` e `database: up`. Um retorno `503` com `schema: incomplete` indica que falta uma migração de sessão ou da fila OCR. Em um volume novo, o Compose aplica os scripts de `db/` automaticamente.
+Os dois health checks devem retornar `status: ok` e `database: up`. Um retorno `503` com `schema: incomplete` indica que falta uma estrutura obrigatória de sessões, OCR, aceite, candidaturas ou condomínios. Em um volume novo, o Compose aplica os scripts de `db/` automaticamente.
 
 Para testar a interface, instale as dependências do frontend com Node.js 24.15 ou superior na série 24 e abra `http://127.0.0.1:5173`. O proxy do Vite encaminha `/api` para Chamados na porta 3000.
 
