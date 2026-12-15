@@ -20,7 +20,7 @@ Toda transição de status gera um registro de histórico com autor, data/hora e
 
 ### Candidatura e indicação de prestadores
 
-O frontend apresenta os dois caminhos de atribuição: o prestador pode se candidatar a um chamado aberto da sua especialidade e o síndico pode selecionar um candidato; ou o síndico pode indicar diretamente um prestador, que aceita ou recusa. A interface está preparada para esses fluxos, mas as rotas, os status intermediários e o armazenamento das candidaturas ainda dependem do backend e do banco de dados.
+O prestador pode se candidatar a um chamado aberto da sua especialidade e o síndico pode selecionar um candidato; ou o síndico pode indicar diretamente um prestador, que aceita ou recusa. O frontend, o backend e o banco já suportam esses fluxos (candidaturas, atribuição direta e resposta de aceite/recusa), com os status intermediários `AGUARDANDO_ACEITE` e `RECUSADO_PELO_PRESTADOR`.
 
 ## Perfis de acesso
 
@@ -54,20 +54,26 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 - **Dashboard** com indicadores (abertos, concluídos, aguardando triagem, críticos pendentes), distribuição por status, prioridade e categoria, e a **fila de triagem do síndico** listando os chamados aguardando aprovação.
 - **Lista de chamados** com busca e filtros (status, prioridade, categoria e condômino), filtros compartilháveis pela URL, **alternância entre cards e lista compacta** e **paginação**. Prestadores têm abas para chamados disponíveis e atribuídos, com recorte por especialidade.
 - Abertura de chamado com foto; detalhe do chamado com triagem, atendimento, conclusão, histórico e despesas (lançamento, anexos, aprovação e rejeição).
-- Interface preparada para candidatura do prestador, seleção de candidatos pelo síndico e aceite ou recusa de indicações diretas. As rotas e os status intermediários ainda dependem do backend e do banco.
+- Candidatura do prestador, seleção de candidatos pelo síndico e aceite/recusa de indicações diretas, integradas ao backend.
 - **Relatório de despesas** para o síndico.
 - **Usuários:** o administrador cadastra qualquer perfil, altera cargos e edita o detalhe de condôminos e prestadores. O síndico cadastra condôminos e prestadores, já vinculados ao próprio condomínio. Quem vira prestador começa com o detalhe “Manutenção”.
 - Controle de acesso por perfil nas rotas e na interface; validação das respostas da API com Zod.
 - Componente de campo monetário com máscara de R$ (`CampoMoeda`).
 
 ### Backend (`backend/`)
-- API REST em NestJS sob o prefixo `/api`, com validação global dos dados de entrada.
-- Autenticação e autorização por perfil (guards `AuthGuard` e `RolesGuard`).
-- Regras de negócio do fluxo de chamados, histórico de movimentações e bloqueio de conclusão com despesas pendentes.
-- **Isolamento por condomínio:** chamados são filtrados pelo condomínio do usuário; a abertura exige vínculo e prestadores só atuam no próprio condomínio.
-- Sugestão automática de criticidade na abertura: classificador por regras e palavras-chave, com sugestão complementar opcional por IA via FastAPI e Ollama local. Sem IA, a classificação por regras continua sendo usada.
-- Despesas e anexos com aprovação/rejeição; relatório de despesas.
-- Integração com **PostgreSQL via TypeORM** (entidades, repositórios e mappers). A migração dos serviços para o banco está em andamento, e parte dos dados ainda passa pela camada em memória (`StoreService`).
+- **Base da API:** NestJS 12 (TypeScript/ESM) sob `/api`; validação global de DTOs (`ValidationPipe`, `whitelist` + `transform`); limite de corpo `40mb` para payloads com imagem base64; proteção de mutações por origem/cabeçalho (`X-Predial-Request` + `Sec-Fetch-Site`); logs HTTP estruturados em JSON e filtro global de erros (`backend/src/main.ts`, `backend/src/app.config.ts`).
+- **Auth e autorização:** login, cadastro, logout e redefinição de senha por token. Sessão de 8h em cookie HttpOnly `predial_sessao`, persistida/validada/revogada no backend. `forgot/reset-password` seguem indisponíveis. RBAC por `AuthGuard` + `RolesGuard` (`CONDOMINO`, `PRESTADOR`, `SINDICO`, `ADMINISTRADOR`) (`backend/src/auth/*`, `backend/src/common/guards/*`).
+- **Módulos/rotas implementadas:**
+  - `chamados`: listar/detalhar/resumo, abrir, aprovar, recusar, iniciar, concluir, candidaturas (listar/solicitar/selecionar), atribuição direta e resposta de aceite/recusa (`backend/src/chamados/chamados.controller.ts`).
+  - `financeiro`: orçamentos (listar/criar/aprovar/rejeitar), despesas/anexos (CRUD, download de anexo), aprovação/rejeição de despesas (`backend/src/financeiro/financeiro.controller.ts`).
+  - `ocr`: rascunho e OCR de anexo de despesa; fila para worker externo com `POST /api/fiscal/trabalhos/reservar` e `/finalizar`, protegidas por `X-Ocr-Worker-Token` (`OCR_WORKER_TOKEN`) (`backend/src/financeiro/ocr*.ts`).
+  - `usuarios`: listar/resumo/criar, alterar cargo, editar detalhe, gerar token de reset, impacto de desvinculação e desvincular (`backend/src/usuarios/usuarios.controller.ts`).
+  - `condominios`/`solicitacoes`: condomínios públicos/meu/CRUD/gestor, código de convite, solicitar entrada e aprovar/recusar (`backend/src/condominios/*`).
+  - `relatorios`: relatório de despesas. `health`: conexão do banco + verificação de schema obrigatório (sessões, OCR, aceite/candidaturas, condomínios).
+- **Regras de negócio:** isolamento por condomínio e recorte por perfil; histórico de transições; bloqueio de conclusão com despesa pendente (RN04); criticidade por regras com complemento opcional via FastAPI/Ollama (`CRITICIDADE_IA_*`) e fallback para regras (`backend/src/chamados/criticidade*.ts`).
+- **Dados/persistência:** PostgreSQL + TypeORM (`synchronize: false`), entidades/mappers em `backend/src/database/*`. Migração híbrida: `StoreService` ainda é usado por auth/sessões, usuários, condomínios/solicitações, chamados e relatórios (`backend/src/dados/store.service.ts`).
+- **Execução split:** `AppModule` (monólito), `ChamadosAppModule` + proxy financeiro por `FINANCEIRO_URL`, `FinanceiroAppModule` por `APP_SERVICE=financeiro`. No modo separado, `FINANCEIRO_TOKEN` é obrigatório; o Financeiro valida token interno e o Chamados valida a sessão antes de encaminhar rotas financeiras.
+- **Config/scripts:** `.env` (`DATABASE_URL`/`DB_*`, `DB_SSL*`, `PORT`, `APP_SERVICE`, `FINANCEIRO_URL`, `FINANCEIRO_TOKEN`, `OCR_WORKER_TOKEN`, `CRITICIDADE_IA_*`). Scripts: `npm --prefix backend run build|start:dev|start:prod|lint|test|test:e2e|verificar:ia|preparar:demo`.
 
 ### Banco de dados (`db/`)
 - Modelo de dados completo (minimundo, conceitual, lógico e físico) em [`db/modelo-de-dados.md`](db/modelo-de-dados.md).
@@ -88,7 +94,7 @@ Na API, os perfis são `CONDOMINO`, `PRESTADOR`, `SINDICO` e `ADMINISTRADOR`.
 | :--- | :--- | :--- |
 | RF01 | Cadastro e login segmentados por perfil | ✅ Implementado |
 | RF02 | Abertura de chamado com categoria, local e descrição | ✅ Implementado (com foto opcional) |
-| RF03 | Gestão de status do chamado | ✅ Implementado com Aguardando aprovação, Revisado, Aguardando aceite do prestador, Recusado pelo prestador, Em andamento, Concluído e Recusado. O fluxo de aceite possui suporte no frontend, backend e banco. |
+| RF03 | Gestão de status do chamado | ✅ Implementado com Aguardando aprovação, Revisado, Aguardando aceite do prestador, Recusado pelo prestador, Em andamento, Concluído e Recusado. Fluxo de aceite/candidatura/indicação com suporte no frontend, backend e banco. |
 | RF04 | Histórico de movimentações (quem, o quê, quando) | ✅ Implementado |
 | RF05 | Dashboard com métricas de chamados | 🟡 Parcial: abertos, críticos pendentes e categorias. Faltam o MTTR e o ranking de locais |
 | RF06 | Busca e filtros por período, local, categoria, prestador, prioridade e status | 🟡 Parcial: todos disponíveis na API; a tela ainda não filtra por período, local e prestador |
@@ -315,8 +321,11 @@ Em produção, configure `NODE_ENV=production` no backend e sirva o frontend e o
 | GET, PATCH, DELETE | `/me` | Autenticado |
 | GET | `/usuarios/resumo` | Autenticado |
 | GET, POST | `/usuarios` | Síndico (só o próprio condomínio; cria condômino ou prestador), Administrador |
-| PATCH, DELETE | `/usuarios/:id/role`, `/usuarios/:id/detalhe`, `/usuarios/:id` | Administrador |
+| PATCH | `/usuarios/:id/role`, `/usuarios/:id/detalhe` | Administrador |
 | POST | `/usuarios/:id/token-reset` | Síndico, Administrador |
+| GET | `/usuarios/:id/desvinculacao-impacto` | Síndico, Administrador |
+| POST | `/usuarios/:id/desvincular` | Síndico, Administrador |
+| DELETE | `/usuarios/:id` | Administrador |
 | GET | `/condominios/publicos` | Público |
 | GET | `/condominios/meu` | Síndico |
 | GET, POST | `/condominios` | Administrador |
@@ -325,30 +334,30 @@ Em produção, configure `NODE_ENV=production` no backend e sirva o frontend e o
 | POST | `/solicitacoes/entrar` | Autenticado sem vínculo, somente com o próprio cargo |
 | POST | `/solicitacoes/:id/aprovar`, `/solicitacoes/:id/recusar` | Síndico |
 | GET | `/chamados`, `/chamados/:id` | Autenticado (recorte por perfil) |
+| GET | `/chamados/resumo` | Autenticado |
 | POST | `/chamados` | Condômino, Síndico, Administrador |
-| POST | `/chamados/:id/aprovar` | Síndico, Administrador |
+| POST | `/chamados/:id/aprovar`, `/chamados/:id/recusar` | Síndico, Administrador |
 | POST | `/chamados/:id/iniciar` | Prestador, Síndico, Administrador |
 | POST | `/chamados/:id/concluir` | Prestador, Administrador |
-| GET, POST, PATCH, DELETE | `/chamados/:id/despesas` (e anexos) | Prestador, Síndico, Administrador |
+| GET | `/chamados/:id/candidaturas` | Prestador, Síndico, Administrador |
+| POST | `/chamados/:id/candidaturas` | Prestador |
+| POST | `/chamados/:id/candidaturas/:prestadorId/aprovar` | Síndico, Administrador |
+| POST | `/chamados/:id/atribuir` | Síndico, Administrador |
+| POST | `/chamados/:id/resposta-atribuicao` | Prestador |
+| GET, POST | `/chamados/:id/orcamentos` | Autenticado (criar: Prestador) |
+| POST | `/chamados/:id/orcamentos/:orcamentoId/aprovar` e `/rejeitar` | Síndico, Administrador |
+| GET, POST | `/chamados/:id/despesas` | Autenticado (criar: Prestador, Síndico, Administrador) |
+| PATCH, DELETE | `/chamados/:id/despesas/:despesaId` | Prestador, Síndico, Administrador |
+| GET, POST, PATCH, DELETE | `/chamados/:id/despesas/:despesaId/anexos...` | Prestador, Síndico, Administrador |
 | POST | `/chamados/:id/despesas/:despesaId/aprovar` e `/rejeitar` | Síndico, Administrador |
+| POST | `/chamados/:id/despesas/ocr` e `GET .../ocr/:trabalhoId` | Prestador, Síndico, Administrador |
+| GET, POST | `/chamados/:id/despesas/:despesaId/anexos/:anexoId/ocr` | Prestador, Síndico, Administrador |
+| POST | `/fiscal/trabalhos/reservar`, `/fiscal/trabalhos/:id/finalizar` | Worker OCR (`X-Ocr-Worker-Token`) |
 | GET | `/relatorios/despesas` | Síndico, Administrador |
 
 As permissões desta tabela descrevem a API atual. As restrições visuais do frontend não substituem a autorização no backend.
 
 Filtros de `GET /chamados`: `status`, `prioridade`, `categoria`, `prestadorId`, `predio`, `q` (busca), `de` e `ate` (período).
-
-### Contrato de atribuição previsto no frontend
-
-As chamadas abaixo já estão preparadas no cliente, mas precisam ser implementadas e autorizadas no backend antes que os fluxos possam ser usados:
-
-| Método | Rota | Uso esperado |
-| :--- | :--- | :--- |
-| GET | `/chamados/:id/candidaturas` | Lista prestadores interessados (`{ ok, candidaturas: [{ prestadorId, criadoEm }] }`) |
-| POST | `/chamados/:id/candidaturas` | Prestador manifesta interesse |
-| POST | `/chamados/:id/candidaturas/:prestadorId/aprovar` | Síndico seleciona um candidato |
-| POST | `/chamados/:id/resposta-atribuicao` | Prestador responde com `{ aceitar: boolean }` |
-
-O frontend também espera os status `AGUARDANDO_ACEITE` e `RECUSADO_PELO_PRESTADOR`. O backend e o banco ainda precisam suportar esses status e as transições correspondentes.
 
 ---
 
