@@ -1,7 +1,6 @@
 import type { UsuarioPublico } from '../../contrato.js';
 import type { UsuarioInterno } from '../../dados/seed.js';
 import { UsuarioEntity } from '../entities/usuario.entity.js';
-import { bufferToBase64 } from './bytes.mapper.js';
 
 export function mapUsuarioToContrato(u: UsuarioEntity): UsuarioPublico {
   return {
@@ -15,7 +14,8 @@ export function mapUsuarioToContrato(u: UsuarioEntity): UsuarioPublico {
     setor: u.setor ?? undefined,
     especialidade: u.especialidade ?? undefined,
     ativo: u.ativo,
-    foto: bufferToBase64(u.foto),
+    // A API devolve data URL, pronta para o <img src>
+    foto: u.foto ? `data:image/jpeg;base64,${u.foto.toString('base64')}` : undefined,
     criadoEm: u.criadoEm.toISOString(),
   };
 }
