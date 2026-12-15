@@ -9,7 +9,9 @@
 
 ## Deploy da demo
 
-No Render, a API e o frontend acompanham a branch `development` e aguardam a aprovação das verificações do GitHub Actions antes do deploy automático. Antes de publicar mudanças de esquema, confira as migrações no Supabase. Após o deploy da API, verifique `/api/health`.
+No Render, a API e o frontend acompanham a branch `main` e aguardam a aprovação das verificações do GitHub Actions para publicar alterações de suas respectivas pastas. O serviço Python de criticidade tem publicação manual. Confira as migrações no Supabase antes de publicar mudanças que dependam delas. Após o deploy da API, verifique [`/api/health`](https://projeto-desenvolvimento-web-33on.onrender.com/api/health) e confirme `database=up`.
+
+Consulte a [arquitetura](../docs/arquitetura/README.md) e o [manual de operação](../docs/arquitetura/OPERACAO.md) para comparar os modos de execução e diagnosticar falhas.
 
 Para validar o gatilho, confira em **Events** se o deploy automático foi iniciado após o CI e se a revisão publicada corresponde ao commit aprovado no GitHub.
 
@@ -139,6 +141,6 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 
 
-## Bugs / Observações
+## Abertura de chamados
 
-- **../qa/backend/e2e/chamados.e2e-spec.ts - POST /chamados bloqueia gestor e técnico**: Atualmente falha com `expected 403 "Forbidden", got 201 "Created"`. O teste já apresentava esse comportamento antes das alterações da Fase A (validado ao reverter temporariamente as alterações). Não foi introduzido nesta fase e precisa ser investigado separadamente.
+O [controlador de Chamados](src/chamados/chamados.controller.ts) aceita abertura por condômino, síndico e administrador, sujeita às regras do serviço. As verificações atuais ficam nos [testes de abertura](../qa/backend/e2e/chamados/abertura.e2e-spec.ts).
