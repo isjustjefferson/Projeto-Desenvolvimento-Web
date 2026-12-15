@@ -393,6 +393,8 @@ Filtros de `GET /chamados`: `status`, `prioridade`, `categoria`, `prestadorId`, 
 | **Ricardo Fragoso** | Desenvolvedor | [@TheCardo](https://github.com/TheCardo) |
 | **Vinícius Castro** | Desenvolvedor Frontend | [@vinicastro](https://github.com/vinicastro) |
 
+slides: https://docs.google.com/presentation/d/188wrpLdBkix25CIsV7yGCHAzLlDKo9XBnA0fUbGFOmE/edit?usp=sharing
+
 ---
 
 *Projeto desenvolvido para a disciplina de Projeto Web.*
