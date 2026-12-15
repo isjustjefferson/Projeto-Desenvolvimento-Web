@@ -358,7 +358,7 @@ O Render usa `frontend/` como diretório raiz. O build é `npm run build` e a sa
 
 Em **Events**, confira se o deploy automático começou após a aprovação do GitHub Actions e se a revisão publicada é a do commit aprovado. Depois, abra a demo e confirme que a tela de login carrega.
 
-> A branch publicada deve ser confirmada no painel do Render: o [README da raiz](../README.md) informa `main`, mas uma versão anterior deste documento informava `development`.
+> A demo acompanha a `main`. Confira o SHA de cada serviço no Render. Mudanças fora da pasta do frontend podem não gerar uma nova publicação do site. Consulte o [manual de operação](../docs/arquitetura/OPERACAO.md).
 
 ## Limitações conhecidas
 
